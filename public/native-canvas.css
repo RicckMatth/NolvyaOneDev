@@ -32,3 +32,5 @@
 #nvLayers{display:grid;gap:3px;max-height:55dvh;overflow:auto}
 #nvLayers button{text-align:left;font-size:12px;overflow-wrap:anywhere}
 @media(max-width:900px){.nv-native-grid{grid-template-columns:1fr}.nv-native-panel{max-height:50dvh}.nv-native-stage iframe{height:55dvh;min-height:300px}.nv-native button,.nv-native select{min-height:44px}.nv-native-panel input,.nv-native-panel textarea,.nv-native select{font-size:16px}.nv-native-bar strong{flex-basis:100%}}
+
+.nv-native-panel [data-style][aria-invalid=true]{border-color:#c43d4b;outline:1px solid #c43d4b}

@@ -7,22 +7,24 @@
  const labels=['Exibição','Posição','Largura','Altura','Largura máxima','Altura mínima','Margem','Espaçamento interno','Gap','Direção flex','Distribuição','Alinhamento','Colunas grid','Tamanho da fonte','Peso da fonte','Alinhamento do texto','Cor do texto','Cor de fundo','Borda','Arredondamento','Sombra','Opacidade','Transformação','Transição'];
  const choices={display:['','block','inline','inline-block','flex','grid','none'],position:['','static','relative','absolute','fixed','sticky'],flexDirection:['','row','column','row-reverse','column-reverse'],justifyContent:['','start','center','end','space-between','space-around'],alignItems:['','start','center','end','stretch'],textAlign:['','left','center','right','justify']};
  let project=null,save=null,frame=null,selected=null,root=null,timer=null,dirty=false,undo=[],redo=[],dragId=null,tab='blocks';
+ let liveTimer=null,livePending=false,liveField=null,liveRecorded=false;
  const advanced=new WeakSet(),backups=new WeakMap();
  const $=s=>root.querySelector(s);
  const parse=s=>new DOMParser().parseFromString(s||'','text/html');
  const state=()=>({code:project.code,css:project.css||'',js:project.js||'',gjs:project.gjs});
  const catalog=()=>window.NolvyaElements||[];
- function flush(){if(timer){clearTimeout(timer);timer=null}if(dirty&&save){dirty=false;save()}}
- function remember(){undo.push(state());if(undo.length>60)undo.shift();redo=[]}
- function changed(){dirty=true;clearTimeout(timer);timer=setTimeout(flush,350);refresh()}
+ function flush(){commitLive();if(timer){clearTimeout(timer);timer=null}if(dirty&&save){dirty=false;save()}}
+ function remember(){commitLive();undo.push(state());if(undo.length>60)undo.shift();redo=[]}
+ function changed(updateControls=true){dirty=true;clearTimeout(timer);timer=setTimeout(flush,350);if(updateControls)refresh();else if(root){$('#nvUndo').disabled=!undo.length;$('#nvRedo').disabled=!redo.length}}
  function elements(doc){return [...doc.body.querySelectorAll('*')].filter(n=>!ignored.has(n.tagName))}
- function serialize(){
+ function serialize(updateControls=true){
   const doc=parse(project.code),body=frame.contentDocument?.body;if(!body)return;
   const copy=body.cloneNode(true);copy.querySelectorAll('[data-nv-selected],[data-nv-drop]').forEach(n=>{n.removeAttribute('data-nv-selected');n.removeAttribute('data-nv-drop')});
   doc.body.innerHTML=copy.innerHTML;
-  project.code='<!doctype html>\n'+doc.documentElement.outerHTML;delete project.gjs;changed();
+  project.code='<!doctype html>\n'+doc.documentElement.outerHTML;delete project.gjs;changed(updateControls);
  }
  function select(el){
+  commitLive();liveField=null;liveRecorded=false;
   const doc=frame?.contentDocument;if(!doc)return;
   if(selected)selected.removeAttribute('data-nv-selected');
   selected=el&&el!==doc.body&&el!==doc.documentElement&&!ignored.has(el.tagName)?el:null;
@@ -115,10 +117,28 @@
   });
  }
  function switchTab(name){tab=name;root.querySelectorAll('[data-nv-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.nvTab===name));root.querySelectorAll('[data-nv-pane]').forEach(p=>p.hidden=p.dataset.nvPane!==name);if(name==='layers')layers()}
+ function commitLive(){
+  if(liveTimer){clearTimeout(liveTimer);liveTimer=null}
+  if(!livePending)return;
+  livePending=false;if(project&&frame?.contentDocument)serialize(false);
+ }
+ function liveStyle(el){
+  if(!selected)return;
+  const key=el.dataset.style,cssKey=key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()),value=el.value.trim();
+  const valid=!value||CSS.supports(cssKey,value);
+  el.setAttribute('aria-invalid',String(!valid));
+  if(!valid)return;
+  const probe=document.createElement('span').style;probe.setProperty(cssKey,value);
+  const normalized=probe.getPropertyValue(cssKey);
+  if(selected.style.getPropertyValue(cssKey)===normalized)return;
+  if(liveField!==el){commitLive();liveField=el;liveRecorded=false}
+  if(!liveRecorded){remember();liveRecorded=true}
+  if(value)selected.style.setProperty(cssKey,value);else selected.style.removeProperty(cssKey);
+  livePending=true;clearTimeout(liveTimer);liveTimer=setTimeout(commitLive,250);
+ }
  function apply(){
-  if(!selected)return;remember();
+  if(!selected)return;commitLive();remember();
   if(!$('#nvText').disabled)selected.textContent=$('#nvText').value;
-  root.querySelectorAll('[data-style]').forEach(el=>{const key=el.dataset.style;if(el.value!==selected.style[key])selected.style[key]=el.value});
   root.querySelectorAll('[data-attr]').forEach(el=>{
    const key=el.dataset.attr,val=el.value.trim();
    if((key==='href'||key==='src')&&/^(?:javascript|vbscript):/i.test(val))return;
@@ -128,12 +148,15 @@
  }
  function createRoot(){
   root=document.createElement('section');root.id='nvNativeCanvas';root.className='nv-native';
-  root.innerHTML='<div class="nv-native-bar"><strong>Editor visual</strong><label>Dispositivo <select id="nvDevice"><option value="fit">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Celular</option></select></label><button id="nvUndo">↶ Desfazer</button><button id="nvRedo">↷ Refazer</button><button id="nvRestore">Restaurar modelo</button><button id="nvAdvanced">Editor avançado</button></div><div class="nv-native-grid"><div class="nv-native-stage"><iframe title="Página em edição" sandbox="allow-same-origin"></iframe></div><aside class="nv-native-panel"><div class="nv-native-tabs"><button data-nv-tab="blocks">Elementos</button><button data-nv-tab="styles">Estilos</button><button data-nv-tab="layers">Camadas</button></div><div data-nv-pane="blocks"><label>Buscar elemento<input id="nvSearch" type="search" placeholder="Ex. div, botão, formulário"></label><label>Inserir em<select id="nvPosition"><option value="root">Final da página</option><option value="inside">Dentro do selecionado</option><option value="before">Antes do selecionado</option><option value="after">Depois do selecionado</option></select></label><small>Clique para inserir ou arraste para a página.</small><div id="nvBlocks"></div></div><div data-nv-pane="styles" hidden><strong id="nvSelection" role="status"></strong><div class="nv-native-actions"><button data-edit="parent">Pai</button><button data-edit="up">Antes</button><button data-edit="down">Depois</button><button data-edit="duplicate">Duplicar</button><button data-edit="remove">Excluir</button></div><label>Texto<textarea id="nvText" rows="3"></textarea></label><small id="nvTextHint"></small><details><summary>Atributos HTML</summary><div id="nvAttrs"></div></details><details open><summary>CSS do elemento</summary><div id="nvStyles"></div></details><button id="nvApply" class="nv-apply">Aplicar alterações</button><label>Imagem do computador<input id="nvUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><small>Imagens de até 2 MB ficam no projeto.</small></div><div data-nv-pane="layers" hidden><p>Selecione um elemento na estrutura da página.</p><div id="nvLayers"></div></div></aside></div>';
+  root.innerHTML='<div class="nv-native-bar"><strong>Editor visual</strong><label>Dispositivo <select id="nvDevice"><option value="fit">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Celular</option></select></label><button id="nvUndo">↶ Desfazer</button><button id="nvRedo">↷ Refazer</button><button id="nvRestore">Restaurar modelo</button><button id="nvAdvanced">Editor avançado</button></div><div class="nv-native-grid"><div class="nv-native-stage"><iframe title="Página em edição" sandbox="allow-same-origin"></iframe></div><aside class="nv-native-panel"><div class="nv-native-tabs"><button data-nv-tab="blocks">Elementos</button><button data-nv-tab="styles">Estilos</button><button data-nv-tab="layers">Camadas</button></div><div data-nv-pane="blocks"><label>Buscar elemento<input id="nvSearch" type="search" placeholder="Ex. div, botão, formulário"></label><label>Inserir em<select id="nvPosition"><option value="root">Final da página</option><option value="inside">Dentro do selecionado</option><option value="before">Antes do selecionado</option><option value="after">Depois do selecionado</option></select></label><small>Clique para inserir ou arraste para a página.</small><div id="nvBlocks"></div></div><div data-nv-pane="styles" hidden><strong id="nvSelection" role="status"></strong><div class="nv-native-actions"><button data-edit="parent">Pai</button><button data-edit="up">Antes</button><button data-edit="down">Depois</button><button data-edit="duplicate">Duplicar</button><button data-edit="remove">Excluir</button></div><label>Texto<textarea id="nvText" rows="3"></textarea></label><small id="nvTextHint"></small><details><summary>Atributos HTML</summary><div id="nvAttrs"></div></details><details open><summary>CSS do elemento · ao vivo</summary><small>As mudanças válidas aparecem enquanto você digita.</small><div id="nvStyles"></div></details><button id="nvApply" class="nv-apply">Aplicar texto e atributos</button><label>Imagem do computador<input id="nvUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><small>Imagens de até 2 MB ficam no projeto.</small></div><div data-nv-pane="layers" hidden><p>Selecione um elemento na estrutura da página.</p><div id="nvLayers"></div></div></aside></div>';
   document.querySelector('#engineStudio').before(root);frame=$('iframe');
   const styleBox=$('#nvStyles');styles.forEach((key,i)=>{
    const l=document.createElement('label');l.textContent=labels[i]+' · '+key;
    const el=document.createElement(choices[key]?'select':'input');el.dataset.style=key;
    if(choices[key])choices[key].forEach(v=>el.add(new Option(v||'Padrão',v)));else el.placeholder='Valor CSS';
+   el.addEventListener('focus',()=>{commitLive();liveField=el;liveRecorded=false});
+   el.addEventListener('input',()=>liveStyle(el));el.addEventListener('change',()=>liveStyle(el));
+   el.addEventListener('blur',()=>{commitLive();liveField=null;liveRecorded=false;el.removeAttribute('aria-invalid')});
    l.append(el);styleBox.append(l);
   });
   ['id','class','title','href','src','alt','name','placeholder'].forEach(key=>{const l=document.createElement('label');l.textContent=key;const el=document.createElement('input');el.dataset.attr=key;l.append(el);$('#nvAttrs').append(l)});
