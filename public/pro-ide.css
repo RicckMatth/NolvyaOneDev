@@ -64,3 +64,28 @@ body.nv-pro-active{overflow:hidden}
 #proStatusCompact{color:var(--p-muted)}#proStatusCompact[data-state=live]{color:#bde97a}#proStatusCompact[data-state=error]{color:#ffac9d}
 @media(max-width:520px){.pro-statusbar span:nth-last-child(3){margin-left:0}.pro-statusbar{gap:7px;flex-wrap:wrap}}
 @media(max-width:480px){.nv-native #nvProMode span{display:inline}}
+.nv-pro #proVisualToggle{margin:4px 0;padding:5px 10px;min-height:30px;font-size:12px;color:#cbd8eb}
+.nv-pro #proVisualToggle[aria-pressed=true]{color:#d7ff8b;border-color:#709340;background:#263724}
+.nv-pro.pro-visual-open .pro-work{grid-template-columns:190px minmax(0,1fr) minmax(320px,38vw)}
+.pro-visual-panel{min-width:0;min-height:0;display:flex;flex-direction:column;background:#192332;border-left:1px solid var(--p-border);overflow:auto}
+.pro-visual-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-bottom:1px solid var(--p-border)}
+.pro-visual-head strong,.pro-visual-head small{display:block}.pro-visual-head small,.pro-visual-props small{color:var(--p-muted);font-size:11px}
+.pro-visual-head button{padding:4px 9px;min-height:30px;font-size:18px}
+.pro-visual-stage{padding:8px;background:#101722;min-height:180px;flex:1;display:flex}
+.pro-visual-stage iframe{width:100%;height:100%;min-height:200px;border:0;border-radius:7px;background:white}
+.pro-visual-props{display:grid;gap:9px;padding:12px;border-top:1px solid var(--p-border);max-height:48%;overflow:auto}
+#proVisualSelection{font-family:Consolas,monospace;font-size:12px;color:#d4f89a}
+.pro-visual-props label{display:grid;gap:4px;font-size:11px;color:var(--p-muted)}
+.pro-visual-props :is(input,textarea){font:inherit;background:#202b3b;color:var(--p-text);border:1px solid var(--p-border);border-radius:7px;padding:7px;width:100%;min-width:0}
+.pro-visual-props :disabled{opacity:.45}
+.pro-prop-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+@media(max-width:1050px) and (min-width:681px){
+ .nv-pro.pro-visual-open .pro-work{grid-template-columns:minmax(0,1fr) minmax(280px,39vw)}
+ .pro-visual-open .pro-explorer{display:none}
+}
+@media(max-width:680px){
+ .nv-pro.pro-visual-open .pro-work{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(170px,1fr) minmax(190px,42%)}
+ .pro-visual-panel{border-left:0;border-top:1px solid var(--p-border)}
+ .pro-visual-props{max-height:42%;padding:8px}
+ .pro-visual-stage{min-height:100px}.pro-visual-stage iframe{min-height:100px}
+}

@@ -5,7 +5,7 @@
  const valid=/^[a-f0-9-]{20,80}$/i.test(session),owner=window.opener;
  const tell=msg=>{if(owner&&!owner.closed&&valid)owner.postMessage({...msg,session},location.origin)};
  function status(text,state){label.textContent=text;label.dataset.state=state}
- function render(){
+ function render(hash=''){
   if(!current)return;
   token=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
   const doc=new DOMParser().parseFromString(current.code||'','text/html');
@@ -18,11 +18,16 @@
   const bridge=doc.createElement('script');
   bridge.textContent='(()=>{const id='+JSON.stringify(token)+';let errors=0;addEventListener("error",()=>errors++);addEventListener("unhandledrejection",()=>errors++);addEventListener("message",e=>{if(e.source!==parent||e.data?.id!==id||e.data.type!=="nv-pro-css")return;const style=document.getElementById("__nolvya_pro_css");if(style)style.textContent=e.data.css});addEventListener("DOMContentLoaded",()=>parent.postMessage({type:"nv-pro-frame-ready",id,errors},"*"))})();';
   doc.head.prepend(bridge);
+  window.NolvyaPreviewNav?.install(doc,token,hash);
   const script=doc.createElement('script');script.textContent=(current.js||'').replace(/<\/script/gi,'<\\/script');doc.body.append(script);
   ready=false;waiting.hidden=true;status('Atualizando…','sync');
   frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;
  }
  addEventListener('message',e=>{
+  if(e.source===frame.contentWindow&&e.data?.type==='nolvya-preview-navigation'&&e.data.id===token){
+   if(e.data.kind==='form'){status('Envio de formulário desativado na prévia.','idle');return}
+   tell({type:'nolvya-pro-navigate',href:e.data.href});return
+  }
   if(e.source===frame.contentWindow&&e.data?.type==='nv-pro-frame-ready'&&e.data.id===token){
    ready=true;status(e.data.errors?'JavaScript com erros':'Sincronizada',e.data.errors?'error':'live');
    tell({type:'nolvya-pro-status',revision,error:!!e.data.errors});return
@@ -30,14 +35,14 @@
   if(!valid||e.source!==owner||e.origin!==location.origin||e.data?.session!==session)return;
   const m=e.data;if(!Number.isSafeInteger(m.revision)||m.revision<revision)return;
   if(m.type==='nolvya-pro-render'&&m.project&&typeof m.project.code==='string'){
-   current={code:m.project.code,css:String(m.project.css||''),js:String(m.project.js||'')};revision=m.revision;render()
+   current={code:m.project.code,css:String(m.project.css||''),js:String(m.project.js||'')};revision=m.revision;render(typeof m.anchor==='string'?m.anchor:'')
   }else if(m.type==='nolvya-pro-css'&&current){
    current.css=String(m.css||'');revision=m.revision;
    if(ready){frame.contentWindow.postMessage({type:'nv-pro-css',id:token,css:current.css},'*');status('Sincronizada','live');tell({type:'nolvya-pro-status',revision,error:false})}
    else render()
   }
  });
- document.querySelector('#reload').onclick=render;
+ document.querySelector('#reload').onclick=()=>render();
  document.querySelector('#fullscreen').onclick=async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen();else await frame.requestFullscreen()}
   catch{status('Tela cheia indisponível neste navegador.','error')}

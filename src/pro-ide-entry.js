@@ -6,6 +6,7 @@ import {css} from '@codemirror/lang-css';
 import {javascript} from '@codemirror/lang-javascript';
 import {syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput} from '@codemirror/language';
 import {tags} from '@lezer/highlight';
+import {createVisual} from './ide-visual.js';
 
 (()=>{
  'use strict';
@@ -33,6 +34,7 @@ import {tags} from '@lezer/highlight';
   {tag:[tags.function(tags.variableName),tags.definition(tags.variableName)],color:'#f5d58c'},
   {tag:[tags.operator,tags.punctuation],color:'#aab9cf'},{tag:tags.link,color:'#83bdff',textDecoration:'underline'}
  ]);
+ let visual=null,visualOpen=false;
  let root=null,workspace=null,onSave=null,pageId='main',fileKey='code',view=null,mountedKey='',popup=null,session='',saveTimer=null,sendTimer=null,lastSent=null,revision=0,status='idle',saving=0,changed=false,formatting=false;
  const histories=new Map();
  const $=s=>root.querySelector(s);
@@ -51,14 +53,15 @@ import {tags} from '@lezer/highlight';
  }
  function flush(){clearTimeout(sendTimer);sendTimer=null;sendPreview();persist()}
  function edit(value){
-  if(!workspace)return;page()[fileKey]=value;delete workspace.gjs;changed=true;updateSave('Alterações pendentes','saving');
+  if(!workspace)return;page()[fileKey]=value;delete workspace.gjs;changed=true;visual?.update(fileKey);updateSave('Alterações pendentes','saving');
   clearTimeout(saveTimer);saveTimer=setTimeout(persist,650);
   clearTimeout(sendTimer);sendTimer=setTimeout(sendPreview,fileKey==='css'?70:220);
  }
- function sendPreview(){
+ function sendPreview(anchor=''){
+  if(typeof anchor!=='string')anchor='';
   clearTimeout(sendTimer);sendTimer=null;if(!popup||popup.closed||!workspace)return;
-  const data=snapshot(),patch=lastSent&&lastSent.pageId===pageId&&lastSent.code===data.code&&lastSent.js===data.js;
-  const msg=patch?{type:'nolvya-pro-css',session,css:data.css,revision:++revision}:{type:'nolvya-pro-render',session,project:data,revision:++revision};
+  const data=snapshot(),patch=!anchor&&lastSent&&lastSent.pageId===pageId&&lastSent.code===data.code&&lastSent.js===data.js;
+  const msg=patch?{type:'nolvya-pro-css',session,css:data.css,revision:++revision}:{type:'nolvya-pro-render',session,project:data,anchor,revision:++revision};
   popup.postMessage(msg,location.origin);lastSent={...data,pageId};setStatus('Sincronizando','sync');
  }
  function openPopup(){
@@ -72,6 +75,14 @@ import {tags} from '@lezer/highlight';
  function receive(e){
   if(e.origin!==location.origin||e.source!==popup||e.data?.session!==session)return;
   if(e.data.type==='nolvya-pro-ready'){lastSent=null;sendPreview()}
+  if(e.data.type==='nolvya-pro-navigate'){
+   const target=window.NolvyaPreviewNav?.resolve(e.data.href,pageId);
+   if(!target||(target.id!=='main'&&!workspace.visualPages?.some(p=>p.id===target.id))){
+    setStatus('Este link não pertence às páginas do projeto.','idle');return
+   }
+   flush();pageId=target.id;$('#proPage').value=pageId;lastSent=null;mountEditor();
+   visual?.update('code');visual?.update('css');sendPreview(target.hash||'');return
+  }
   if(e.data.type==='nolvya-pro-status'){
    if(e.data.revision!==revision)return;
    setStatus(e.data.error?'Prévia carregada com erros no JavaScript.':'Prévia sincronizada',e.data.error?'error':'live');
@@ -93,7 +104,7 @@ import {tags} from '@lezer/highlight';
     {key:'Mod-Shift-f',run:()=>{formatFile();return true}},
     {key:'Mod-p',run:()=>{openQuick();return true}}
    ]),
-   EditorView.updateListener.of(u=>{if(u.docChanged)edit(u.state.doc.toString());if(u.selectionSet||u.docChanged)position()})
+   EditorView.updateListener.of(u=>{if(u.docChanged)edit(u.state.doc.toString());if(u.selectionSet||u.docChanged)position();if(u.selectionSet&&!u.docChanged&&fileKey==='code')visual?.selectAt(u.state.selection.main.from)})
   ]});
   view=new EditorView({parent:holder,state});position();
   $('#proFileName').textContent=f.name;$('#proLanguage').textContent=f.icon==='JS'?'JavaScript':f.icon;
@@ -130,6 +141,7 @@ import {tags} from '@lezer/highlight';
   flush();const p=workspace,cb=onSave,id=pageId;
   if(popup&&!popup.closed)popup.close();popup=null;lastSent=null;session='';
   window.removeEventListener('message',receive);clearInterval(root._watch);
+  visual?.destroy();visual=null;visualOpen=false;
   if(view)view.destroy();view=null;histories.clear();mountedKey='';root.remove();root=null;
   document.body.classList.remove('nv-pro-active');workspace=null;onSave=null;pageId='main';
   if(returnVisual)window.NolvyaNative?.mount(p,cb,id);
@@ -147,16 +159,33 @@ import {tags} from '@lezer/highlight';
    <div class="pro-work"><aside class="pro-explorer"><div class="pro-side-title">Explorador</div><label class="pro-page-label">Página <select id="proPage"></select></label>
    <div class="pro-folder">⌄ &nbsp; src</div><div class="pro-files" role="tablist">${files.map(f=>`<button data-file="${f.key}" role="tab"><i class="pro-file-icon pro-${f.icon.toLowerCase()}">${f.icon}</i>${f.name}</button>`).join('')}</div>
    <div class="pro-help"><b>Atalhos</b><span>Ctrl / ⌘ + P · Buscar</span><span>Ctrl / ⌘ + S · Salvar</span><span>Ctrl / ⌘ + Shift + F · Formatar</span></div></aside>
-   <main class="pro-editor"><div class="pro-tabbar"><strong id="proFileName"></strong><span>Editor de código</span><button id="proFormat">Formatar</button></div><div id="proCode"></div></main>
-   <aside class="pro-inspector"><div class="pro-side-title">Prévia ao vivo</div><div class="pro-card"><div class="pro-card-icon">↗</div><strong>Janela independente</strong><p>Arraste a janela para outro monitor e use o botão de tela cheia nela.</p><button id="proReconnect" class="pro-accent">Abrir janela</button></div>
+   <main class="pro-editor"><div class="pro-tabbar"><strong id="proFileName"></strong><button id="proVisualToggle" aria-pressed="false">◫ Visual</button><span>Editor de código</span><button id="proFormat">Formatar</button></div><div id="proCode"></div></main>
+   <aside class="pro-inspector" id="proInfoPanel"><div class="pro-side-title">Prévia ao vivo</div><div class="pro-card"><div class="pro-card-icon">↗</div><strong>Janela independente</strong><p>Arraste a janela para outro monitor e use o botão de tela cheia nela.</p><button id="proReconnect" class="pro-accent">Abrir janela</button></div>
    <div class="pro-connection"><i></i><span id="proStatus" role="status" aria-live="polite" data-state="idle">Aguardando janela</span></div>
-   <p class="pro-tip">CSS atualiza sem recarregar a página. Alterações em HTML e JavaScript recarregam a prévia.</p></aside></div>
+   <p class="pro-tip">CSS atualiza sem recarregar a página. Alterações em HTML e JavaScript recarregam a prévia.</p></aside><aside id="proVisualPanel" class="pro-visual-panel" hidden></aside></div>
    <footer class="pro-statusbar"><span class="pro-connection"><i></i> <span id="proSaveState">Salvo</span></span><span id="proPosition">Ln 1, Col 1</span><span id="proLanguage">HTML</span><span>UTF-8</span><span id="proStatusCompact" role="status" aria-live="polite">Aguardando prévia</span></footer>
    <div class="pro-quick" id="proQuick" hidden><div><input id="proQuickSearch" placeholder="Buscar arquivo…" aria-label="Buscar arquivo"><div id="proQuickList"></div><button id="proQuickClose">Fechar</button></div></div>`;
   document.body.append(root);document.body.classList.add('nv-pro-active');
   $('#proProjectName').textContent=p.name||'Projeto';pageOptions();mountEditor();
+  function locate(item){
+   if(fileKey!=='code'){fileKey='code';mountEditor()}
+   if(!view||item.openTo>view.state.doc.length)return;
+   view.dispatch({selection:{anchor:item.from,head:item.openTo},effects:EditorView.scrollIntoView(item.from,{y:'center'})});view.focus()
+  }
+  function toggleVisual(on){
+   visualOpen=on;root.classList.toggle('pro-visual-open',on);$('#proVisualPanel').hidden=!on;
+   $('#proInfoPanel').hidden=on;$('#proVisualToggle').setAttribute('aria-pressed',String(on));visual?.show(on);
+  }
+  visual=createVisual($('#proVisualPanel'),{
+   getSource:()=>page().code||'',getCss:()=>page().css||'',onSelect:locate,close:()=>toggleVisual(false),
+   replace:(from,to,insert)=>{
+    if(fileKey!=='code'){fileKey='code';mountEditor()}
+    view.dispatch({changes:{from,to,insert},selection:{anchor:from}})
+   }
+  });
+  $('#proVisualToggle').onclick=()=>toggleVisual(!visualOpen);
   root.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>chooseFile(b.dataset.file));
-  $('#proPage').onchange=e=>{flush();pageId=e.target.value;lastSent=null;mountEditor();sendPreview()};
+  $('#proPage').onchange=e=>{flush();pageId=e.target.value;lastSent=null;mountEditor();visual?.update('code');visual?.update('css');sendPreview()};
   $('#proExit').onclick=()=>leave(true);$('#proFormat').onclick=formatFile;
   const reconnect=()=>{openPopup();if(popup&&!popup.closed&&lastSent)sendPreview()};
   $('#proPreviewOpen').onclick=reconnect;$('#proReconnect').onclick=reconnect;
