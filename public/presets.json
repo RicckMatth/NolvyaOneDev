@@ -1,0 +1,32 @@
+[
+  {
+    "id": "store",
+    "name": "Loja de produtos",
+    "type": "Loja online",
+    "desc": "Vitrine, categorias e destaques de produto.",
+    "tech": "HTML, CSS e JavaScript",
+    "theme": "warm",
+    "title": "Feito com cuidado. Escolhido para durar.",
+    "label": "Produtos artesanais"
+  },
+  {
+    "id": "course",
+    "name": "Produto digital",
+    "type": "Página de vendas",
+    "desc": "Apresentação de oferta, benefícios e chamada para ação.",
+    "tech": "Next.js + TypeScript",
+    "theme": "cool",
+    "title": "Aprenda fazendo projetos de verdade.",
+    "label": "Curso online"
+  },
+  {
+    "id": "software",
+    "name": "Site para software",
+    "type": "Tecnologia",
+    "desc": "Recursos, telas do produto e caminhos para começar.",
+    "tech": "Next.js + TypeScript",
+    "theme": "mint",
+    "title": "Mais clareza para construir coisas grandes.",
+    "label": "Plataforma digital"
+  }
+]

@@ -1,0 +1,232 @@
+
+(()=>{
+'use strict';
+let presets=[],storageKey='',activeUser=null;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];let projects=[], filter='all', wizard={step:1,kind:'site',origin:'blank',preset:null,tech:'HTML, CSS e JavaScript'}, currentProject=null,currentTab='visual',currentFile='index.html',toastTimer;
+async function start(){
+ document.body.inert=true
+ try{
+ const account=await window.NolvyaAuth.session();activeUser=account.user;storageKey='nolvya.projects.'+activeUser.id
+ try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');projects=Array.isArray(saved)?saved:[]}catch{projects=[];localStorage.removeItem(storageKey)}
+ presets=await (await fetch('/presets.json')).json()
+ const name=activeUser.user_metadata?.full_name||activeUser.email?.split('@')[0]||'Minha conta';$('#accountName').textContent=name;$('#accountMeta').textContent=activeUser.email||'Conta Nolvya';$('#userInitial').textContent=(name.trim()[0]||'N').toUpperCase();$('#workspaceInitial').textContent=(name.trim()[0]||'N').toUpperCase()
+ init();document.body.inert=false
+ }catch(e){console.error(e);window.NolvyaAuth?.clear();location.replace('/login.html')}
+}
+function saveProjects(){
+ $('#saveLabel').textContent='Salvando…'
+ try{localStorage.setItem(storageKey,JSON.stringify(projects));$('#saveLabel').textContent='Salvo neste dispositivo';return Promise.resolve(true)}
+ catch(e){$('#saveLabel').textContent='Não salvo';toast('O navegador ficou sem espaço. Exporte seus projetos e remova arquivos de mídia grandes.');return Promise.resolve(false)}
+}
+const keys=['index.html','styles.css','app.js']
+function seed(p){
+ const [color,bg,action,items]=({
+ store:['#904826','#faf1e7','Ver coleção',['Café especial','Doce de leite','Queijo colonial']],
+ course:['#543dc5','#f1eeff','Ver aulas',['Fundamentos','Primeiro site','Publicação']],
+ software:['#087963','#e5f6ee','Ver recursos',['Editor','Projetos','Relatórios']]
+ })[p.presetId]||['#315cf5','#ffffff','Saiba mais',[]]
+ p.code='<main>\n  <small>'+esc(p.name)+'</small>\n  <h1>'+esc(p.title)+'</h1>\n  <p>' +esc(presets.find(x=>x.id===p.presetId)?.desc||'Escreva aqui a sua apresentação.')+'</p>\n  <button>'+action+'</button>\n  <section hidden>'+items.map(i=>'<article>'+i+'</article>').join('')+(items.length?'':'Adicione seu conteúdo aqui.')+'</section>\n</main>'
+ p.css=':root { --accent: '+color+'; }\nbody { margin:0; font:16px system-ui; background:'+bg+'; color:#172235 }\nmain { padding:8vw }\nsmall { color:var(--accent); font-weight:bold; text-transform:uppercase }\nh1 { font-size:clamp(30px,6vw,72px); line-height:1.04; letter-spacing:-.05em; max-width:18ch; margin:20px 0 }\nbutton { background:var(--accent); color:white; border:none; padding:14px 22px; border-radius:10px; cursor:pointer }\narticle { padding:16px; background:white; margin:8px 0; border-left:4px solid var(--accent) }'
+ p.js="const botao = document.querySelector('button');\nconst painel = document.querySelector('section');\nbotao?.addEventListener('click', () => {\n  painel.hidden = !painel.hidden;\n});"
+}
+
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function defaultCode(title='Meu primeiro site'){const safe=esc(title);return `<!doctype html>\n<html lang="pt-BR">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>${safe}</title>\n  <link rel="stylesheet" href="styles.css">\n</head>\n<body>\n  <main class="hero">\n    <p class="eyebrow">UM PROJETO NOLVYA</p>\n    <h1>${safe}</h1>\n    <p>Uma ideia clara, um primeiro passo e código que você pode entender.</p>\n    <a class="button" href="#sobre">Começar agora</a>\n  </main>\n</body>\n</html>`}
+function dateLabel(ts){let d=Date.now()-ts;if(d<60000)return'agora mesmo';if(d<3600000)return`há ${Math.floor(d/60000)} min`;if(d<86400000)return`há ${Math.floor(d/3600000)} h`;return`há ${Math.floor(d/86400000)} d`}
+function renderProjects(){const q=$('#projectSearch').value.trim().toLowerCase(),sort=$('#sortSelect').value;let list=projects.filter(p=>(filter==='all'||(filter==='site'?p.type==='site':p.type==='app'))&&(!q||`${p.name} ${p.tech} ${p.preset}`.toLowerCase().includes(q)));list.sort(sort==='name'?(a,b)=>a.name.localeCompare(b.name,'pt-BR'):(a,b)=>b.updated-a.updated);$('#projectCount').textContent=projects.length;$('#visibleCount').textContent=`${list.length} ${list.length===1?'projeto':'projetos'}`;$('#firstEmpty').classList.toggle('show',projects.length===0);$('#projectGrid').classList.toggle('hidden',projects.length===0);$('#listHeading').textContent=q?'Resultados da busca':filter==='all'?'Continuar trabalhando':filter==='site'?'Seus sites':'Suas aplicações';$('#projectGrid').innerHTML=list.map(p=>`<article class="project-card" data-open="${esc(p.id)}" tabindex="0" aria-label="Abrir projeto ${esc(p.name)}"><div class="project-cover theme-${esc(p.theme||'cool')}"><span class="project-badge">${p.type==='app'?'Aplicação':'Site'}</span><button class="more-btn" data-delete="${esc(p.id)}" aria-label="Excluir ${esc(p.name)}">···</button><div class="cover-window"><div class="cover-bar"><i></i><i></i><i></i></div><div class="cover-content"><div class="cover-label">${esc(p.preset||'Projeto Nolvya')}</div><div class="cover-title">${esc(p.title||p.name)}</div><div class="cover-cta"></div><div class="cover-art"></div></div></div></div><div class="project-info"><div class="project-name-row"><h4>${esc(p.name)}</h4><span class="project-type">${p.type==='app'?'Full-stack':'Website'}</span></div><p>Editado ${dateLabel(p.updated)}</p><div class="project-foot"><span class="stack-tag">${esc(shortTech(p.tech))}</span><span>${p.connected?'GitHub conectado':'Neste dispositivo'}</span></div></div></article>`).join('');$('#projectGrid').querySelectorAll('[data-open]').forEach(el=>{el.addEventListener('click',e=>{if(e.target.closest('[data-delete]'))return;openProject(el.dataset.open)});el.addEventListener('keydown',e=>{if(e.key==='Enter')openProject(el.dataset.open)})});$('#projectGrid').querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();askDelete(b.dataset.delete)}))}
+function shortTech(t=''){return t.includes('Next')?'Next.js':t.includes('Python')?'FastAPI':t.includes('Node')?'Node.js':t.includes('PHP')?'Laravel':'HTML/CSS'}
+function setView(id){$$('.dash-view').forEach(v=>v.classList.add('hidden'));$('#editorView').classList.remove('active');if(id==='editor'){$('#editorView').classList.add('active');$('#crumbCurrent').textContent=currentProject?.name||'Projeto'}else{$(`#${id}View`)?.classList.remove('hidden');$('#crumbCurrent').textContent=({home:'Projetos',presets:'Biblioteca de presets',integrations:'Integrações',guide:'Guia do workspace',roadmap:'Próximas etapas'})[id]||'Projetos'}$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===id||(id==='editor'&&b.dataset.view==='home')));$('#sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'})}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
+function openCreate(){wizard={step:1,kind:'site',origin:'blank',preset:null,tech:'HTML, CSS e JavaScript'};$$('[data-kind]').forEach(x=>x.classList.toggle('selected',x.dataset.kind==='site'));$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x.dataset.origin==='blank'));$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech));$('#projectNameInput').value='Meu primeiro site';$('#wizardPresetGrid').classList.add('hidden');$('#presetHelp').textContent='Nenhum preset selecionado. Você começará com uma página em branco.';showStep(1);$('#createOverlay').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>$('#projectNameInput').focus(),80)}
+function closeCreate(){$('#createOverlay').classList.remove('open');document.body.style.overflow=''}
+function showStep(n){wizard.step=n;$$('[data-panel]').forEach(p=>p.classList.toggle('active',Number(p.dataset.panel)===n));$$('[data-stepper]').forEach(p=>{let i=Number(p.dataset.stepper);p.classList.toggle('active',i===n);p.classList.toggle('done',i<n);p.querySelector('.step-number').textContent=i<n?'✓':String(i)});$('#stepHint').textContent=`Etapa ${n} de 3`;$('#wizardBack').style.visibility=n===1?'hidden':'visible';$('#wizardNext').innerHTML=n===3?'Criar projeto <span>✓</span>':'Continuar <span>→</span>'}
+function renderPresetOptions(){const g=$('#wizardPresetGrid');g.innerHTML=presets.map(p=>`<button class="preset-option ${wizard.preset===p.id?'selected':''}" data-preset="${p.id}"><div class="preset-art ${p.theme}"><div class="preset-art-inner"><i></i><b>${esc(p.title)}</b><em></em></div></div><strong>${esc(p.name)}</strong><small>${esc(p.type)}</small></button>`).join('');g.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{wizard.preset=b.dataset.preset;g.querySelectorAll('.preset-option').forEach(x=>x.classList.toggle('selected',x===b));$('#presetHelp').textContent=`Preset “${presets.find(p=>p.id===wizard.preset).name}” será copiado para seu projeto.`})}
+function nextStep(){if(wizard.step===1){if(!$('#projectNameInput').value.trim()){toast('Dê um nome ao projeto para continuar.');$('#projectNameInput').focus();return}showStep(2);return}if(wizard.step===2){if(wizard.origin==='preset'&&!wizard.preset){toast('Escolha um preset para continuar.');return}if(wizard.origin==='preset'){const p=presets.find(x=>x.id===wizard.preset);if(p)wizard.tech=p.tech;$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech))}$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech));showStep(3);return}createProject()}
+function createProject(){const p=wizard.origin==='preset'?presets.find(x=>x.id===wizard.preset):null;const title=p?.title||$('#projectNameInput').value.trim();let project={id:'p-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),name:$('#projectNameInput').value.trim(),type:wizard.kind,preset:p?.name||'Projeto em branco',presetId:p?.id||null,tech:wizard.tech,theme:p?.theme||'cool',title,updated:Date.now(),code:defaultCode(title),connected:false};seed(project);projects.unshift(project);saveProjects();renderProjects();closeCreate();openProject(project.id);toast('Projeto criado.')}
+function openProject(id){
+ window.NolvyaEngine?.flush()
+ selectedIndex=-1;undoStack=[];redoStack=[]
+ currentProject=projects.find(p=>p.id===id)
+ const p=currentProject
+ $('#editorProjectName').textContent=p.name
+ $('#editorStack').textContent=$('#backendStackLabel').textContent=p.tech
+ $('#editorPresetLabel').textContent=p.preset
+ $('#routeAdded').classList.toggle('hidden',!p.routeAdded)
+ currentFile=keys[0];setView('editor');setEditorTab('visual')
+}
+function html(){
+ const p=currentProject
+ const doc=new DOMParser().parseFromString(p.code,'text/html')
+ doc.querySelectorAll('link[rel=stylesheet]').forEach(n=>{if(/(^|\/)styles\.css$/.test(n.getAttribute('href')||''))n.remove()})
+ doc.querySelectorAll('script[src]').forEach(n=>{if(/(^|\/)app\.js$/.test(n.getAttribute('src')||''))n.remove()})
+ const meta=doc.createElement('meta');meta.name='viewport';meta.content='width=device-width,initial-scale=1';doc.head.append(meta)
+ const style=doc.createElement('style');style.textContent=p.css||'';doc.head.append(style)
+ const script=doc.createElement('script');script.textContent=p.js||'';doc.body.append(script)
+ return '<!doctype html>'+doc.documentElement.outerHTML
+}
+function updateLivePreview(){
+ const p=currentProject
+ $('#visualFrame').srcdoc=html()
+ const h=p.code.match(/<h1>([^<]*)<\/h1>/gi),d=p.code.match(/<p>([^<]*)<\/p>/gi)
+ const doc=new DOMParser().parseFromString(p.code,'text/html')
+ for(const [sel,key,list] of [['h1','#heroTitleInput',h],['p','#description',d]]){
+ const el=$(key);el.disabled=list?.length!==1||doc.querySelectorAll(sel).length!==1||doc.querySelector(sel)?.outerHTML!==list?.[0]
+ el.value=doc.querySelector(sel)?.textContent||''
+ }
+ const c=p.css.match(/--accent:\s*(#[\da-f]{6});/i)
+ $('#accent').disabled=!c;$('#accent').value=c?.[1]||'#315cf5'
+ $('#mapping').textContent=$('.visual-properties input:disabled')?'Campos complexos ou ausentes podem ser editados em Código.':'Teste os botões na aba Prévia.'
+}
+function prop(){return ['code','css','js'][keys.indexOf(currentFile)]}
+function setEditorTab(tab){
+ if(tab!=='visual')window.NolvyaEngine?.flush()
+ currentTab=tab
+ $$('.editor-tab').forEach(b=>b.classList.toggle('active',b.dataset.editorTab===tab))
+ for(const t of ['visual','code','backend','integrations','preview'])$('#'+t+'Pane').style.display=t===tab?(t==='code'?'flex':'block'):'none'
+ $('.file-panel').style.display=['code','visual'].includes(tab)?'block':'none'
+ $('#resetCode').style.display=tab==='code'?'inline-flex':'none'
+ $('#currentFileLabel').textContent=tab==='code'?currentFile:$('.editor-tab.active').textContent
+ $('#liveFrame').srcdoc=tab==='preview'?html():''
+ 
+ if(tab==='code'){
+ $('#files').value=currentFile;$('#codeEditor').value=currentProject[prop()]||''
+ $$('.file-item').forEach(b=>b.classList.toggle('active',b.dataset.file===currentFile))
+ }
+ window.NolvyaEngine?.tab(tab)
+}
+function setFile(f){if(f==='server')return setEditorTab('backend');currentFile=f;setEditorTab('code')}
+function syncProject(){
+ currentProject.updated=Date.now()
+ currentProject.title=new DOMParser().parseFromString(currentProject.code,'text/html').querySelector('h1')?.textContent||currentProject.name
+ renderProjects();return saveProjects()
+}
+
+function renderIntegrationCards(){const connected=currentProject?.connected;const cards=[['GH','GitHub','Repositórios, branches e revisão de alterações',connected?'Conectado':'Conectar GitHub'],['DB','Banco de dados','Dados e autenticação do seu projeto','Conectar serviço'],['DEP','Hospedagem','Publicação e prévia do seu site','Ver opções'],['KEY','Chaves e APIs','Segredos guardados no servidor do projeto','Configurar']];const html=cards.map((x,i)=>`<article class="integration-card"><span class="integration-logo">${x[0]}</span><div><h3>${x[1]}</h3><p>${x[2]}</p></div><button class="btn ${i===0&&connected?'btn-quiet':'btn-quiet'} btn-sm" data-integration="${i}">${x[3]}</button></article>`).join('');$('#projectIntegrations').innerHTML=html;$('#globalIntegrations').innerHTML=html;$$('[data-integration]').forEach(b=>b.onclick=()=>handleIntegration(Number(b.dataset.integration)))}
+function handleIntegration(i){if(i===0&&currentProject){if(currentProject.connected){currentProject.connected=false;syncProject();renderIntegrationCards();toast('Conexão demonstrativa removida.')}else showIntegrationNotice('GitHub')}else showIntegrationNotice(['GitHub','Banco de dados','Hospedagem','Chaves e APIs'][i])}
+function showIntegrationNotice(name){showConfirm(`Conectar ${name}?`,`No produto real, abriremos a autorização oficial e mostraremos as permissões antes de conceder acesso. Neste protótipo, nenhuma conta será conectada.`, 'Entendi',()=>{})}
+let confirmAction=null;function showConfirm(title,text,button,action){$('#confirmTitle').textContent=title;$('#confirmText').textContent=text;$('#confirmOkay').textContent=button;confirmAction=action;$('#confirmOverlay').classList.add('open')}
+function askDelete(id){const p=projects.find(x=>x.id===id);showConfirm('Excluir este projeto?',`“${p?.name||'Projeto'}” será removido deste computador. Esta ação não pode ser desfeita.`,'Excluir',()=>{projects=projects.filter(x=>x.id!==id);saveProjects();renderProjects();toast('Projeto removido.')})}
+function init(){renderProjects();renderPresetOptions();$('#presetGrid').innerHTML=presets.map(p=>`<article class="project-card" data-preset-start="${p.id}"><div class="project-cover theme-${p.theme}"><span class="project-badge">${p.type}</span><div class="cover-window"><div class="cover-bar"><i></i><i></i><i></i></div><div class="cover-content"><div class="cover-label">${esc(p.label)}</div><div class="cover-title">${esc(p.title)}</div><div class="cover-cta"></div><div class="cover-art"></div></div></div></div><div class="project-info"><div class="project-name-row"><h4>${esc(p.name)}</h4><span class="project-type">${esc(p.type)}</span></div><p>${esc(p.desc)}</p><div class="project-foot"><span class="stack-tag">${esc(shortTech(p.tech))}</span><button class="btn btn-quiet btn-sm">Usar preset →</button></div></div></article>`).join('');$('#presetGrid').querySelectorAll('[data-preset-start]').forEach(c=>c.addEventListener('click',()=>{const p=presets.find(x=>x.id===c.dataset.presetStart);openCreate();wizard.origin='preset';wizard.preset=p.id;wizard.tech=p.tech;$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x.dataset.origin==='preset'));$('#wizardPresetGrid').classList.remove('hidden');renderPresetOptions();$('#presetHelp').textContent=`Preset “${p.name}” selecionado. Você terá uma cópia editável.`;$('#projectNameInput').value=p.name==='Loja de produtos'?'Minha loja online':p.name==='Produto digital'?'Meu produto digital':'Meu site de software';showStep(1)}));renderIntegrationCards()}
+$('#newProject').onclick=$('#topCreate').onclick=()=>openCreate();$('#emptyStart').onclick=()=>openCreate();$('#emptyPreset').onclick=()=>{setView('presets')};$('#browsePresets').onclick=()=>setView('presets');$('#presetCreateBlank').onclick=()=>openCreate();$('#closeCreate').onclick=closeCreate;$('#createOverlay').addEventListener('click',e=>{if(e.target===$('#createOverlay'))closeCreate()});$('#wizardBack').onclick=()=>{if(wizard.step>1)showStep(wizard.step-1)};$('#wizardNext').onclick=nextStep;$$('[data-kind]').forEach(b=>b.onclick=()=>{wizard.kind=b.dataset.kind;$$('[data-kind]').forEach(x=>x.classList.toggle('selected',x===b));if(wizard.kind==='app'&&wizard.tech==='HTML, CSS e JavaScript')wizard.tech='Next.js + TypeScript'});$$('[data-origin]').forEach(b=>b.onclick=()=>{wizard.origin=b.dataset.origin;$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x===b));let grid=$('#wizardPresetGrid');grid.classList.toggle('hidden',wizard.origin!=='preset');if(wizard.origin==='preset'){renderPresetOptions();$('#presetHelp').textContent=wizard.preset?`Preset “${presets.find(p=>p.id===wizard.preset)?.name}” selecionado.`:'Escolha um dos presets abaixo.'}else{wizard.preset=null;$('#presetHelp').textContent='Nenhum preset selecionado. Você começará com uma página em branco.'}});$$('[data-tech]').forEach(b=>b.onclick=()=>{wizard.tech=b.dataset.tech;$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x===b))});
+$$('.nav-item').forEach(b=>b.onclick=()=>setView(b.dataset.view==='home'?'home':b.dataset.view));$('#menuToggle').onclick=()=>$('#sidebar').classList.toggle('open');$('#backProjects').onclick=()=>{setView('home');renderProjects()};$('#projectSearch').addEventListener('input',renderProjects);$('#sortSelect').onchange=renderProjects;$$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderProjects()});$$('.editor-tab').forEach(b=>b.onclick=()=>setEditorTab(b.dataset.editorTab));$$('[data-file]').forEach(b=>b.onclick=()=>setFile(b.dataset.file));$('#files').onchange=e=>setFile(e.target.value)
+$('.brand').onclick=()=>setView('home');$('#logoutButton').onclick=async()=>{try{const s=window.NolvyaAuth.read();if(s?.access_token)await window.NolvyaAuth.call('/auth/v1/logout',{method:'POST',token:s.access_token})}catch{}window.NolvyaAuth.clear();location.replace('/login.html')}
+$$('.file-item[data-editor-tab]').forEach(b=>b.onclick=()=>setEditorTab(b.dataset.editorTab))
+$('#applyTitle').onclick=async()=>{
+ checkpoint()
+ const p=currentProject
+ if(!$('#heroTitleInput').disabled)p.code=p.code.replace(/<h1>[^<]*<\/h1>/i,()=>'<h1>'+esc($('#heroTitleInput').value)+'</h1>')
+ if(!$('#description').disabled)p.code=p.code.replace(/<p>[^<]*<\/p>/i,()=>'<p>'+esc($('#description').value)+'</p>')
+ if(!$('#accent').disabled)p.css=p.css.replace(/--accent:\s*#[\da-f]{6};/i,'--accent: '+$('#accent').value+';')
+ updateLivePreview();if(await syncProject())toast('Alterações salvas.')
+}
+$('#saveProject').onclick=async()=>{if(currentTab==='visual')window.NolvyaEngine?.flush();if(await syncProject())toast('Projeto salvo.')}
+$('#codeEditor').oninput=e=>{currentProject[prop()]=e.target.value;delete currentProject.gjs;selectedIndex=-1;undoStack=[];redoStack=[];clearTimeout(window.nolvyaSaveTimer);window.nolvyaSaveTimer=setTimeout(()=>syncProject(),350)}
+$('#updatePreview').onclick=()=>setEditorTab('preview')
+$('#download').onclick=()=>{
+ window.NolvyaEngine?.flush()
+ const a=document.createElement('a');a.download='index.html';a.href=URL.createObjectURL(new Blob([html()],{type:'text/html'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$('#resetCode').onclick=()=>showConfirm('Restaurar '+currentFile+'?','As alterações neste arquivo serão substituídas pelo exemplo inicial.','Restaurar',()=>{const copy={...currentProject,title:presets.find(p=>p.id===currentProject.presetId)?.title||currentProject.name};seed(copy);currentProject[prop()]=copy[prop()];setFile(currentFile);syncProject()})
+$('#explainBtn').onclick=()=>showConfirm(currentFile,['O h1 define o título principal. O parágrafo p contém a apresentação. Edite o texto entre as tags e veja a prévia.','A variável --accent guarda uma cor. O botão usa var(--accent) para aplicar essa mesma cor ao fundo.','addEventListener registra uma função para o clique. O operador ! inverte hidden para mostrar ou ocultar a seção.'][keys.indexOf(currentFile)],'Entendi',()=>{})
+
+$('#addRoute').onclick=()=>{currentProject.routeAdded=true;$('#routeAdded').classList.remove('hidden');syncProject();toast('Rota ilustrativa adicionada.')};$('#backendExplain').onclick=()=>showConfirm('Entendendo uma rota de API','Uma rota associa um endereço e um método HTTP a uma função do servidor. Por exemplo, GET /api/status pode responder se o serviço está disponível. Para rodar isso, precisamos de um servidor e ambiente isolado.','Entendi',()=>{});$('#helpBtn').onclick=()=>setView('guide');$('#workspaceButton').onclick=()=>toast('Sua conta está autenticada; projetos gratuitos são salvos neste dispositivo.');$('#confirmCancel').onclick=()=>$('#confirmOverlay').classList.remove('open');$('#confirmOkay').onclick=()=>{const fn=confirmAction;$('#confirmOverlay').classList.remove('open');confirmAction=null;fn?.()};$('#confirmOverlay').addEventListener('click',e=>{if(e.target===$('#confirmOverlay'))$('#confirmOverlay').classList.remove('open')});$('#liveFrame').addEventListener('load',()=>{});document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCreate();$('#confirmOverlay').classList.remove('open');$('#sidebar').classList.remove('open')}if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&currentProject){if(currentTab==='code')$('#updatePreview').click();else $('#saveProject').click()}});
+let selectedIndex=-1, undoStack=[],redoStack=[]
+const blocks=[
+ ['Título','<h2>Novo título</h2>'],
+ ['Texto','<p>Escreva sua descrição aqui.</p>'],
+ ['Botão','<button type="button">Saiba mais</button>'],
+ ['Seção','<section><h2>Nova seção</h2><p>Conteúdo da seção.</p></section>'],
+ ['Imagem','<img src="https://placehold.co/800x450" alt="Imagem de exemplo" style="max-width:100%;height:auto">'],
+ ['Cartão','<article><h3>Meu cartão</h3><p>Descrição do cartão.</p></article>'],
+ ['Lista','<ul><li>Primeiro item</li><li>Segundo item</li></ul>'],
+ ['Formulário','<form><label>Nome <input name="nome" required></label><button type="submit">Enviar</button></form>']
+]
+function sourceDoc(){return new DOMParser().parseFromString(currentProject.code,'text/html')}
+function nodes(doc){return [...doc.body.querySelectorAll('*')].filter(n=>!['SCRIPT','STYLE','LINK'].includes(n.tagName))}
+function writeDoc(doc){
+ const full=/<(?:html|body|!doctype)\b/i.test(currentProject.code)
+ currentProject.code=full?'<!doctype html>\n'+doc.documentElement.outerHTML:doc.body.innerHTML
+}
+function snapshot(){return {code:currentProject.code,css:currentProject.css,js:currentProject.js}}
+function checkpoint(){undoStack.push(snapshot());if(undoStack.length>80)undoStack.shift();redoStack=[]}
+function restoreFrom(from,to){
+ if(!from.length)return
+ to.push(snapshot());Object.assign(currentProject,from.pop());selectedIndex=-1;updateLivePreview();syncProject()
+}
+function redrawSelection(){
+ const frame=$('#visualFrame'),doc=frame.contentDocument
+ if(!doc)return
+ const list=nodes(doc)
+ list.forEach((n,i)=>{n.style.outline=i===selectedIndex?'2px solid #315cf5':'';n.style.outlineOffset=i===selectedIndex?'2px':''})
+ const n=nodes(sourceDoc())[selectedIndex]
+ $('#selectedLabel').textContent=n?'<'+n.tagName.toLowerCase()+'> selecionado':'Nenhum elemento selecionado'
+ $('#elementText').value=n?.children.length?'':n?.textContent||''
+ $('#elementText').disabled=!n||!!n.children.length
+ for(const id of ['applyElement','duplicateElement','removeElement'])$('#'+id).disabled=!n
+ if(n){
+ $('#elementPadding').value=parseInt(n.style.padding)||0
+ $('#elementMotion').value=['nv-fade','nv-rise','nv-zoom'].find(c=>n.classList.contains(c))||''
+ const color=n.style.color,bg=n.style.backgroundColor
+ function hex(v,fallback){const m=v.match(/\d+/g);return m&&m.length>=3?'#'+m.slice(0,3).map(x=>Number(x).toString(16).padStart(2,'0')).join(''):fallback}
+ $('#elementColor').value=hex(color,'#172235');$('#elementBg').value=hex(bg,'#ffffff')
+ }
+}
+$('#visualFrame').addEventListener('load',()=>{
+ const doc=$('#visualFrame').contentDocument
+ if(!doc)return
+ nodes(doc).forEach((n,i)=>n.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();selectedIndex=i;redrawSelection()}))
+ doc.addEventListener('submit',e=>e.preventDefault())
+ redrawSelection()
+})
+$('#blockList').innerHTML=blocks.map(([label],i)=>'<button class="block-button" data-block="'+i+'">＋ '+label+'</button>').join('')
+$$('[data-block]').forEach(b=>b.onclick=()=>{
+ checkpoint();const doc=sourceDoc(),target=nodes(doc)[selectedIndex]
+ const temp=doc.createElement('template');temp.innerHTML=blocks[Number(b.dataset.block)][1]
+ const n=temp.content.firstElementChild
+ if(target&&['SECTION','MAIN','DIV','ARTICLE','FORM'].includes(target.tagName))target.append(n)
+ else if(target)target.after(n)
+ else doc.body.append(n)
+ selectedIndex=nodes(doc).indexOf(n);writeDoc(doc);updateLivePreview();syncProject()
+})
+$('#applyElement').onclick=()=>{
+ const doc=sourceDoc(),n=nodes(doc)[selectedIndex];if(!n)return
+ checkpoint()
+ if(!$('#elementText').disabled)n.textContent=$('#elementText').value
+ n.style.color=$('#elementColor').value;n.style.backgroundColor=$('#elementBg').value
+ n.classList.remove('nv-fade','nv-rise','nv-zoom')
+ const motion=$('#elementMotion').value
+ if(motion){
+ n.classList.add(motion)
+ if(!currentProject.css.includes('@keyframes nvFade'))currentProject.css+=`
+@keyframes nvFade {from{opacity:0}to{opacity:1}}
+@keyframes nvRise {from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes nvZoom {from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.nv-fade{animation:nvFade .7s ease both}
+.nv-rise{animation:nvRise .7s ease both}
+.nv-zoom{animation:nvZoom .7s ease both}
+@media(prefers-reduced-motion:reduce){.nv-fade,.nv-rise,.nv-zoom{animation:none}}
+`
+ }
+ n.style.padding=Math.min(200,Math.max(0,Number($('#elementPadding').value)||0))+'px'
+ writeDoc(doc);updateLivePreview();syncProject()
+}
+$('#duplicateElement').onclick=()=>{
+ const doc=sourceDoc(),n=nodes(doc)[selectedIndex];if(!n)return
+ checkpoint();const copy=n.cloneNode(true);copy.removeAttribute('id');copy.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));n.after(copy)
+ selectedIndex=nodes(doc).indexOf(copy);writeDoc(doc);updateLivePreview();syncProject()
+}
+$('#removeElement').onclick=()=>{
+ const doc=sourceDoc(),n=nodes(doc)[selectedIndex];if(!n)return
+ checkpoint();n.remove();selectedIndex=-1;writeDoc(doc);updateLivePreview();syncProject()
+}
+$('#undoVisual').onclick=()=>restoreFrom(undoStack,redoStack)
+$('#redoVisual').onclick=()=>restoreFrom(redoStack,undoStack)
+$('#device').onchange=e=>{$('#visualFrame').style.width=e.target.value;$('#visualFrame').style.margin='0 auto'}
+
+window.NolvyaBridge={
+ get:()=>currentProject,
+ commit:(code,css,js,state)=>{if(!currentProject)return;Object.assign(currentProject,{code,css,js,gjs:state});return syncProject()},
+ save:()=>saveProjects()
+};
+start();
+})();

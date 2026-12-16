@@ -1,0 +1,4 @@
+GrapesJS: BSD-3-Clause — https://github.com/GrapesJS/grapesjs
+CodeMirror 6: MIT — https://codemirror.net/
+Licenças completas na pasta licenses e em public/engine.js.LEGAL.txt.
+fflate: MIT — https://github.com/101arrowz/fflate

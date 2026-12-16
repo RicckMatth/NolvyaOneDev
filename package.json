@@ -1,0 +1,9 @@
+{
+  "name": "nolvya-one",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nolvya One website builder workspace",
+  "engines": {
+    "node": "22.x"
+  }
+}
