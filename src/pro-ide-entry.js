@@ -7,7 +7,7 @@ import {javascript} from '@codemirror/lang-javascript';
 import {syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput} from '@codemirror/language';
 import {tags} from '@lezer/highlight';
 import {createCodeBlocks,blockDropHandlers,insertCode} from './code-blocks.js';
-import {mapHTML,elementAt} from './visual-source.js';
+import {mapHTML,elementAt,manipulateHTML} from './visual-source.js';
 import {mapCSS,ruleAt} from './css-source.js';
 import {setupThemes} from './ide-themes.js';
 
@@ -119,6 +119,21 @@ import {setupThemes} from './ide-themes.js';
   if(e.origin!==location.origin||e.source!==popup||e.data?.session!==session)return;
   if(e.data.type==='nolvya-pro-ready'){lastSent=null;highlightSignature='';sendPreview()}
   if(e.data.type==='nolvya-pro-highlight-toggle'){setHighlight(!highlightEnabled);return}
+  if(e.data.type==='nolvya-pro-manip'){
+   if(!lastSent||e.data.sourceRevision!==lastSent.sourceRevision||snapshot().code!==lastSent.code)return;
+   const {from,operation,values}=e.data;
+   if(!['commit','delete'].includes(operation))return;
+   if(operation==='commit'&&(!values||typeof values!=='object'||Array.isArray(values)))return;
+   const next=manipulateHTML(snapshot().code,from,operation==='delete'?null:values);
+   if(next===null||next===snapshot().code)return;
+   if(fileKey==='code'&&view){
+    view.dispatch({changes:{from:0,to:view.state.doc.length,insert:next},userEvent:'input.visual'});
+   }else{
+    histories.delete(pageId+':code');page().code=next;delete workspace.gjs;changed=true;updateSave('Alterações pendentes','saving');
+    clearTimeout(saveTimer);saveTimer=setTimeout(persist,650);clearTimeout(sendTimer);sendTimer=setTimeout(sendPreview,120);
+   }
+   setStatus(operation==='delete'?'Elemento excluído':'Elemento atualizado','sync');return
+  }
   if(e.data.type==='nolvya-pro-locate'){
    if(!lastSent||e.data.sourceRevision!==lastSent.sourceRevision||snapshot().code!==lastSent.code||!Number.isSafeInteger(e.data.from))return;
    const item=mapHTML(snapshot().code).entries.find(x=>x.from===e.data.from);

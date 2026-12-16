@@ -14,7 +14,7 @@
  ];
  const choices={display:['','block','inline','inline-block','flex','grid','none'],position:['','static','relative','absolute','fixed','sticky'],flexDirection:['','row','column','row-reverse','column-reverse'],justifyContent:['','start','center','end','space-between','space-around'],alignItems:['','start','center','end','stretch'],textAlign:['','left','center','right','justify']};
  let project=null,workspace=null,pageId='main',save=null,frame=null,selected=null,root=null,timer=null,dirty=false,undo=[],redo=[],dragId=null,tab='blocks';
- let liveTimer=null,livePending=false,liveField=null,liveRecorded=false,pickMode=null,pickMark=null;
+ let liveTimer=null,livePending=false,liveField=null,liveRecorded=false,pickMode=null,pickMark=null,manip=null,manipEnabled=!matchMedia('(pointer: coarse)').matches;
 
  const $=s=>root.querySelector(s);
  const parse=s=>new DOMParser().parseFromString(s||'','text/html');
@@ -71,7 +71,7 @@
  function elements(doc){return [doc.body,...doc.body.querySelectorAll('*')].filter(n=>!ignored.has(n.tagName))}
  function serialize(updateControls=true){
   const doc=parse(project.code),body=frame.contentDocument?.body;if(!body)return;
-  const copy=body.cloneNode(true);copy.removeAttribute('data-nv-selected');copy.querySelectorAll('[data-nv-selected],[data-nv-drop],[data-nv-pick]').forEach(n=>{n.removeAttribute('data-nv-selected');n.removeAttribute('data-nv-drop');n.removeAttribute('data-nv-pick')});
+  const copy=body.cloneNode(true);copy.removeAttribute('data-nv-selected');copy.querySelectorAll('[data-nv-selected],[data-nv-drop],[data-nv-pick],[data-nv-manip-selected]').forEach(n=>{n.removeAttribute('data-nv-selected');n.removeAttribute('data-nv-drop');n.removeAttribute('data-nv-pick');n.removeAttribute('data-nv-manip-selected')});
   doc.body.innerHTML=copy.innerHTML;
   [...doc.body.attributes].forEach(a=>doc.body.removeAttribute(a.name));
   [...copy.attributes].forEach(a=>doc.body.setAttribute(a.name,a.value));
@@ -83,6 +83,7 @@
   if(selected)selected.removeAttribute('data-nv-selected');
   selected=el&&el!==doc.documentElement&&!ignored.has(el.tagName)?el:null;
   if(selected)selected.setAttribute('data-nv-selected','');
+  if(manipEnabled)manip?.select(selected);
   refresh();if(tab==='layers')layers();
  }
  function refresh(){
@@ -117,7 +118,8 @@
   root.querySelectorAll('[data-color-for]').forEach(b=>{
    b.disabled=!selected;const value=cs?.getPropertyValue(cssName(b.dataset.colorFor))||'';
    const match=value.match(/^rgba?\(\s*(\d+)[, ]+\s*(\d+)[, ]+\s*(\d+)/);
-   if(match&&document.activeElement!==b)b.value='#'+match.slice(1,4).map(n=>Math.min(255,Number(n)).toString(16).padStart(2,'0')).join('');
+   if(match&&document.activeElement!==b)b._setColor?.('#'+match.slice(1,4).map(n=>Math.min(255,Number(n)).toString(16).padStart(2,'0')).join(''));
+   else if(/^#[\da-f]{6}$/i.test(value))b._setColor?.(value);
   });
   root.querySelectorAll('[data-pick]').forEach(b=>b.disabled=!selected);
   if(rebuild&&$('#nvAllDetails').open)renderAll();
@@ -148,7 +150,7 @@
   for(const sheet of frame.contentDocument.styleSheets){if(sheet.ownerNode?.dataset.nvMarker!==undefined)continue;try{walk(sheet.cssRules)}catch{}}
  }
  function render(){
-  selected=null;refresh();
+  manip?.destroy();manip=null;selected=null;refresh();
   const doc=parse(project.code);
   doc.querySelectorAll('meta[http-equiv]').forEach(n=>{if(n.httpEquiv.toLowerCase()==='refresh')n.remove()});
   doc.querySelectorAll('link[rel=stylesheet]').forEach(n=>{if(/(^|\/)styles\.css(?:\?|$)/.test(n.getAttribute('href')||''))n.remove()});
@@ -156,9 +158,19 @@
   const marker=doc.createElement('style');marker.dataset.nvMarker='';marker.textContent='[data-nv-selected]{outline:2px solid #315cf5!important;outline-offset:1px!important}[data-nv-drop],[data-nv-pick]{outline:3px dashed #19a77d!important}html[data-nv-picking] *{cursor:crosshair!important}';doc.head.append(marker);
   frame.onload=()=>{
    if(!frame||!project)return;const d=frame.contentDocument;if(!d)return;
+   manip=window.NolvyaManip.attach(d,{enabled:manipEnabled,
+    onSelect:el=>{if(selected!==el)select(el)},
+    onBefore:()=>remember(),onCommit:()=>serialize(),
+    onDelete:el=>{if(el===selected&&el!==d.body){remember();select(null);el.remove();serialize()}}
+   });
    d.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const el=e.target?.closest?.('body *');if(pickMode){if(el)pickElement(el);return}if(el){select(el);switchTab('styles')}},true);
    d.addEventListener('mouseover',e=>{if(!pickMode)return;if(pickMark)pickMark.removeAttribute('data-nv-pick');pickMark=e.target?.closest?.('body *');if(pickMark)pickMark.setAttribute('data-nv-pick','')},true);
-   d.addEventListener('keydown',e=>{if(e.key==='Escape'&&pickMode)cancelPick()},true);
+   d.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&pickMode)cancelPick();
+    if(e.key==='Delete'&&!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!pickMode&&!e.target?.closest?.('input,textarea,select,[contenteditable]')&&selected&&selected!==d.body){
+     e.preventDefault();remember();const el=selected;select(null);el.remove();serialize();
+    }
+   },true);
    d.addEventListener('submit',e=>e.preventDefault(),true);
    d.addEventListener('auxclick',e=>e.preventDefault(),true);
    d.addEventListener('dragover',e=>{if(!dragId)return;e.preventDefault();e.dataTransfer.dropEffect='copy';d.querySelectorAll('[data-nv-drop]').forEach(n=>n.removeAttribute('data-nv-drop'));const n=e.target?.closest?.('body *');if(n)n.setAttribute('data-nv-drop','')},true);
@@ -240,10 +252,12 @@
   if(pickMark)pickMark.removeAttribute('data-nv-pick');pickMark=null;pickMode=null;
   frame?.contentDocument?.documentElement.removeAttribute('data-nv-picking');
   if(root)$('#nvPickStatus').textContent='';
+  manip?.setEnabled(manipEnabled);
  }
  function beginPick(key){
   if(!selected)return;commitLive();cancelPick();pickMode=key;
   frame.contentDocument.documentElement.setAttribute('data-nv-picking','');
+  manip?.setEnabled(false);
   $('#nvPickStatus').textContent='Clique em outro elemento na página para copiar a cor. Esc cancela.';
  }
  function pickElement(el){
@@ -327,7 +341,7 @@
  function createRoot(){
   root=document.createElement('section');root.id='nvNativeCanvas';root.className='nv-native';
   root.innerHTML=`<div class="nv-native-bar"><div class="nv-heading"><span class="nv-heading-icon">◇</span><span><strong>Editor visual</strong><small>Construa e personalize sua página</small></span></div><div class="nv-toolbar-actions"><label>Dispositivo <select id="nvDevice"><option value="fit">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Celular</option></select></label><button id="nvUndo" title="Desfazer">↶ <span>Desfazer</span></button><button id="nvRedo" title="Refazer">↷ <span>Refazer</span></button><button id="nvProMode" title="Abrir IDE e prévia em outra janela">⌘ <span>Nível profissional</span></button><button id="nvExpand" aria-pressed="false">⛶ <span>Expandir</span></button><button id="nvRestore" title="Restaurar modelo original">Restaurar</button></div></div>
-  <div class="nv-native-grid"><div class="nv-native-stage"><div class="nv-stage-chrome"><i></i><i></i><i></i><span>Canvas · <b id="nvPageLabel">Página inicial</b></span><em>Selecione um elemento</em></div><iframe title="Página em edição" sandbox="allow-same-origin"></iframe></div>
+  <div class="nv-native-grid"><div class="nv-native-stage"><div class="nv-stage-chrome"><i></i><i></i><i></i><span>Canvas · <b id="nvPageLabel">Página inicial</b></span><button id="nvManip" type="button">Mover e redimensionar</button><em>Selecione um elemento</em></div><iframe title="Página em edição" sandbox="allow-same-origin"></iframe></div>
   <aside class="nv-native-panel"><div class="nv-native-tabs" role="tablist" aria-label="Ferramentas visuais"><button data-nv-tab="blocks">Elementos</button><button data-nv-tab="styles">Estilos</button><button data-nv-tab="layers">Camadas</button><button data-nv-tab="traits">Propriedades</button><button data-nv-tab="assets">Mídia</button><button data-nv-tab="pages">Páginas</button></div>
   <div data-nv-pane="blocks"><label>Buscar elemento<input id="nvSearch" type="search" placeholder="Ex. div, botão, formulário"></label><label>Inserir em<select id="nvPosition"><option value="root">Final da página</option><option value="inside">Dentro do selecionado</option><option value="before">Antes do selecionado</option><option value="after">Depois do selecionado</option></select></label><small>Clique para inserir ou arraste para a página.</small><div id="nvBlocks"></div></div>
   <div data-nv-pane="styles" hidden><strong id="nvSelection" role="status"></strong><div class="nv-native-actions"><button data-edit="parent">Pai</button><button data-edit="up">Subir</button><button data-edit="down">Descer</button><button data-edit="duplicate">Duplicar</button><button data-edit="remove">Excluir</button></div><label>Texto<textarea id="nvText" rows="3"></textarea></label><small id="nvTextHint"></small><button id="nvApply" class="nv-apply">Aplicar texto</button><details open><summary>CSS do elemento · ao vivo</summary><small>Valores válidos são aplicados enquanto você digita.</small><div id="nvStyles"></div></details></div>
@@ -337,6 +351,8 @@
   <div data-nv-pane="pages" hidden><strong>Páginas do projeto</strong><small>Edite cada página separadamente. A exportação reúne as páginas em um ZIP.</small><label>Nome da nova página<input id="nvPageName" maxlength="50" placeholder="Ex. Contato"></label><button id="nvAddPage" class="nv-apply">＋ Criar página</button><div id="nvPageList"></div></div>
   </aside></div>`;
   document.querySelector('#engineStudio').before(root);frame=$('iframe');
+  const updateManip=()=>{$('#nvManip').setAttribute('aria-pressed',String(manipEnabled));$('#nvManip').title='Arraste para mover. Use a roda para ajustar 1 px. Delete exclui.'};
+  updateManip();$('#nvManip').onclick=()=>{manipEnabled=!manipEnabled;manip?.setEnabled(manipEnabled);updateManip()};
   $('#nvProMode').onclick=()=>{
    if(!window.NolvyaPro){alert('A IDE profissional não carregou. Atualize a página.');return}
    flush();window.NolvyaPro.open(workspace,save,pageId)
@@ -354,10 +370,10 @@
     if(key==='backgroundImage')el.rows=2;
     el.spellcheck=false;bindStyle(el);l.append(el);row.append(l);section.append(row);
     if(['color','backgroundColor','borderColor'].includes(key)){
-     const swatch=document.createElement('input');swatch.type='color';swatch.dataset.colorFor=key;swatch.title='Escolher '+label;swatch.setAttribute('aria-label','Escolher '+label);
-     swatch.oninput=()=>{el.value=swatch.value;el.dispatchEvent(new Event('input',{bubbles:true}))};
+     const control=window.NolvyaManip.colorControl(value=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))},'Escolher '+label);
+     const swatch=control.box.querySelector('input[type=color]');swatch.dataset.colorFor=key;swatch._setColor=control.set;
      swatch.onchange=()=>{commitLive();liveField=null;liveRecorded=false;refreshStyles(false)};
-     row.append(swatch);
+     row.append(control.box);
      const actions=document.createElement('div');actions.className='nv-pick-actions';
      const pick=document.createElement('button');pick.type='button';pick.dataset.pick=key;pick.textContent='Copiar elemento';pick.onclick=()=>beginPick(key);actions.append(pick);
      if(window.EyeDropper){const screen=document.createElement('button');screen.type='button';screen.dataset.pick=key;screen.textContent='Pipeta da tela';screen.onclick=()=>screenPick(key);actions.append(screen)}
@@ -411,7 +427,12 @@
   const rules=document.createElement('details');rules.id='nvRulesDetails';
   rules.innerHTML='<summary>Regras CSS correspondentes</summary><small>Regras ativas que correspondem ao elemento selecionado.</small><div id="nvRules"></div>';
   all.after(rules);rules.ontoggle=()=>{if(rules.open)renderRules()};
-  root.addEventListener('keydown',e=>{if(e.key==='Escape'){if(pickMode)cancelPick();else if(root.classList.contains('nv-expanded'))$('#nvExpand').click()}});
+  root.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){if(pickMode)cancelPick();else if(root.classList.contains('nv-expanded'))$('#nvExpand').click()}
+   if(e.key==='Delete'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!pickMode&&!e.target.closest('input,textarea,select,[contenteditable]')&&selected&&selected.tagName!=='BODY'){
+    e.preventDefault();remember();const el=selected;select(null);el.remove();serialize();
+   }
+  });
   ['id','class','title','href','src','alt','name','placeholder'].forEach(key=>{const l=document.createElement('label');l.textContent=key;const el=document.createElement('input');el.dataset.attr=key;l.append(el);$('#nvAttrs').append(l)});
   root.querySelectorAll('[data-nv-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.nvTab));
   root.querySelectorAll('[data-edit]').forEach(b=>{if(!['attr','attrs','html'].includes(b.dataset.edit))b.onclick=()=>action(b.dataset.edit)});
@@ -460,7 +481,7 @@
 
   blocks();switchTab('blocks');renderCollections();
  }
- function unmount(){flush();cancelPick();if(root){root.remove();root=null}const engine=document.querySelector('#engineStudio');if(engine)engine.style.display='';project=null;workspace=null;pageId='main';save=null;frame=null;selected=null;undo=[];redo=[];dragId=null}
+ function unmount(){flush();manip?.destroy();manip=null;cancelPick();if(root){root.remove();root=null}const engine=document.querySelector('#engineStudio');if(engine)engine.style.display='';project=null;workspace=null;pageId='main';save=null;frame=null;selected=null;undo=[];redo=[];dragId=null}
  function mount(p,onSave,initialPage='main'){
   if(!p)return false;
   unmount();ensureWorkspace(p);workspace=p;selectPage(initialPage);save=onSave;
