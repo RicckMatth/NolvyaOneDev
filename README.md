@@ -1,35 +1,50 @@
 # Nolvya One
 
-Workspace web do Nolvya One: landing page animada, cadastro e login por e-mail, editor visual GrapesJS, editor de código, presets e prévia responsiva.
+Workspace web do Nolvya One: landing page animada, login por e-mail, editor visual GrapesJS, edição de código e presets.
+
+## Supabase já configurado
+
+O schema foi aplicado ao projeto Supabase existente. Ele adiciona as tabelas `nolvya_entitlements` e `nolvya_projects`, sem modificar as 26 tabelas anteriores.
+
+- RLS está habilitado nas duas tabelas.
+- O plano gratuito salva no navegador e neste dispositivo.
+- O banco aceita projetos só para usuários com `cloud_storage_enabled = true`.
+- A permissão fica na tabela privada `nolvya_entitlements`; usuários não podem conceder acesso a si mesmos.
+
+O arquivo [supabase/schema.sql](supabase/schema.sql) registra o schema usado. Para ativar armazenamento depois de confirmar um pagamento, um administrador pode executar no SQL Editor do Supabase:
+
+```sql
+insert into public.nolvya_entitlements (user_id, cloud_storage_enabled, plan)
+select id, true, 'pro'
+from auth.users
+where lower(email) = lower('EMAIL_DO_USUARIO')
+on conflict (user_id) do update
+set cloud_storage_enabled = true, plan = 'pro', updated_at = now();
+```
+
+O fluxo de cobrança ainda não está integrado; não ative permissões com base apenas em metadados editáveis pelo usuário.
 
 ## Publicar no Vercel
 
-1. No Vercel, importe o repositório `RicckMatth/NolvyaOneDev`.
-2. Mantenha o diretório raiz como `.`. O projeto é um site estático com uma função Node em `api/config.js`; não precisa de comando de build.
-3. Crie um projeto Supabase e copie a URL do projeto e a chave pública `anon` (ou `publishable`).
-4. Em **Vercel → Project Settings → Environment Variables**, adicione:
-   - `SUPABASE_URL` — URL do seu projeto Supabase.
-   - `SUPABASE_ANON_KEY` — chave pública `anon` ou `publishable`.
-5. Faça um novo deploy para carregar as variáveis.
-6. No Supabase, em **Authentication → URL Configuration**, defina o domínio do Vercel como **Site URL** e adicione `https://SEU-DOMINIO/login.html` à lista de **Redirect URLs**. Para desenvolvimento local com Vercel CLI, adicione também `http://localhost:3000/login.html`.
-7. Em **Authentication → Providers → Email**, habilite o provedor de e-mail. Confirmação de e-mail e recuperação de senha retornam para `/login.html`.
+1. Importe `RicckMatth/NolvyaOneDev` no Vercel e mantenha o diretório raiz como `.`.
+2. Em **Project Settings → Environment Variables**, adicione:
+   - `SUPABASE_URL` — URL do projeto Supabase.
+   - `SUPABASE_PUBLISHABLE_KEY` — chave pública publishable (ou `SUPABASE_ANON_KEY` para a chave legada).
+3. Faça um novo deploy para carregar as variáveis.
+4. No Supabase, em **Authentication → URL Configuration**, defina o domínio do Vercel como **Site URL** e adicione `https://SEU-DOMINIO/login.html` em **Redirect URLs**.
+5. Em **Authentication → Providers → Email**, habilite e configure o provedor de e-mail.
 
-Não coloque a chave `service_role` no Vercel como `SUPABASE_ANON_KEY`, no navegador ou no Git. O Nolvya usa somente a chave pública do Supabase; autenticação e políticas de acesso ficam a cargo do Supabase Auth.
+O arquivo `.env.example` mostra os nomes das variáveis. Não publique nem configure a chave `service_role` como chave do navegador.
 
-## Armazenamento nesta versão
+## Recursos e limites
 
-O login é real e protege a entrada no workspace. No plano gratuito, os projetos são salvos no `localStorage` do navegador e separados por usuário neste dispositivo. Limpar os dados do navegador ou trocar de computador não sincroniza os projetos. O salvamento em nuvem para planos pagos requer implementação de cobrança, limites e banco de dados e ainda não está ligado.
+- Landing page com efeitos de entrada e rolagem; respeita movimento reduzido.
+- Cadastro, confirmação por e-mail, login, recuperação de senha e renovação de sessão.
+- Workspace com busca, presets e editor visual baseado em GrapesJS, editor HTML/CSS/JS, páginas, camadas, mídia e exportação.
+- Projetos gratuitos locais; armazenamento em nuvem por conta quando habilitado na tabela de permissões.
+- As abas de back-end e GitHub ainda são demonstrações de interface. Não executam servidores nem autorizam repositórios.
+- O armazenamento em nuvem e as telas de pagamento não estão conectados a um processador de cobrança.
 
-## O que é funcional hoje
+## Licenças
 
-- Landing page com efeitos de entrada, movimento e adaptação a telas menores; respeita a preferência do sistema por movimento reduzido.
-- Login, cadastro, confirmação por e-mail, recuperação e redefinição de senha com Supabase Auth.
-- Workspace com projetos, busca, ordenação, presets e persistência local por conta.
-- Editor visual baseado em GrapesJS, edição de HTML/CSS/JavaScript, mídia, páginas, camadas, estilos e prévia.
-- Exportação de página HTML e projetos com várias páginas em ZIP.
-
-As telas de back-end e integração com GitHub ainda são demonstrações de interface. Elas não executam aplicações de servidor nem autorizam acesso a repositórios. Para publicar o site construído, exporte os arquivos e hospede-os separadamente.
-
-## Licenças de terceiros
-
-O editor inclui GrapesJS e dependências distribuídas junto com os respectivos avisos e licenças em `licenses/` e `public/THIRD_PARTY_NOTICES.txt`.
+Avisos das bibliotecas incluídas em `licenses/` e `public/THIRD_PARTY_NOTICES.txt`.
