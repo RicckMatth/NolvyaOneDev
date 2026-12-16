@@ -1,0 +1,74 @@
+/* GitHub working copies share the light Nolvya workspace palette. */
+.nv-repo-dialog {
+ --ink:#182235; --muted:#596579; --line:#dce2ec; --blue:#315cf5; --blue-hover:#2449d7;
+ box-sizing:border-box; color:var(--ink); background:#fff; border:1px solid var(--line);
+ border-radius:20px; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+ padding:0; box-shadow:0 24px 70px rgba(24,34,53,.18),0 4px 14px rgba(24,34,53,.07);
+ color-scheme:light;
+}
+.nv-repo-dialog::backdrop {background:rgba(31,41,59,.38);backdrop-filter:blur(4px)}
+.nv-repo-dialog * {box-sizing:border-box}
+.nv-repo-dialog [hidden] {display:none!important}
+.nv-repo-dialog h2,.nv-repo-dialog h3,.nv-repo-dialog p {margin:0}
+.nv-repo-dialog h2 {font-size:23px;line-height:1.25;letter-spacing:-.035em;font-weight:700;color:var(--ink)}
+.nv-repo-dialog h3 {font-size:17px;letter-spacing:-.02em}
+.nv-repo-dialog button,.nv-repo-dialog input,.nv-repo-dialog select,.nv-repo-dialog textarea {
+ font:inherit;color:var(--ink);border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 12px;min-width:0;
+}
+.nv-repo-dialog button {cursor:pointer;font-weight:600;transition:background .15s,border-color .15s,box-shadow .15s}
+.nv-repo-dialog button:hover:not(:disabled) {background:#f2f5fa;border-color:#b9c5d8}
+.nv-repo-dialog button:disabled {opacity:.48;cursor:not-allowed}
+.nv-repo-dialog button.primary {background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 2px 5px rgba(49,92,245,.17)}
+.nv-repo-dialog button.primary:hover:not(:disabled) {background:var(--blue-hover);border-color:var(--blue-hover)}
+.nv-repo-dialog :is(button,input,select,textarea,a):focus-visible {outline:3px solid #a2b4ff;outline-offset:2px}
+.nv-repo-dialog label {display:grid;gap:6px;color:#344258;font-size:13px;font-weight:600}
+.nv-repo-dialog input,.nv-repo-dialog select,.nv-repo-dialog textarea {width:100%;background:#fff;font-weight:400}
+.nv-repo-dialog input::placeholder {color:#788397}
+.nv-repo-dialog small {color:var(--muted);font-size:12px}
+.nv-repo-dialog a {color:#254ccc;text-decoration:none;font-weight:600}
+.nv-repo-dialog a:hover {text-decoration:underline}
+.nv-repo-dialog .row,.nv-repo-dialog .head {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nv-repo-dialog .head {justify-content:space-between;flex-wrap:nowrap}
+.nv-repo-dialog .stack {display:grid;gap:14px}
+.nv-repo-dialog [data-notice]:not(:empty) {color:#31519b;background:#f0f4ff;border:1px solid #dbe5ff;border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}
+.nv-repo-dialog [data-notice].error {color:#a12828;background:#fff1f1;border-color:#f5cccc}
+.nv-clone {width:min(560px,calc(100vw - 24px));max-height:92dvh;overflow:auto}
+.nv-clone>div {padding:24px;gap:16px}
+.nv-clone .clone-header {display:flex;align-items:flex-start;gap:13px}
+.nv-clone .clone-heading {flex:1;min-width:0}
+.nv-clone .clone-icon {display:grid;place-items:center;flex:none;width:42px;height:42px;background:#edf2ff;color:var(--blue);border:1px solid #dce5ff;border-radius:12px}
+.nv-clone .clone-icon svg {width:23px;height:23px}
+.nv-clone .eyebrow {font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#506386;margin-bottom:3px}
+.nv-clone .intro {color:var(--muted);margin-top:4px;font-size:13px}
+.nv-clone [data-close] {width:32px;height:32px;padding:0;font-size:20px;line-height:1;color:var(--muted);border-color:transparent;background:transparent}
+.nv-clone .clone-note {display:grid;gap:5px;background:#f7f9fc;border:1px solid #e5e9f0;border-radius:11px;padding:12px 14px}
+.nv-clone [data-connect],.nv-clone [data-clone] {width:100%;min-height:42px}
+.nv-repo-editor {width:96vw;height:94dvh;max-width:none;max-height:none;overflow:hidden}
+.nv-repo-editor[open] {display:flex;flex-direction:column}
+.nv-repo-editor>header,.nv-repo-editor>footer {padding:14px 18px;background:#fff;flex:none}
+.nv-repo-editor>header {border-bottom:1px solid var(--line)}
+.nv-repo-editor>footer {border-top:1px solid var(--line)}
+.nv-repo-editor .body {display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);min-height:0;flex:1}
+.nv-repo-editor aside {background:#f7f9fc;border-right:1px solid var(--line);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:9px}
+.nv-repo-editor .file-list {display:grid;align-content:start;gap:3px;overflow:auto;flex:1}
+.nv-repo-editor .file-list button {text-align:left;background:transparent;border:0;overflow-wrap:anywhere;padding:7px 8px;font-weight:500}
+.nv-repo-editor .file-list button[aria-current=true] {background:#e7edff;color:#2347c2}
+.nv-repo-editor .editor-pane {display:flex;flex-direction:column;min-height:0;min-width:0}
+.nv-repo-editor .file-head {padding:8px 12px;flex:none;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+.nv-repo-editor .code-host {flex:1;min-height:0;overflow:hidden;background:#fff}
+.nv-repo-editor .placeholder {padding:18px;color:var(--muted)}
+.nv-repo-editor .review {position:absolute;inset:6% 6%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;overflow:auto;box-shadow:0 12px 60px #18223530;z-index:2}
+.nv-repo-editor .diff {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nv-repo-editor pre {background:#f4f6fa;color:#26354c;padding:8px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font:12px/1.5 Consolas,monospace}
+.nv-repo-editor details {border:1px solid var(--line);padding:9px;border-radius:8px}
+.nv-repo-editor summary {cursor:pointer;font-weight:600}
+@media(max-width:650px) {
+ .nv-clone>div {padding:18px}
+ .nv-repo-editor {width:100vw;height:100dvh;border-radius:0;margin:0;max-height:100dvh}
+ .nv-repo-editor .body {grid-template-columns:1fr;grid-template-rows:minmax(95px,24%) minmax(0,1fr)}
+ .nv-repo-editor aside {border-right:0;border-bottom:1px solid var(--line)}
+ .nv-repo-editor .diff {grid-template-columns:1fr}
+ .nv-repo-editor>header {padding:8px}
+ .nv-repo-editor .review {inset:2%}
+}
+@media(prefers-reduced-motion:reduce) {.nv-repo-dialog button {transition:none}}

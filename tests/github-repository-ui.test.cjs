@@ -29,8 +29,15 @@ test('clona, edita, revisa e publica uma cópia de trabalho',async()=>{
   assert.equal(await wizard.locator('#projectNameInput').isVisible(),true);
   await wizard.getByRole('button',{name:/Clonar do GitHub/}).click();
   await wizard.locator('#wizardNext').click();
-  const clone=page.locator('.nv-clone');await clone.locator('[data-clone]').click();
+  const clone=page.locator('.nv-clone');await clone.waitFor();
+  assert.equal(await clone.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
+  await page.setViewportSize({width:390,height:844});
+  const bounds=await clone.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=390);
+  await clone.locator('[data-clone]').click();
   const editor=page.locator('.nv-repo-editor');await editor.locator('.cm-content').waitFor();
+  assert.equal(await editor.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
+  assert.equal(await editor.locator('.cm-editor').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
+  await page.setViewportSize({width:1280,height:800});
   await editor.locator('.cm-content').click();await page.keyboard.press('Control+a');await page.keyboard.insertText('# Editado');
   await editor.getByRole('button',{name:'Revisar commit'}).click();await editor.getByText('Alterado · README.md').waitFor();
   await editor.getByRole('button',{name:'Publicar commit'}).click();await editor.getByText('Commit publicado.').waitFor();

@@ -26,6 +26,8 @@ test('IDE revisa e publica o projeto pelo GitHub',async()=>{
   await page.getByRole('article',{name:'Abrir projeto Site teste'}).click();await page.locator('#nvProMode').click();
   await page.locator('#proGitHubOpen').click();
   const dialog=page.locator('#nolvya-github-dialog').locator('dialog');
+  await dialog.waitFor();
+  assert.equal(await dialog.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
   await dialog.getByRole('button',{name:'Revisar arquivos'}).click();await dialog.getByText('Alterado · index.html').waitFor();
   await dialog.getByRole('button',{name:'Publicar commit'}).click();await dialog.getByText('Commit publicado com sucesso.').waitFor();
   assert.ok(requests.some(r=>r.action==='publish'&&r.body.baseSha==='a'.repeat(40)&&r.body.files.some(f=>f.path==='styles.css')));
