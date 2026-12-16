@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#f2f3f6"><meta name="description" content="Workspace Nolvya One para criar sites, editar o código e acompanhar seus projetos."><title>Nolvya One — Workspace</title>
-<link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/engine.css"><link rel="stylesheet" href="/preset-library.css"><script src="/auth-client.js" defer></script><script src="/engine.js" defer></script><link rel="stylesheet" href="/mobile.css"><script src="/mobile-workspace.js" defer></script><link rel="stylesheet" href="/native-canvas.css"><script src="/native-canvas.js" defer></script><link rel="stylesheet" href="/preview-renderer.css"><script src="/preview-renderer.js" defer></script></head>
+<link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/engine.css"><link rel="stylesheet" href="/preset-library.css"><script src="/auth-client.js" defer></script><script src="/element-library.js" defer></script><script src="/engine.js" defer></script><link rel="stylesheet" href="/mobile.css"><script src="/mobile-workspace.js" defer></script><link rel="stylesheet" href="/native-canvas.css"><script src="/native-canvas.js" defer></script><link rel="stylesheet" href="/preview-renderer.css"><script src="/preview-renderer.js" defer></script></head>
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar"><a class="brand" href="#" aria-label="Nolvya One início"><span class="brand-mark">N</span><span>Nolvya One<small>Development workspace</small></span></a>
@@ -44,7 +44,7 @@
 <button data-panel-pro="assets">Mídia</button>
 <button data-panel-pro="pages">Páginas</button>
 </div>
-<div data-pro="blocks"><p>Arraste um bloco ou clique para inserir.</p><div id="engineBlocks"></div></div>
+<div data-pro="blocks"><p>Arraste um bloco ou clique para inserir.</p><label>Buscar elemento <input id="engineBlockSearch" type="search" placeholder="Ex. div, formulário"></label><div id="engineBlocks"></div></div>
 <div data-pro="styles" hidden><p>Selecione um elemento para editar seus estilos.</p><div id="nativeStyles"></div></div>
 <div data-pro="traits" hidden><p>Atributos do elemento selecionado.</p><div id="nativeTraits"></div><label>HTML do elemento <textarea id="proElementHtml" rows="5"></textarea></label><button id="proApplyHtml" class="btn btn-primary btn-sm">Aplicar HTML</button></div>
 <div data-pro="layers" hidden><p>Organize e selecione elementos.</p><div id="nativeLayers"></div></div>
