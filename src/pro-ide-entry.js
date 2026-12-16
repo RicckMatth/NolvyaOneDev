@@ -220,6 +220,7 @@ import {setupThemes} from './ide-themes.js';
     <div class="pro-inspector-heading"><div class="pro-side-title">Ferramentas</div><button id="proToolsClose" aria-label="Fechar ferramentas">×</button></div>
     <section class="pro-tool-section"><div class="pro-side-title">Prévia ao vivo</div><div class="pro-card"><div class="pro-card-icon">${icon('external')}</div><strong>Janela independente</strong><p>Arraste a janela para outro monitor e use tela cheia.</p><button id="proReconnect" class="pro-accent">Abrir janela</button></div>
     <div class="pro-connection"><i></i><span id="proStatus" role="status" aria-live="polite" data-state="idle">Aguardando janela</span></div></section>
+    <section class="pro-tool-section"><div class="pro-side-title">GitHub</div><button id="proGitHubOpen">Gerenciar e publicar</button></section>
     <section class="pro-tool-section"><label class="pro-side-title" for="proTheme">Tema da IDE</label><select id="proTheme" aria-label="Tema da IDE"></select></section>
     <section class="pro-tool-section pro-elements-section"><button id="proBlocksOpen" class="pro-section-toggle" aria-expanded="true" aria-controls="proBlocksMenu"><span>＋ Elementos</span><span class="pro-chevron">⌄</span></button>
     <div id="proBlocksMenu" class="pro-code-block-menu" aria-label="Elementos HTML"><label>Buscar elemento<input type="search" placeholder="Div, botão, formulário…"></label><small>Arraste para o HTML ou clique para inserir no cursor.</small><div id="proBlocksList"></div></div></section>
@@ -232,6 +233,7 @@ import {setupThemes} from './ide-themes.js';
   const tools=(on)=>{root.classList.toggle('pro-tools-open',on);$('#proToolsToggle').setAttribute('aria-expanded',String(on));$('#proToolsShade').hidden=!on};
   $('#proToolsToggle').onclick=()=>tools(!root.classList.contains('pro-tools-open'));
   $('#proToolsClose').onclick=()=>tools(false);$('#proToolsShade').onclick=()=>tools(false);
+  $('#proGitHubOpen').onclick=()=>{flush();window.NolvyaGitHub?.open(workspace,()=>onSave?.())};
   $('#proSyncHighlight').onclick=()=>setHighlight(!highlightEnabled);
   setHighlight(highlightEnabled);
   highlightKeys=new AbortController();
