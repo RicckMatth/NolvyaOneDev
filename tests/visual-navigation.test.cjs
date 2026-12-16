@@ -52,6 +52,28 @@ test('Navegação isolada e seleção visual ligada ao código',async()=>{
   assert.equal(await live.locator('h2').evaluate(e=>getComputedStyle(e).color),'rgb(255, 0, 0)');
   await canvas.locator('#counter').click();assert.match(await page.locator('#proVisualSelection').textContent(),/<button> · linha 9/);
   assert.match(await page.locator('#proPosition').textContent(),/Ln 9,/);
+  await page.locator('.pro-blocks summary').click();
+  await page.locator('#proBlockSearch').fill('div');
+  await page.locator('#proInsertPosition').selectOption('after');
+  await page.locator('#proBlockList').getByRole('button',{name:'Div',exact:true}).click();
+  await canvas.locator('div[data-nv-pro-source]').first().waitFor();
+  assert.match(await page.locator('#proVisualSelection').textContent(),/<div>/);
+  assert.match(await page.locator('#proPosition').textContent(),/Ln \d+,/);
+  await live.locator('div[data-nv-pro-source]').first().waitFor();
+  await popup.locator('#locateElement').click();
+  assert.equal(await popup.locator('#locateElement').getAttribute('aria-pressed'),'true');
+  await live.locator('h2').click();
+  for(let i=0;i<60;i++){if((await page.locator('#proPosition').textContent()).includes('Ln 8,'))break;await page.waitForTimeout(50)}
+  assert.match(await page.locator('#proPosition').textContent(),/Ln 8,/);
+  assert.match(await page.locator('#proVisualSelection').textContent(),/<h2>/);
+  await popup.locator('#locateElement').click();
+  await live.locator('#counter').click();assert.equal(await live.locator('#counter').textContent(),'1');
+  await page.locator('#proBlockSearch').fill('parágrafo');
+  const block=page.locator('#proBlockList').getByRole('button',{name:'Parágrafo',exact:true});
+  const destination=canvas.locator('h2');
+  await block.dragTo(destination);
+  await page.waitForTimeout(250);
+  assert.match(await page.locator('#proVisualSelection').textContent(),/<p>/);
   await page.locator('#proExit').click();assert.deepEqual(errors,[]);await context.close()
  }finally{await browser.close();await new Promise(r=>server.close(r))}
 });

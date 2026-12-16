@@ -32,3 +32,23 @@ export function openingWithStyle(source,entry,key,value){
 export function escapeText(text){
  const el=document.createElement('span');el.textContent=text;return el.innerHTML;
 }
+
+const containers=new Set(['body','div','section','main','article','header','footer','aside','nav','form','fieldset','ul','ol','li','label','details','figure','figcaption','td','th','tr','tbody','thead','blockquote','span','p','a']);
+export function insertionPoint(source,target,position='auto'){
+ if(!target||position==='root'){
+  const matches=[...source.matchAll(/<\/body\s*>/gi)];
+  return matches.length?matches.at(-1).index:source.length;
+ }
+ if(position==='before')return target.from;
+ if(position==='inside'||position==='auto'){
+  if(containers.has(target.tag)&&target.closeFrom!==null)return target.closeFrom;
+ }
+ return target.to;
+}
+export function insertMarkup(source,target,position,markup){
+ const at=insertionPoint(source,target,position),lineStart=source.lastIndexOf('\n',at-1)+1;
+ const prefix=source.slice(lineStart,at),indent=(prefix.match(/^\s*/)||[''])[0].replace(/\n/g,'');
+ const snippet=markup.trim().replace(/\n/g,'\n'+indent);
+ const before='\n'+indent,after='\n'+indent;
+ return {from:at,to:at,insert:before+snippet+after,elementFrom:at+before.length};
+}

@@ -1,7 +1,7 @@
 (()=>{
  'use strict';
  const frame=document.querySelector('#preview'),waiting=document.querySelector('#waiting'),label=document.querySelector('#connection');
- const session=decodeURIComponent(location.hash.slice(1));let current=null,revision=0,token='',ready=false;
+ const session=decodeURIComponent(location.hash.slice(1));let current=null,revision=0,token='',ready=false,locating=false,sourceRevision=0;
  const valid=/^[a-f0-9-]{20,80}$/i.test(session),owner=window.opener;
  const tell=msg=>{if(owner&&!owner.closed&&valid)owner.postMessage({...msg,session},location.origin)};
  function status(text,state){label.textContent=text;label.dataset.state=state}
@@ -19,11 +19,20 @@
   bridge.textContent='(()=>{const id='+JSON.stringify(token)+';let errors=0;addEventListener("error",()=>errors++);addEventListener("unhandledrejection",()=>errors++);addEventListener("message",e=>{if(e.source!==parent||e.data?.id!==id||e.data.type!=="nv-pro-css")return;const style=document.getElementById("__nolvya_pro_css");if(style)style.textContent=e.data.css});addEventListener("DOMContentLoaded",()=>parent.postMessage({type:"nv-pro-frame-ready",id,errors},"*"))})();';
   doc.head.prepend(bridge);
   window.NolvyaPreviewNav?.install(doc,token,hash);
+  window.NolvyaProLocate?.install(doc,token,locating);
   const script=doc.createElement('script');script.textContent=(current.js||'').replace(/<\/script/gi,'<\\/script');doc.body.append(script);
   ready=false;waiting.hidden=true;status('Atualizando…','sync');
   frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;
  }
+ document.querySelector('#locateElement').onclick=()=>{
+  locating=!locating;document.querySelector('#locateElement').setAttribute('aria-pressed',String(locating));
+  frame.contentWindow?.postMessage({type:'nv-locate-mode',id:token,enabled:locating},'*');
+  status(locating?'Localização ativa':'Prévia interativa',locating?'locating':'live')
+ };
  addEventListener('message',e=>{
+  if(e.source===frame.contentWindow&&e.data?.type==='nv-pro-locate'&&e.data.id===token&&locating){
+   tell({type:'nolvya-pro-locate',from:e.data.from,sourceRevision});status('Elemento localizado no código','live');return
+  }
   if(e.source===frame.contentWindow&&e.data?.type==='nolvya-preview-navigation'&&e.data.id===token){
    if(e.data.kind==='form'){status('Envio de formulário desativado na prévia.','idle');return}
    tell({type:'nolvya-pro-navigate',href:e.data.href});return
@@ -35,7 +44,7 @@
   if(!valid||e.source!==owner||e.origin!==location.origin||e.data?.session!==session)return;
   const m=e.data;if(!Number.isSafeInteger(m.revision)||m.revision<revision)return;
   if(m.type==='nolvya-pro-render'&&m.project&&typeof m.project.code==='string'){
-   current={code:m.project.code,css:String(m.project.css||''),js:String(m.project.js||'')};revision=m.revision;render(typeof m.anchor==='string'?m.anchor:'')
+   current={code:m.project.code,css:String(m.project.css||''),js:String(m.project.js||'')};revision=m.revision;sourceRevision=m.revision;render(typeof m.anchor==='string'?m.anchor:'')
   }else if(m.type==='nolvya-pro-css'&&current){
    current.css=String(m.css||'');revision=m.revision;
    if(ready){frame.contentWindow.postMessage({type:'nv-pro-css',id:token,css:current.css},'*');status('Sincronizada','live');tell({type:'nolvya-pro-status',revision,error:false})}

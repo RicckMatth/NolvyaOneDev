@@ -17,3 +17,5 @@ dialog{width:min(440px,calc(100% - 28px));border:1px solid #40516a;border-radius
 dialog::backdrop{background:#0008}dialog h2{margin:0;font-size:20px}dialog p{color:#a8b7cb}#screenList{display:grid;gap:8px;margin:14px 0}
 @media(max-width:580px){.preview-top{padding:8px}.preview-actions{gap:5px}.preview-actions button span{display:none}}
 iframe:fullscreen{width:100vw;height:100vh;background:#fff}
+#locateElement[aria-pressed=true]{background:#c5f45b;color:#172210;border-color:#c5f45b}
+@media(max-width:580px){#locateElement span{display:inline}}

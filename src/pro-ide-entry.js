@@ -7,6 +7,7 @@ import {javascript} from '@codemirror/lang-javascript';
 import {syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput} from '@codemirror/language';
 import {tags} from '@lezer/highlight';
 import {createVisual} from './ide-visual.js';
+import {mapHTML} from './visual-source.js';
 
 (()=>{
  'use strict';
@@ -61,8 +62,9 @@ import {createVisual} from './ide-visual.js';
   if(typeof anchor!=='string')anchor='';
   clearTimeout(sendTimer);sendTimer=null;if(!popup||popup.closed||!workspace)return;
   const data=snapshot(),patch=!anchor&&lastSent&&lastSent.pageId===pageId&&lastSent.code===data.code&&lastSent.js===data.js;
-  const msg=patch?{type:'nolvya-pro-css',session,css:data.css,revision:++revision}:{type:'nolvya-pro-render',session,project:data,anchor,revision:++revision};
-  popup.postMessage(msg,location.origin);lastSent={...data,pageId};setStatus('Sincronizando','sync');
+  const msg=patch?{type:'nolvya-pro-css',session,css:data.css,revision:++revision}:{type:'nolvya-pro-render',session,project:{...data,code:mapHTML(data.code).marked},anchor,revision:++revision};
+  const sourceRevision=patch?lastSent.sourceRevision:msg.revision;
+  popup.postMessage(msg,location.origin);lastSent={...data,pageId,sourceRevision};setStatus('Sincronizando','sync');
  }
  function openPopup(){
   if(popup&&!popup.closed){popup.focus();return}
@@ -72,9 +74,20 @@ import {createVisual} from './ide-visual.js';
   if(!popup){setStatus('Janela bloqueada. Permita pop-ups e tente novamente.','error');return}
   setStatus('Conectando à prévia…','sync');
  }
+  function locate(item,focus=true){
+   if(fileKey!=='code'){fileKey='code';mountEditor()}
+   if(!view||item.openTo>view.state.doc.length)return;
+   view.dispatch({selection:{anchor:item.from,head:item.openTo},effects:EditorView.scrollIntoView(item.from,{y:'center'})});if(focus)view.focus()
+  }
  function receive(e){
   if(e.origin!==location.origin||e.source!==popup||e.data?.session!==session)return;
   if(e.data.type==='nolvya-pro-ready'){lastSent=null;sendPreview()}
+  if(e.data.type==='nolvya-pro-locate'){
+   if(!lastSent||e.data.sourceRevision!==lastSent.sourceRevision||snapshot().code!==lastSent.code||!Number.isSafeInteger(e.data.from))return;
+   const item=mapHTML(snapshot().code).entries.find(x=>x.from===e.data.from);
+   if(item){locate(item,false);visual?.selectFrom(item.from)}
+   return
+  }
   if(e.data.type==='nolvya-pro-navigate'){
    const target=window.NolvyaPreviewNav?.resolve(e.data.href,pageId);
    if(!target||(target.id!=='main'&&!workspace.visualPages?.some(p=>p.id===target.id))){
@@ -167,11 +180,6 @@ import {createVisual} from './ide-visual.js';
    <div class="pro-quick" id="proQuick" hidden><div><input id="proQuickSearch" placeholder="Buscar arquivo…" aria-label="Buscar arquivo"><div id="proQuickList"></div><button id="proQuickClose">Fechar</button></div></div>`;
   document.body.append(root);document.body.classList.add('nv-pro-active');
   $('#proProjectName').textContent=p.name||'Projeto';pageOptions();mountEditor();
-  function locate(item){
-   if(fileKey!=='code'){fileKey='code';mountEditor()}
-   if(!view||item.openTo>view.state.doc.length)return;
-   view.dispatch({selection:{anchor:item.from,head:item.openTo},effects:EditorView.scrollIntoView(item.from,{y:'center'})});view.focus()
-  }
   function toggleVisual(on){
    visualOpen=on;root.classList.toggle('pro-visual-open',on);$('#proVisualPanel').hidden=!on;
    $('#proInfoPanel').hidden=on;$('#proVisualToggle').setAttribute('aria-pressed',String(on));visual?.show(on);
