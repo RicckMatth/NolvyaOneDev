@@ -9,7 +9,7 @@ async function start(){
  const account=await window.NolvyaAuth.session();activeUser=account.user;storageKey='nolvya.projects.'+activeUser.id
  try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');projects=Array.isArray(saved)?saved:[]}catch{projects=[];localStorage.removeItem(storageKey)}
  presets=await (await fetch('/presets.json')).json()
- const name=activeUser.user_metadata?.full_name||activeUser.email?.split('@')[0]||'Minha conta';$('#accountName').textContent=name;$('#accountMeta').textContent=activeUser.email||'Conta Nolvya';$('#userInitial').textContent=(name.trim()[0]||'N').toUpperCase();$('#workspaceInitial').textContent=(name.trim()[0]||'N').toUpperCase()
+ const name=activeUser.user_metadata?.full_name||activeUser.email?.split('@')[0]||'Minha conta';$('#accountName').textContent=name;$('#accountMeta').textContent=activeUser.email||'Conta Nolvya';$('#userInitial').textContent=(name.trim()[0]||'N').toUpperCase();$('#workspaceInitial').textContent=(name.trim()[0]||'N').toUpperCase();$('#welcomeInitial').textContent=(name.trim()[0]||'N').toUpperCase()
  init();document.body.inert=false
  }catch(e){console.error(e);window.NolvyaAuth?.clear();location.replace('/login.html')}
 }
