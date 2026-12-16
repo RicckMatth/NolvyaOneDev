@@ -7,7 +7,7 @@ import {javascript} from '@codemirror/lang-javascript';
 import {syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput} from '@codemirror/language';
 import {tags} from '@lezer/highlight';
 import {createCodeBlocks,blockDropHandlers,insertCode} from './code-blocks.js';
-import {mapHTML} from './visual-source.js';
+import {mapHTML,elementAt} from './visual-source.js';
 import {setupThemes} from './ide-themes.js';
 
 (()=>{
@@ -45,6 +45,10 @@ import {setupThemes} from './ide-themes.js';
   {tag:[tags.function(tags.variableName),tags.definition(tags.variableName)],color:'var(--syn-fn)'},
   {tag:[tags.operator,tags.punctuation],color:'var(--syn-punct)'},{tag:tags.link,color:'var(--syn-tag)',textDecoration:'underline'}
  ]);
+ const highlightKey='nolvya.ide.highlight';
+ let highlightEnabled=true,sourceMap=null,highlightSignature='',highlightKeys=null;
+ try{highlightEnabled=localStorage.getItem(highlightKey)!=='off'}catch{}
+ function mapped(source){if(!sourceMap||sourceMap.source!==source)sourceMap=mapHTML(source);return sourceMap}
  let themeLight=false;
  let blocks=null;
  let root=null,workspace=null,onSave=null,pageId='main',fileKey='code',view=null,mountedKey='',popup=null,session='',saveTimer=null,sendTimer=null,lastSent=null,revision=0,status='idle',saving=0,changed=false,formatting=false;
@@ -73,13 +77,31 @@ import {setupThemes} from './ide-themes.js';
   if(typeof anchor!=='string')anchor='';
   clearTimeout(sendTimer);sendTimer=null;if(!popup||popup.closed||!workspace)return;
   const data=snapshot(),patch=!anchor&&lastSent&&lastSent.pageId===pageId&&lastSent.code===data.code&&lastSent.js===data.js;
-  const msg=patch?{type:'nolvya-pro-css',session,css:data.css,revision:++revision}:{type:'nolvya-pro-render',session,project:{...data,code:mapHTML(data.code).marked},anchor,revision:++revision};
+  const msg=patch?{type:'nolvya-pro-css',session,css:data.css,revision:++revision}:{type:'nolvya-pro-render',session,project:{...data,code:mapped(data.code).marked},anchor,revision:++revision};
   const sourceRevision=patch?lastSent.sourceRevision:msg.revision;
-  popup.postMessage(msg,location.origin);lastSent={...data,pageId,sourceRevision};setStatus('Sincronizando','sync');
+  popup.postMessage(msg,location.origin);lastSent={...data,pageId,sourceRevision};setStatus('Sincronizando','sync');syncHighlight();
+ }
+ function syncHighlight(){
+  if(!popup||popup.closed||!lastSent||!view||!workspace)return;
+  const source=page().code||'';
+  // The preview may still show the previous HTML while edits are debounced.
+  if(lastSent.pageId!==pageId||lastSent.code!==source)return;
+  const item=highlightEnabled&&fileKey==='code'?elementAt(mapped(source),view.state.selection.main.head):null;
+  const from=item?.from??null,signature=[lastSent.sourceRevision,highlightEnabled,from].join(':');
+  if(signature===highlightSignature)return;
+  highlightSignature=signature;
+  popup.postMessage({type:'nolvya-pro-highlight',session,sourceRevision:lastSent.sourceRevision,enabled:highlightEnabled,from},location.origin)
+ }
+ function setHighlight(on){
+  highlightEnabled=on;highlightSignature='';
+  try{localStorage.setItem(highlightKey,on?'on':'off')}catch{}
+  if(root){const b=$('#proSyncHighlight');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Destaque na prévia · ligado':'Destaque na prévia · desligado'}
+  syncHighlight()
  }
  function openPopup(){
   if(popup&&!popup.closed){popup.focus();return}
   session=globalThis.crypto?.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('');
+  highlightSignature='';
   popup=window.open('/pro-preview.html#'+encodeURIComponent(session),'nolvya-preview-'+session,'popup,width=1100,height=760,resizable=yes,scrollbars=yes');
   lastSent=null;
   if(!popup){setStatus('Janela bloqueada. Permita pop-ups e tente novamente.','error');return}
@@ -92,7 +114,8 @@ import {setupThemes} from './ide-themes.js';
   }
  function receive(e){
   if(e.origin!==location.origin||e.source!==popup||e.data?.session!==session)return;
-  if(e.data.type==='nolvya-pro-ready'){lastSent=null;sendPreview()}
+  if(e.data.type==='nolvya-pro-ready'){lastSent=null;highlightSignature='';sendPreview()}
+  if(e.data.type==='nolvya-pro-highlight-toggle'){setHighlight(!highlightEnabled);return}
   if(e.data.type==='nolvya-pro-locate'){
    if(!lastSent||e.data.sourceRevision!==lastSent.sourceRevision||snapshot().code!==lastSent.code||!Number.isSafeInteger(e.data.from))return;
    const item=mapHTML(snapshot().code).entries.find(x=>x.from===e.data.from);
@@ -129,9 +152,9 @@ import {setupThemes} from './ide-themes.js';
     {key:'Mod-Shift-f',run:()=>{formatFile();return true}},
     {key:'Mod-p',run:()=>{openQuick();return true}}
    ]),
-   EditorView.updateListener.of(u=>{if(u.docChanged)edit(u.state.doc.toString());if(u.selectionSet||u.docChanged)position();})
+   EditorView.updateListener.of(u=>{if(u.docChanged)edit(u.state.doc.toString());if(u.selectionSet||u.docChanged){position();syncHighlight()}})
   ]});
-  view=new EditorView({parent:holder,state});view.dispatch({effects:colorMode.reconfigure(modeTheme(themeLight))});position();
+  view=new EditorView({parent:holder,state});view.dispatch({effects:colorMode.reconfigure(modeTheme(themeLight))});position();syncHighlight();
   $('#proFileName').textContent=f.name;$('#proLanguage').textContent=f.icon==='JS'?'JavaScript':f.icon;
   root.querySelectorAll('[data-file]').forEach(b=>{b.classList.toggle('active',b.dataset.file===fileKey);b.setAttribute('aria-selected',String(b.dataset.file===fileKey))});
  }
@@ -172,6 +195,7 @@ import {setupThemes} from './ide-themes.js';
   flush();const p=workspace,cb=onSave,id=pageId;
   if(popup&&!popup.closed)popup.close();popup=null;lastSent=null;session='';
   window.removeEventListener('message',receive);clearInterval(root._watch);
+  highlightKeys?.abort();highlightKeys=null;sourceMap=null;highlightSignature='';
   blocks?.destroy();blocks=null;
   if(view)view.destroy();view=null;histories.clear();mountedKey='';root.remove();root=null;
   document.body.classList.remove('nv-pro-active');workspace=null;onSave=null;pageId='main';
@@ -190,7 +214,7 @@ import {setupThemes} from './ide-themes.js';
    <div class="pro-work"><aside class="pro-explorer"><div class="pro-side-title">Explorador</div><label class="pro-page-label">Página <select id="proPage"></select></label>
    <div class="pro-folder">⌄ &nbsp; src</div><div class="pro-files" role="tablist">${files.map(f=>`<button data-file="${f.key}" role="tab"><i class="pro-file-icon pro-${f.icon.toLowerCase()}">${f.icon}</i>${f.name}</button>`).join('')}</div>
    <div class="pro-help"><b>Atalhos</b><span>Ctrl / ⌘ + P · Buscar</span><span>Ctrl / ⌘ + S · Salvar</span><span>Ctrl / ⌘ + Shift + F · Formatar</span></div></aside>
-   <main class="pro-editor"><div class="pro-tabbar"><strong id="proFileName"></strong><span>Editor de código</span><button id="proFormat">Formatar</button></div><div id="proCode"></div></main>
+   <main class="pro-editor"><div class="pro-tabbar"><strong id="proFileName"></strong><span>Editor de código</span><button id="proSyncHighlight" aria-pressed="true" title="Ctrl+Alt+L ou ⌘+Option+L">Destaque na prévia</button><button id="proFormat">Formatar</button></div><div id="proCode"></div></main>
    <button id="proToolsShade" class="pro-tools-shade" aria-label="Fechar ferramentas" hidden></button>
    <aside class="pro-inspector" id="proInfoPanel">
     <div class="pro-inspector-heading"><div class="pro-side-title">Ferramentas</div><button id="proToolsClose" aria-label="Fechar ferramentas">×</button></div>
@@ -208,6 +232,14 @@ import {setupThemes} from './ide-themes.js';
   const tools=(on)=>{root.classList.toggle('pro-tools-open',on);$('#proToolsToggle').setAttribute('aria-expanded',String(on));$('#proToolsShade').hidden=!on};
   $('#proToolsToggle').onclick=()=>tools(!root.classList.contains('pro-tools-open'));
   $('#proToolsClose').onclick=()=>tools(false);$('#proToolsShade').onclick=()=>tools(false);
+  $('#proSyncHighlight').onclick=()=>setHighlight(!highlightEnabled);
+  setHighlight(highlightEnabled);
+  highlightKeys=new AbortController();
+  document.addEventListener('keydown',e=>{
+   if((e.ctrlKey||e.metaKey)&&e.altKey&&!e.getModifierState('AltGraph')&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){
+    e.preventDefault();e.stopPropagation();if(!e.repeat)setHighlight(!highlightEnabled)
+   }
+  },{capture:true,signal:highlightKeys.signal});
   $('#proProjectName').textContent=p.name||'Projeto';pageOptions();mountEditor();
   blocks=createCodeBlocks(root,{insert:insertElement});
   root.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>chooseFile(b.dataset.file));

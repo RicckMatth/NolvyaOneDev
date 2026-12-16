@@ -94,3 +94,7 @@ body.nv-pro-active{overflow:hidden}
 .pro-top-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .pro-top-actions svg,.pro-card-icon svg{width:17px;height:17px;flex:none}
 .pro-tools-open.pro-block-dragging .pro-tools-shade{pointer-events:none}
+.pro-tabbar #proSyncHighlight{margin-left:auto;white-space:nowrap}
+.pro-tabbar #proSyncHighlight[aria-pressed=true]{border-color:var(--p-accent);color:var(--p-accent)}
+.pro-tabbar #proFormat{margin-left:0}
+@media(max-width:680px){.pro-tabbar #proSyncHighlight{font-size:10px;padding:4px;white-space:normal}}

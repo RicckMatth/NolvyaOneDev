@@ -41,6 +41,30 @@ test('Navegação isolada e seleção visual ligada ao código',async()=>{
   await live.locator('#counter').click();assert.equal(await live.locator('#counter').textContent(),'1');
   await live.locator('#contact').click();await live.getByText('Contato do projeto').waitFor();
   await page.locator('#proPage').selectOption('main');await live.locator('#jump').waitFor();
+  const line=page.locator('#proCode .cm-line').filter({hasText:'Conteúdo'});
+  await line.click({position:{x:55,y:10}});
+  for(let i=0;i<50;i++){if(await live.locator('h2').getAttribute('data-nv-code-highlight')!==null)break;await page.waitForTimeout(40)}
+  assert.notEqual(await live.locator('h2').getAttribute('data-nv-code-highlight'),null,'seleção no código destaca a prévia');
+  await page.keyboard.press('Control+Alt+l');
+  for(let i=0;i<50;i++){if(await live.locator('h2').getAttribute('data-nv-code-highlight')===null)break;await page.waitForTimeout(40)}
+  assert.equal(await live.locator('h2').getAttribute('data-nv-code-highlight'),null);
+  assert.equal(await page.locator('#proSyncHighlight').getAttribute('aria-pressed'),'false');
+  await page.keyboard.press('Control+Alt+l');
+  for(let i=0;i<50;i++){if(await live.locator('h2').getAttribute('data-nv-code-highlight')!==null)break;await page.waitForTimeout(40)}
+  assert.notEqual(await live.locator('h2').getAttribute('data-nv-code-highlight'),null);
+  await popup.locator('#codeHighlight').click();
+  for(let i=0;i<50;i++){if(await page.locator('#proSyncHighlight').getAttribute('aria-pressed')==='false')break;await page.waitForTimeout(40)}
+  assert.equal(await page.locator('#proSyncHighlight').getAttribute('aria-pressed'),'false');
+  await popup.locator('#codeHighlight').click();
+  for(let i=0;i<50;i++){if(await page.locator('#proSyncHighlight').getAttribute('aria-pressed')==='true')break;await page.waitForTimeout(40)}
+  await live.locator('h2').press('Control+Alt+l');
+  for(let i=0;i<50;i++){if(await page.locator('#proSyncHighlight').getAttribute('aria-pressed')==='false')break;await page.waitForTimeout(40)}
+  assert.equal(await page.locator('#proSyncHighlight').getAttribute('aria-pressed'),'false','atalho na prévia');
+  await page.locator('#proSyncHighlight').click();
+  await page.locator('[data-file="css"]').click();
+  for(let i=0;i<50;i++){if(await live.locator('h2').getAttribute('data-nv-code-highlight')===null)break;await page.waitForTimeout(40)}
+  assert.equal(await live.locator('h2').getAttribute('data-nv-code-highlight'),null,'CSS não seleciona HTML');
+  await page.locator('[data-file="code"]').click();
   assert.equal(await page.locator('#proVisualPanel').count(),0,'IDE sem canvas embutido');
   await popup.locator('#locateElement').click();
   assert.equal(await popup.locator('#locateElement').getAttribute('aria-pressed'),'true');

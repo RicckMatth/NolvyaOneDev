@@ -1,10 +1,14 @@
 (()=>{
  'use strict';
  const frame=document.querySelector('#preview'),waiting=document.querySelector('#waiting'),label=document.querySelector('#connection');
- const session=decodeURIComponent(location.hash.slice(1));let current=null,revision=0,token='',ready=false,locating=false,sourceRevision=0;
+ const session=decodeURIComponent(location.hash.slice(1));let current=null,revision=0,token='',ready=false,locating=false,sourceRevision=0,codeHighlight=null;
  const valid=/^[a-f0-9-]{20,80}$/i.test(session),owner=window.opener;
  const tell=msg=>{if(owner&&!owner.closed&&valid)owner.postMessage({...msg,session},location.origin)};
  function status(text,state){label.textContent=text;label.dataset.state=state}
+ function sendHighlight(){
+  if(!ready||!codeHighlight||codeHighlight.sourceRevision!==sourceRevision)return;
+  frame.contentWindow?.postMessage({type:'nv-code-highlight',id:token,enabled:codeHighlight.enabled,from:codeHighlight.from},'*')
+ }
  function render(hash=''){
   if(!current)return;
   token=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
@@ -24,12 +28,20 @@
   ready=false;waiting.hidden=true;status('Atualizando…','sync');
   frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;
  }
+ const requestHighlightToggle=()=>tell({type:'nolvya-pro-highlight-toggle'});
+ document.querySelector('#codeHighlight').onclick=requestHighlightToggle;
+ document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.altKey&&!e.getModifierState('AltGraph')&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){
+   e.preventDefault();if(!e.repeat)requestHighlightToggle()
+  }
+ });
  document.querySelector('#locateElement').onclick=()=>{
   locating=!locating;document.querySelector('#locateElement').setAttribute('aria-pressed',String(locating));
   frame.contentWindow?.postMessage({type:'nv-locate-mode',id:token,enabled:locating},'*');
   status(locating?'Localização ativa':'Prévia interativa',locating?'locating':'live')
  };
  addEventListener('message',e=>{
+  if(e.source===frame.contentWindow&&e.data?.type==='nv-highlight-toggle'&&e.data.id===token){requestHighlightToggle();return}
   if(e.source===frame.contentWindow&&e.data?.type==='nv-pro-locate'&&e.data.id===token&&locating){
    tell({type:'nolvya-pro-locate',from:e.data.from,sourceRevision});status('Elemento localizado no código','live');return
   }
@@ -38,11 +50,16 @@
    tell({type:'nolvya-pro-navigate',href:e.data.href});return
   }
   if(e.source===frame.contentWindow&&e.data?.type==='nv-pro-frame-ready'&&e.data.id===token){
-   ready=true;status(e.data.errors?'JavaScript com erros':'Sincronizada',e.data.errors?'error':'live');
+   ready=true;sendHighlight();status(e.data.errors?'JavaScript com erros':'Sincronizada',e.data.errors?'error':'live');
    tell({type:'nolvya-pro-status',revision,error:!!e.data.errors});return
   }
   if(!valid||e.source!==owner||e.origin!==location.origin||e.data?.session!==session)return;
-  const m=e.data;if(!Number.isSafeInteger(m.revision)||m.revision<revision)return;
+  const m=e.data;if(m.type!=='nolvya-pro-highlight'&&(!Number.isSafeInteger(m.revision)||m.revision<revision))return;
+  if(m.type==='nolvya-pro-highlight'&&Number.isSafeInteger(m.sourceRevision)){
+   codeHighlight={sourceRevision:m.sourceRevision,enabled:!!m.enabled,from:Number.isSafeInteger(m.from)?m.from:null};
+   document.querySelector('#codeHighlight').setAttribute('aria-pressed',String(codeHighlight.enabled));
+   sendHighlight();return
+  }
   if(m.type==='nolvya-pro-render'&&m.project&&typeof m.project.code==='string'){
    current={code:m.project.code,css:String(m.project.css||''),js:String(m.project.js||'')};revision=m.revision;sourceRevision=m.revision;render(typeof m.anchor==='string'?m.anchor:'')
   }else if(m.type==='nolvya-pro-css'&&current){

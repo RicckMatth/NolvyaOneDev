@@ -19,3 +19,11 @@ export function mapHTML(source){
  for(const i of inserts.sort((a,b)=>b.at-a.at))marked=marked.slice(0,i.at)+' data-nv-pro-source="'+i.id+'"'+marked.slice(i.at);
  return {source,entries,marked};
 }
+
+export function elementAt(map,position){
+ let best=null;
+ for(const item of map.entries){
+  if(item.from<=position&&position<item.to&&(!best||item.to-item.from<best.to-best.from))best=item
+ }
+ return best
+}
