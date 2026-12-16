@@ -118,6 +118,11 @@ function openProject(id){
  selectedIndex=-1;undoStack=[];redoStack=[]
  currentProject=projects.find(p=>p.id===id)
  const p=currentProject
+ if(p.repoWorkspace){
+  setView('home');
+  window.NolvyaRepo.open(p,()=>{p.updated=Math.max(Date.now(),(p.updated||0)+1);return saveProjects()},()=>{currentProject=null;renderProjects();setView('home')});
+  return
+ }
  $('#editorProjectName').textContent=p.name
  $('#editorStack').textContent=$('#backendStackLabel').textContent=p.tech
  $('#editorPresetLabel').textContent=p.preset
@@ -248,6 +253,7 @@ function init(){renderProjects();renderPresetOptions()
  $('#presetGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.previewPreset)openPresetPreview(b.dataset.previewPreset);else if(b.dataset.usePreset)choosePreset(b.dataset.usePreset);else if(b.dataset.favorite){const f=favorites();f.has(b.dataset.favorite)?f.delete(b.dataset.favorite):f.add(b.dataset.favorite);try{localStorage.setItem(favoriteKey(),JSON.stringify([...f]))}catch{toast('Não foi possível salvar favoritos.')}renderLibrary()}}
  renderLibrary();renderIntegrationCards()}
 $('#newProject').onclick=$('#topCreate').onclick=()=>openCreate();$('#emptyStart').onclick=()=>openCreate();$('#emptyPreset').onclick=()=>{setView('presets')};$('#browsePresets').onclick=()=>setView('presets');$('#presetCreateBlank').onclick=()=>openCreate();$('#closeCreate').onclick=closeCreate;$('#createOverlay').addEventListener('click',e=>{if(e.target===$('#createOverlay'))closeCreate()});$('#wizardBack').onclick=()=>{if(wizard.step>1)showStep(wizard.step-1)};$('#wizardNext').onclick=nextStep;$$('[data-kind]').forEach(b=>b.onclick=()=>{wizard.kind=b.dataset.kind;$$('[data-kind]').forEach(x=>x.classList.toggle('selected',x===b));if(wizard.kind==='app'&&wizard.tech==='HTML, CSS e JavaScript')wizard.tech='Next.js + TypeScript'});$$('[data-origin]').forEach(b=>b.onclick=()=>{wizard.origin=b.dataset.origin;$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x===b));let grid=$('#wizardPresetGrid');grid.classList.toggle('hidden',wizard.origin!=='preset');if(wizard.origin==='preset'){renderPresetOptions();$('#presetHelp').textContent=wizard.preset?`Preset “${presets.find(p=>p.id===wizard.preset)?.name}” selecionado.`:'Escolha um dos presets abaixo.'}else{wizard.preset=null;$('#presetHelp').textContent='Nenhum preset selecionado. Você começará com uma página em branco.'}});$$('[data-tech]').forEach(b=>b.onclick=()=>{wizard.tech=b.dataset.tech;$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x===b))});
+$('#cloneProject').onclick=()=>window.NolvyaRepo?.openClone();
 $$('.nav-item').forEach(b=>b.onclick=()=>setView(b.dataset.view==='home'?'home':b.dataset.view));$('#menuToggle').onclick=()=>$('#sidebar').classList.toggle('open');$('#backProjects').onclick=()=>{setView('home');renderProjects()};$('#projectSearch').addEventListener('input',renderProjects);$('#sortSelect').onchange=renderProjects;$$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderProjects()});$$('.editor-tab').forEach(b=>b.onclick=()=>setEditorTab(b.dataset.editorTab));$$('[data-file]').forEach(b=>b.onclick=()=>setFile(b.dataset.file));$('#files').onchange=e=>setFile(e.target.value)
 $('.brand').onclick=()=>setView('home');$('#logoutButton').onclick=async()=>{try{const s=window.NolvyaAuth.read();if(s?.access_token)await window.NolvyaAuth.call('/auth/v1/logout',{method:'POST',token:s.access_token})}catch{}window.NolvyaAuth.clear();location.replace('/login.html')}
 $$('.file-item[data-editor-tab]').forEach(b=>b.onclick=()=>setEditorTab(b.dataset.editorTab))
@@ -375,6 +381,12 @@ $('#device').onchange=e=>{$('#visualFrame').style.width=e.target.value;$('#visua
 
 window.NolvyaBridge={
  get:()=>currentProject,
+ importRepository:async data=>{
+  if(!data||!Array.isArray(data.tree)||!data.repo||!data.branch)return false;
+  const p={id:'p-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name:data.repo.split('/').pop()+' · '+data.branch,title:data.repo,type:'app',preset:'GitHub · '+data.repo,tech:'GitHub',theme:'cool',updated:Date.now(),code:'',css:'',js:'',repoWorkspace:data,connected:true};
+  projects.unshift(p);const ok=await saveProjects();if(!ok){projects=projects.filter(x=>x!==p);return false}
+  renderProjects();openProject(p.id);return true
+ },
  commit:(code,css,js,state)=>{if(!currentProject)return;Object.assign(currentProject,{code,css,js,gjs:state});return syncProject()},
  save:()=>saveProjects()
 };

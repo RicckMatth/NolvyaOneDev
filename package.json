@@ -8,7 +8,8 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.cjs",
-    "build:ide": "node src/build-ide.cjs"
+    "build:ide": "node src/build-ide.cjs",
+    "build:repo-code": "node src/build-repo-code.cjs"
   },
   "devDependencies": {
     "playwright": "1.55.0",

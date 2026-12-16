@@ -19,7 +19,7 @@
   </style><dialog aria-labelledby="title"><div class="wrap">
    <div class="head"><div><small>Integrações · Nolvya One</small><h2 id="title">GitHub</h2></div><button id="close" aria-label="Fechar">×</button></div>
    <p id="notice" class="notice" role="status" aria-live="polite"></p>
-   <div class="row"><button id="connect" class="primary">Conectar GitHub</button><button id="disconnect" hidden>Desconectar</button><a id="install" target="_blank" rel="noopener noreferrer" hidden>Instalar GitHub App</a><button id="refresh">Atualizar conexão</button></div>
+   <div class="row"><button id="connect" class="primary">Conectar GitHub</button><button id="disconnect" hidden>Desconectar</button><a id="install" target="_blank" rel="noopener noreferrer" hidden>Instalar GitHub App</a><button id="refresh">Atualizar conexão</button><button id="cloneRepo" hidden>Clonar repositório</button></div>
    <section id="projectPanel" class="panel" hidden><h3>Destino da publicação</h3><small>Selecione um repositório e uma branch existentes. A revisão mostra os arquivos que serão substituídos.</small>
     <label>Repositório<select id="repo"></select></label><label>Branch<select id="branch"></select></label>
     <label>Pasta no repositório (opcional)<input id="folder" placeholder="Ex. sites/meu-projeto" maxlength="160"></label>
@@ -33,6 +33,7 @@
   </div></dialog>`;
   dialog=$('dialog');$('#close').onclick=()=>dialog.close();
   $('#connect').onclick=connect;$('#disconnect').onclick=disconnect;$('#refresh').onclick=()=>refresh().catch(showError);
+  $('#cloneRepo').onclick=()=>{dialog.close();window.NolvyaRepo?.openClone()};
   $('#repo').onchange=()=>{invalidate();loadBranches().catch(showError)};
   $('#branch').onchange=invalidate;$('#folder').oninput=invalidate;
   $('#reviewButton').onclick=()=>reviewFiles().catch(showError);
@@ -52,9 +53,10 @@
  function invalidate(){review=null;$('#reviewPanel').hidden=true;$('#result').hidden=true}
  function option(value,label){const o=element('option',label);o.value=value;return o}
  async function refresh(){
-  const id=++epoch;note('Consultando conexão…');$('#connect').hidden=true;$('#disconnect').hidden=true;$('#projectPanel').hidden=true;$('#install').hidden=true;invalidate();
+  const id=++epoch;note('Consultando conexão…');$('#connect').hidden=true;$('#disconnect').hidden=true;$('#cloneRepo').hidden=true;$('#projectPanel').hidden=true;$('#install').hidden=true;invalidate();
   const s=await api('status');if(id!==epoch)return;connection=s;
   $('#connect').hidden=!s.configured||s.connected;$('#disconnect').hidden=!s.connected;
+  $('#cloneRepo').hidden=!s.connected;
   if(s.installUrl){$('#install').href=s.installUrl;$('#install').hidden=false}
   if(!s.configured){note('A integração precisa ser configurada pelo administrador na Vercel.',true);return}
   if(!s.connected){note('Conecte sua conta GitHub para escolher um repositório.');return}
@@ -145,5 +147,5 @@
  function open(p=null,saveFn=null){
   mount();project=p;save=saveFn;connection=null;invalidate();dialog.showModal();refresh().catch(showError)
  }
- window.NolvyaGitHub={open};
+ window.NolvyaGitHub={open,request:api};
 })();

@@ -12,6 +12,9 @@ function fixture(){
   const p=u.pathname;
   if(p==='/user')return response({login:'alice'});
   if(p==='/user/repos')return response([{full_name:'alice/demo',default_branch:'main',private:true,permissions:{push:true}}]);
+  if(p==='/user/installations')return response({installations:[{id:1,account:{login:'alice'}}]});
+  if(p==='/user/installations/1/repositories')return response({repositories:[{full_name:'alice/demo',default_branch:'main',private:true,permissions:{push:true}}]});
+  if(p==='/repos/alice/demo')return response({permissions:{push:true}});
   if(p.endsWith('/branches'))return response([{name:'main'}]);
   if(p.includes('/git/ref/heads/'))return response({object:{type:'commit',sha:current}});
   if(p.includes('/git/commits/')&&method==='GET')return response({tree:{sha:tree}});
@@ -50,6 +53,13 @@ test('conexão PKCE vinculada à conta e proteção de origem',async()=>{
  assert.equal((await f.request('repos',{cookie,auth:'sb-bob'})).status,401);
  assert.equal((await f.request('repos',{cookie})).body.items[0].name,'alice/demo');
  const off=await f.request('disconnect',{method:'POST',cookie,body:{}});assert.match(off.headers['set-cookie'][0],/Max-Age=0/);
+});
+test('clonagem exige instalação autorizada e sessão vinculada',async()=>{
+ const f=fixture(),cookie=await f.connect();
+ const list=await f.request('installed-repos?installation=1',{cookie});assert.equal(list.body.items[0].name,'alice/demo');
+ const clone=await f.request('clone?repo=alice%2Fdemo&branch=main',{cookie});assert.equal(clone.status,200);assert.equal(clone.body.baseSha,base);
+ assert.equal((await f.request('clone?repo=alice%2Fother&branch=main',{cookie})).status,403);
+ assert.equal((await f.request('clone?repo=alice%2Fdemo&branch=main',{cookie,auth:'sb-bob'})).status,401);
 });
 test('revisão preserva árvore e publica somente após conferir a branch',async()=>{
  const f=fixture(),cookie=await f.connect(),body={repo:'alice/demo',branch:'feature/test',folder:'',files:[{path:'index.html',content:'<new>'},{path:'styles.css',content:'body {}'}]};
