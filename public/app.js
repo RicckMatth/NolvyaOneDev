@@ -105,6 +105,16 @@ function updateLivePreview(){
  $('#mapping').textContent=$('.visual-properties input:disabled')?'Campos complexos ou ausentes podem ser editados em Código.':'Teste os botões na aba Prévia.'
 }
 function prop(){return ['code','css','js'][keys.indexOf(currentFile)]}
+function showProjectPreview(project){
+ const status=(message,kind)=>{const el=$('#previewStatus');el.textContent=message;el.dataset.kind=kind}
+ const frame=$('#liveFrame'),original=$('#previewOriginal'),reload=$('#previewReload'),device=$('#previewDevice');
+ original.hidden=!presets.some(p=>p.id===project.presetId);
+ reload.onclick=()=>showProjectPreview(project);
+ device.onchange=()=>{frame.dataset.device=device.value};
+ original.onclick=async()=>{original.disabled=true;try{const data=await loadPreset(project.presetId);window.NolvyaPreview.show(frame,data,(m,k)=>status('Modelo original · '+m,k))}catch(e){status(e.message||'Não foi possível carregar o modelo.','error')}finally{original.disabled=false}};
+ if(!window.NolvyaPreview){status('O módulo de prévia não carregou. Atualize a página.','error');return}
+ window.NolvyaPreview.show(frame,project,status);
+}
 function setEditorTab(tab){
  if(tab!=='visual'){window.NolvyaNative?.unmount();window.NolvyaEngine?.flush()}
  currentTab=tab
@@ -113,7 +123,7 @@ function setEditorTab(tab){
  $('.file-panel').style.display=['code','visual'].includes(tab)?'block':'none'
  $('#resetCode').style.display=tab==='code'?'inline-flex':'none'
  $('#currentFileLabel').textContent=tab==='code'?currentFile:$('.editor-tab.active').textContent
- $('#liveFrame').srcdoc=tab==='preview'?html():''
+ if(tab==='preview')showProjectPreview(currentProject);else window.NolvyaPreview?.stop($('#liveFrame'))
  
  if(tab==='code'){
  $('#files').value=currentFile;$('#codeEditor').value=currentProject[prop()]||''

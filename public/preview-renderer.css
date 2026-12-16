@@ -1,0 +1,13 @@
+.nv-preview-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.nv-preview-bar label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}
+.nv-preview-bar button,.nv-preview-bar select{border:1px solid #d3dbe8;border-radius:9px;background:white;color:#25324b;padding:8px 12px;min-height:40px;font:inherit}
+.nv-preview-bar [hidden]{display:none!important}
+#previewStatus,.nv-preview-status{font-size:13px;color:#56657a;overflow-wrap:anywhere}
+#previewStatus[data-kind=error],.nv-preview-status[data-kind=error]{color:#9c3030}
+#previewStatus[data-kind=ok],.nv-preview-status[data-kind=ok]{color:#17704b}
+.nv-preview-stage{width:100%;min-width:0;overflow:auto;background:#e1e6f0;border:1px solid #d7deeb;border-radius:12px;padding:8px}
+.nv-preview-stage iframe{display:block!important;width:100%!important;height:clamp(380px,65dvh,900px)!important;min-height:320px!important;margin:0 auto;border:0!important;background:white}
+.nv-preview-stage iframe[data-device=tablet]{width:768px!important}
+.nv-preview-stage iframe[data-device=mobile]{width:min(390px,100%)!important}
+@media(max-width:900px){.nv-preview-bar button,.nv-preview-bar select{min-height:44px;font-size:16px}.nv-preview-stage{padding:4px}.nv-preview-stage iframe{height:60dvh!important}}
+.nv-public-preview{margin:0;background:#f3f5f8;color:#26344d;font:15px/1.5 system-ui,sans-serif;padding:14px}
