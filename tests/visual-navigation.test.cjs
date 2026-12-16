@@ -41,39 +41,46 @@ test('Navegação isolada e seleção visual ligada ao código',async()=>{
   await live.locator('#counter').click();assert.equal(await live.locator('#counter').textContent(),'1');
   await live.locator('#contact').click();await live.getByText('Contato do projeto').waitFor();
   await page.locator('#proPage').selectOption('main');await live.locator('#jump').waitFor();
-  await page.locator('#proVisualToggle').click();
-  const canvas=page.frameLocator('#proVisualPanel iframe');await canvas.locator('h2').click();
-  assert.match(await page.locator('#proVisualSelection').textContent(),/<h2> · linha 8/);
-  assert.match(await page.locator('#proPosition').textContent(),/Ln 8,/);
-  await page.locator('#proVisualText').fill('Título editado');
-  await live.getByText('Título editado').waitFor();
-  await page.locator('#proVisualPanel [data-css="color"]').fill('#ff0000');
-  for(let i=0;i<60;i++){try{if(await live.locator('h2').evaluate(e=>getComputedStyle(e).color)==='rgb(255, 0, 0)')break}catch{}await page.waitForTimeout(50)}
-  assert.equal(await live.locator('h2').evaluate(e=>getComputedStyle(e).color),'rgb(255, 0, 0)');
-  await canvas.locator('#counter').click();assert.match(await page.locator('#proVisualSelection').textContent(),/<button> · linha 9/);
-  assert.match(await page.locator('#proPosition').textContent(),/Ln 9,/);
-  await page.locator('.pro-blocks summary').click();
-  await page.locator('#proBlockSearch').fill('div');
-  await page.locator('#proInsertPosition').selectOption('after');
-  await page.locator('#proBlockList').getByRole('button',{name:'Div',exact:true}).click();
-  await canvas.locator('div[data-nv-pro-source]').first().waitFor();
-  assert.match(await page.locator('#proVisualSelection').textContent(),/<div>/);
-  assert.match(await page.locator('#proPosition').textContent(),/Ln \d+,/);
-  await live.locator('div[data-nv-pro-source]').first().waitFor();
+  assert.equal(await page.locator('#proVisualPanel').count(),0,'IDE sem canvas embutido');
   await popup.locator('#locateElement').click();
   assert.equal(await popup.locator('#locateElement').getAttribute('aria-pressed'),'true');
   await live.locator('h2').click();
   for(let i=0;i<60;i++){if((await page.locator('#proPosition').textContent()).includes('Ln 8,'))break;await page.waitForTimeout(50)}
   assert.match(await page.locator('#proPosition').textContent(),/Ln 8,/);
-  assert.match(await page.locator('#proVisualSelection').textContent(),/<h2>/);
   await popup.locator('#locateElement').click();
   await live.locator('#counter').click();assert.equal(await live.locator('#counter').textContent(),'1');
-  await page.locator('#proBlockSearch').fill('parágrafo');
-  const block=page.locator('#proBlockList').getByRole('button',{name:'Parágrafo',exact:true});
-  const destination=canvas.locator('h2');
-  await block.dragTo(destination);
-  await page.waitForTimeout(250);
-  assert.match(await page.locator('#proVisualSelection').textContent(),/<p>/);
+  const code=page.locator('#proCode .cm-content');
+  await code.click();await page.keyboard.press('Control+End');
+  await page.locator('#proBlocksOpen').click();
+  await page.locator('#proBlocksMenu input').fill('div');
+  await page.locator('#proBlocksList').getByRole('button',{name:'Div',exact:true}).click();
+  await page.keyboard.press('Control+s');
+  assert.match(await page.evaluate(()=>localStorage.getItem('nolvya.projects.test')),/<div style=/);
+  await page.locator('#proBlocksOpen').click();
+  await page.locator('#proBlocksMenu input').fill('parágrafo');
+  const block=page.locator('#proBlocksList').getByRole('button',{name:'Parágrafo',exact:true});
+  await block.dragTo(code);
+  await page.keyboard.press('Control+s');
+  assert.match(await page.evaluate(()=>localStorage.getItem('nolvya.projects.test')),/<p>Escreva seu texto aqui.<\/p>/);
+  await page.locator('[data-file="css"]').click();
+  await page.locator('#proBlocksOpen').click();
+  await page.locator('#proBlocksMenu input').fill('Título H1');
+  await page.locator('#proBlocksList').getByRole('button',{name:'Título H1',exact:true}).click();
+  assert.equal(await page.locator('#proFileName').textContent(),'index.html');
+  await page.keyboard.press('Control+s');
+  assert.match(await page.evaluate(()=>localStorage.getItem('nolvya.projects.test')),/<h1>Seu título principal<\/h1>/);
+  // Every item in the shared catalog can be inserted into the HTML editor.
+  const count=await page.evaluate(()=>{
+   const catalog=window.NolvyaElements,open=document.querySelector('#proBlocksOpen'),search=document.querySelector('#proBlocksMenu input');
+   for(const item of catalog){
+    open.click();search.value=item.label;search.dispatchEvent(new Event('input'));
+    const b=[...document.querySelectorAll('#proBlocksList button')].find(b=>b.textContent===item.label);
+    if(!b)throw Error('Elemento ausente: '+item.id);b.click()
+   }
+   return catalog.length
+  });
+  assert.ok(count>=40);
+  await page.keyboard.press('Control+s');
   await page.locator('#proExit').click();assert.deepEqual(errors,[]);await context.close()
  }finally{await browser.close();await new Promise(r=>server.close(r))}
 });

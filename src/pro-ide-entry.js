@@ -6,7 +6,7 @@ import {css} from '@codemirror/lang-css';
 import {javascript} from '@codemirror/lang-javascript';
 import {syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput} from '@codemirror/language';
 import {tags} from '@lezer/highlight';
-import {createVisual} from './ide-visual.js';
+import {createCodeBlocks,blockDropHandlers,insertCode} from './code-blocks.js';
 import {mapHTML} from './visual-source.js';
 
 (()=>{
@@ -35,7 +35,7 @@ import {mapHTML} from './visual-source.js';
   {tag:[tags.function(tags.variableName),tags.definition(tags.variableName)],color:'#f5d58c'},
   {tag:[tags.operator,tags.punctuation],color:'#aab9cf'},{tag:tags.link,color:'#83bdff',textDecoration:'underline'}
  ]);
- let visual=null,visualOpen=false;
+ let blocks=null;
  let root=null,workspace=null,onSave=null,pageId='main',fileKey='code',view=null,mountedKey='',popup=null,session='',saveTimer=null,sendTimer=null,lastSent=null,revision=0,status='idle',saving=0,changed=false,formatting=false;
  const histories=new Map();
  const $=s=>root.querySelector(s);
@@ -54,7 +54,7 @@ import {mapHTML} from './visual-source.js';
  }
  function flush(){clearTimeout(sendTimer);sendTimer=null;sendPreview();persist()}
  function edit(value){
-  if(!workspace)return;page()[fileKey]=value;delete workspace.gjs;changed=true;visual?.update(fileKey);updateSave('Alterações pendentes','saving');
+  if(!workspace)return;page()[fileKey]=value;delete workspace.gjs;changed=true;updateSave('Alterações pendentes','saving');
   clearTimeout(saveTimer);saveTimer=setTimeout(persist,650);
   clearTimeout(sendTimer);sendTimer=setTimeout(sendPreview,fileKey==='css'?70:220);
  }
@@ -85,7 +85,7 @@ import {mapHTML} from './visual-source.js';
   if(e.data.type==='nolvya-pro-locate'){
    if(!lastSent||e.data.sourceRevision!==lastSent.sourceRevision||snapshot().code!==lastSent.code||!Number.isSafeInteger(e.data.from))return;
    const item=mapHTML(snapshot().code).entries.find(x=>x.from===e.data.from);
-   if(item){locate(item,false);visual?.selectFrom(item.from)}
+   if(item)locate(item,false)
    return
   }
   if(e.data.type==='nolvya-pro-navigate'){
@@ -94,7 +94,7 @@ import {mapHTML} from './visual-source.js';
     setStatus('Este link não pertence às páginas do projeto.','idle');return
    }
    flush();pageId=target.id;$('#proPage').value=pageId;lastSent=null;mountEditor();
-   visual?.update('code');visual?.update('css');sendPreview(target.hash||'');return
+   sendPreview(target.hash||'');return
   }
   if(e.data.type==='nolvya-pro-status'){
    if(e.data.revision!==revision)return;
@@ -112,16 +112,22 @@ import {mapHTML} from './visual-source.js';
   const f=files.find(x=>x.key===fileKey),holder=$('#proCode');holder.replaceChildren();
   const state=histories.get(mountedKey)||EditorState.create({doc:page()[fileKey]||'',extensions:[
    basicSetup,theme,syntaxHighlighting(syntax),f.lang(),EditorView.lineWrapping,
+   EditorView.domEventHandlers(blockDropHandlers({insert:(id,pos)=>insertElement(id,pos)})),
    keymap.of([
     {key:'Mod-s',run:()=>{flush();return true}},
     {key:'Mod-Shift-f',run:()=>{formatFile();return true}},
     {key:'Mod-p',run:()=>{openQuick();return true}}
    ]),
-   EditorView.updateListener.of(u=>{if(u.docChanged)edit(u.state.doc.toString());if(u.selectionSet||u.docChanged)position();if(u.selectionSet&&!u.docChanged&&fileKey==='code')visual?.selectAt(u.state.selection.main.from)})
+   EditorView.updateListener.of(u=>{if(u.docChanged)edit(u.state.doc.toString());if(u.selectionSet||u.docChanged)position();})
   ]});
   view=new EditorView({parent:holder,state});position();
   $('#proFileName').textContent=f.name;$('#proLanguage').textContent=f.icon==='JS'?'JavaScript':f.icon;
   root.querySelectorAll('[data-file]').forEach(b=>{b.classList.toggle('active',b.dataset.file===fileKey);b.setAttribute('aria-selected',String(b.dataset.file===fileKey))});
+ }
+ function insertElement(id,pos=null){
+  const snippet=blocks?.snippet(id);if(!snippet||!view)return;
+  if(fileKey!=='code'){fileKey='code';mountEditor();pos=null}
+  blocks.close();insertCode(view,snippet,pos)
  }
  function chooseFile(key){if(!files.some(f=>f.key===key))return;fileKey=key;mountEditor();closeQuick();view.focus()}
  function pageOptions(){
@@ -154,7 +160,7 @@ import {mapHTML} from './visual-source.js';
   flush();const p=workspace,cb=onSave,id=pageId;
   if(popup&&!popup.closed)popup.close();popup=null;lastSent=null;session='';
   window.removeEventListener('message',receive);clearInterval(root._watch);
-  visual?.destroy();visual=null;visualOpen=false;
+  blocks?.destroy();blocks=null;
   if(view)view.destroy();view=null;histories.clear();mountedKey='';root.remove();root=null;
   document.body.classList.remove('nv-pro-active');workspace=null;onSave=null;pageId='main';
   if(returnVisual)window.NolvyaNative?.mount(p,cb,id);
@@ -172,28 +178,17 @@ import {mapHTML} from './visual-source.js';
    <div class="pro-work"><aside class="pro-explorer"><div class="pro-side-title">Explorador</div><label class="pro-page-label">Página <select id="proPage"></select></label>
    <div class="pro-folder">⌄ &nbsp; src</div><div class="pro-files" role="tablist">${files.map(f=>`<button data-file="${f.key}" role="tab"><i class="pro-file-icon pro-${f.icon.toLowerCase()}">${f.icon}</i>${f.name}</button>`).join('')}</div>
    <div class="pro-help"><b>Atalhos</b><span>Ctrl / ⌘ + P · Buscar</span><span>Ctrl / ⌘ + S · Salvar</span><span>Ctrl / ⌘ + Shift + F · Formatar</span></div></aside>
-   <main class="pro-editor"><div class="pro-tabbar"><strong id="proFileName"></strong><button id="proVisualToggle" aria-pressed="false">◫ Visual</button><span>Editor de código</span><button id="proFormat">Formatar</button></div><div id="proCode"></div></main>
+   <main class="pro-editor"><div class="pro-tabbar"><strong id="proFileName"></strong><span>Editor de código</span><div class="pro-code-actions"><button id="proBlocksOpen" aria-expanded="false" aria-controls="proBlocksMenu">＋ Elementos</button><button id="proFormat">Formatar</button></div><section id="proBlocksMenu" class="pro-code-block-menu" hidden aria-label="Elementos HTML"><label>Buscar elemento<input type="search" placeholder="Div, botão, formulário…"></label><small>Arraste para o HTML ou clique para inserir no cursor de index.html.</small><div id="proBlocksList"></div></section></div><div id="proCode"></div></main>
    <aside class="pro-inspector" id="proInfoPanel"><div class="pro-side-title">Prévia ao vivo</div><div class="pro-card"><div class="pro-card-icon">↗</div><strong>Janela independente</strong><p>Arraste a janela para outro monitor e use o botão de tela cheia nela.</p><button id="proReconnect" class="pro-accent">Abrir janela</button></div>
    <div class="pro-connection"><i></i><span id="proStatus" role="status" aria-live="polite" data-state="idle">Aguardando janela</span></div>
-   <p class="pro-tip">CSS atualiza sem recarregar a página. Alterações em HTML e JavaScript recarregam a prévia.</p></aside><aside id="proVisualPanel" class="pro-visual-panel" hidden></aside></div>
+   <p class="pro-tip">CSS atualiza sem recarregar a página. Alterações em HTML e JavaScript recarregam a prévia.</p></aside></div>
    <footer class="pro-statusbar"><span class="pro-connection"><i></i> <span id="proSaveState">Salvo</span></span><span id="proPosition">Ln 1, Col 1</span><span id="proLanguage">HTML</span><span>UTF-8</span><span id="proStatusCompact" role="status" aria-live="polite">Aguardando prévia</span></footer>
    <div class="pro-quick" id="proQuick" hidden><div><input id="proQuickSearch" placeholder="Buscar arquivo…" aria-label="Buscar arquivo"><div id="proQuickList"></div><button id="proQuickClose">Fechar</button></div></div>`;
   document.body.append(root);document.body.classList.add('nv-pro-active');
   $('#proProjectName').textContent=p.name||'Projeto';pageOptions();mountEditor();
-  function toggleVisual(on){
-   visualOpen=on;root.classList.toggle('pro-visual-open',on);$('#proVisualPanel').hidden=!on;
-   $('#proInfoPanel').hidden=on;$('#proVisualToggle').setAttribute('aria-pressed',String(on));visual?.show(on);
-  }
-  visual=createVisual($('#proVisualPanel'),{
-   getSource:()=>page().code||'',getCss:()=>page().css||'',onSelect:locate,close:()=>toggleVisual(false),
-   replace:(from,to,insert)=>{
-    if(fileKey!=='code'){fileKey='code';mountEditor()}
-    view.dispatch({changes:{from,to,insert},selection:{anchor:from}})
-   }
-  });
-  $('#proVisualToggle').onclick=()=>toggleVisual(!visualOpen);
+  blocks=createCodeBlocks(root,{insert:insertElement});
   root.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>chooseFile(b.dataset.file));
-  $('#proPage').onchange=e=>{flush();pageId=e.target.value;lastSent=null;mountEditor();visual?.update('code');visual?.update('css');sendPreview()};
+  $('#proPage').onchange=e=>{flush();pageId=e.target.value;lastSent=null;mountEditor();sendPreview()};
   $('#proExit').onclick=()=>leave(true);$('#proFormat').onclick=formatFile;
   const reconnect=()=>{openPopup();if(popup&&!popup.closed&&lastSent)sendPreview()};
   $('#proPreviewOpen').onclick=reconnect;$('#proReconnect').onclick=reconnect;
