@@ -38,6 +38,9 @@ test('clona, edita, revisa e publica uma cópia de trabalho',async()=>{
   assert.equal(await editor.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
   assert.equal(await editor.locator('.cm-editor').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
   await page.setViewportSize({width:1280,height:800});
+  await editor.getByRole('button',{name:'▶ Executar projeto'}).click();
+  const runner=page.locator('.nv-runner');await runner.getByRole('heading',{name:'Executar projeto'}).waitFor();
+  await runner.getByRole('button',{name:'Fechar'}).click();
   await editor.locator('.cm-content').click();await page.keyboard.press('Control+a');await page.keyboard.insertText('# Editado');
   await editor.getByRole('button',{name:'Revisar commit'}).click();await editor.getByText('Alterado · README.md').waitFor();
   await editor.getByRole('button',{name:'Publicar commit'}).click();await editor.getByText('Commit publicado.').waitFor();

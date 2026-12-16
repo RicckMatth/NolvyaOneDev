@@ -1,7 +1,7 @@
 (()=>{
  'use strict';
  let cloneDialog,editorDialog,active=null,save=null,onClose=null,view=null,selected='',cache=new Map(),timer=null,dirty=false,saveChain=Promise.resolve(true),requestId=0,reviewData=null;
- let codeReady=null,fileLimit=300;
+ let codeReady=null,runnerReady=null,fileLimit=300;
  function loadCode(){
   if(window.NolvyaRepoCode)return Promise.resolve();
   if(!codeReady)codeReady=new Promise((resolve,reject)=>{
@@ -10,6 +10,15 @@
    s.onerror=()=>reject(Error('Não foi possível carregar o editor.'));document.head.append(s)
   }).catch(e=>{codeReady=null;throw e});
   return codeReady
+ }
+ function loadRunner(){
+  if(window.NolvyaRepoRunner)return Promise.resolve();
+  if(!runnerReady)runnerReady=new Promise((resolve,reject)=>{
+   const s=document.createElement('script');s.src='/repo-runner.js?v=1';
+   s.onload=()=>window.NolvyaRepoRunner?resolve():reject(Error('Executor indisponível.'));
+   s.onerror=()=>reject(Error('Não foi possível carregar o executor.'));document.head.append(s)
+  }).catch(e=>{runnerReady=null;throw e});
+  return runnerReady
  }
  const api=(action,body)=>window.NolvyaGitHub.request(action,body);
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -32,7 +41,7 @@
   query(cloneDialog,'[data-clone]').onclick=()=>cloneRepo().catch(e=>error(cloneDialog,e));
   editorDialog=el('dialog',undefined,'nv-repo-dialog nv-repo-editor');
   editorDialog.setAttribute('aria-labelledby','nvRepoTitle');
-  editorDialog.innerHTML='<header class="stack"><div class="head"><div><small>Cópia de trabalho · GitHub</small><h2 id="nvRepoTitle" data-title></h2></div><button data-exit>Fechar</button></div><div class="row"><button data-sync>Atualizar branch</button><button data-commit class="primary">Revisar commit</button><button data-save>Salvar workspace</button><a data-github target="_blank" rel="noopener noreferrer" >Abrir no GitHub ↗</a></div></header><div class="body"><aside><label>Buscar arquivo<input data-file-search type="search" placeholder="Nome ou caminho"></label><button data-new>Novo arquivo</button><div class="file-list" data-files></div></aside><div class="editor-pane"><div class="file-head row"><strong data-path>Nenhum arquivo</strong><button data-delete disabled>Excluir</button><button data-revert disabled>Reverter arquivo</button></div><div class="code-host" data-code><p class="placeholder">Selecione um arquivo para editar.</p></div></div></div><footer><p data-notice role="status"></p></footer><section class="review stack" data-review hidden><div class="head"><h3>Revisar alterações</h3><button data-cancel-review>Fechar revisão</button></div><div data-diffs class="stack"></div><label>Mensagem do commit<input data-message maxlength="200" value="Atualiza arquivos pelo Nolvya One"></label><button data-publish class="primary">Publicar commit</button></section>';
+  editorDialog.innerHTML='<header class="stack"><div class="head"><div><small>Cópia de trabalho · GitHub</small><h2 id="nvRepoTitle" data-title></h2></div><button data-exit>Fechar</button></div><div class="row"><button data-run class="primary">▶ Executar projeto</button><button data-sync>Atualizar branch</button><button data-commit class="primary">Revisar commit</button><button data-save>Salvar workspace</button><a data-github target="_blank" rel="noopener noreferrer" >Abrir no GitHub ↗</a></div></header><div class="body"><aside><label>Buscar arquivo<input data-file-search type="search" placeholder="Nome ou caminho"></label><button data-new>Novo arquivo</button><div class="file-list" data-files></div></aside><div class="editor-pane"><div class="file-head row"><strong data-path>Nenhum arquivo</strong><button data-delete disabled>Excluir</button><button data-revert disabled>Reverter arquivo</button></div><div class="code-host" data-code><p class="placeholder">Selecione um arquivo para editar.</p></div></div></div><footer><p data-notice role="status"></p></footer><section class="review stack" data-review hidden><div class="head"><h3>Revisar alterações</h3><button data-cancel-review>Fechar revisão</button></div><div data-diffs class="stack"></div><label>Mensagem do commit<input data-message maxlength="200" value="Atualiza arquivos pelo Nolvya One"></label><button data-publish class="primary">Publicar commit</button></section>';
   document.body.append(editorDialog);
   query(editorDialog,'[data-exit]').onclick=()=>closeEditor();
   editorDialog.addEventListener('cancel',e=>{e.preventDefault();closeEditor()});
@@ -41,6 +50,7 @@
   query(editorDialog,'[data-delete]').onclick=()=>deleteFile();
   query(editorDialog,'[data-revert]').onclick=()=>revertFile();
   query(editorDialog,'[data-save]').onclick=()=>persist().catch(e=>error(editorDialog,e));
+  query(editorDialog,'[data-run]').onclick=()=>openRunner().catch(e=>error(editorDialog,e));
   query(editorDialog,'[data-sync]').onclick=()=>syncBranch().catch(e=>error(editorDialog,e));
   query(editorDialog,'[data-commit]').onclick=()=>review().catch(e=>error(editorDialog,e));
   query(editorDialog,'[data-cancel-review]').onclick=()=>{reviewData=null;query(editorDialog,'[data-review]').hidden=true};
@@ -156,6 +166,25 @@
    else setEdit(p,value);
    if(wasChanged!==editMap().has(p))renderFiles();actions()
   },()=>persist());
+ }
+ async function openRunner(){
+  const owner=active,base=owner.baseSha;await loadRunner();
+  if(active!==owner||owner.baseSha!==base||!editorDialog.open)return;
+  const paths=[...new Set([...treeMap().keys(),...editMap().keys()])].filter(p=>editMap().get(p)!==null);
+  async function load(p){
+   if(active!==owner||owner.baseSha!==base||!safePath(p)||protectedPath(p))throw Error('Arquivo indisponível.');
+   const edits=editMap();if(edits.has(p)){const v=edits.get(p);if(v===null)throw Error('Arquivo excluído.');return v}
+   if(cache.has(p))return cache.get(p);
+   const r=await api('repo-file?repo='+encodeURIComponent(owner.repo)+'&commit='+encodeURIComponent(base)+'&path='+encodeURIComponent(p));
+   if(active!==owner||owner.baseSha!==base)throw Error('A cópia foi atualizada. Abra a prévia novamente.');
+   cache.set(p,r.content);return r.content
+  }
+  window.NolvyaRepoRunner.open({repo:owner.repo,branch:owner.branch,paths,canPush:owner.canPush,load,stage(files){
+   if(active!==owner||owner.baseSha!==base)throw Error('A cópia foi atualizada.');
+   const tree=treeMap(),edits=editMap();
+   if(files.some(f=>!safePath(f.path)||protectedPath(f.path)||tree.has(f.path)||edits.has(f.path)))throw Error('A configuração existente foi preservada.');
+   files.forEach(f=>setEdit(f.path,f.content));renderFiles();actions();persist().catch(e=>error(editorDialog,e))
+  }})
  }
  function newFile(){
   const p=prompt('Caminho do novo arquivo, por exemplo src/index.js');if(p===null)return;

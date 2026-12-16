@@ -72,3 +72,15 @@
  .nv-repo-editor .review {inset:2%}
 }
 @media(prefers-reduced-motion:reduce) {.nv-repo-dialog button {transition:none}}
+
+/* Development runner */
+.nv-runner {width:min(1060px,calc(100vw - 24px));max-height:94dvh;overflow:auto}
+.nv-runner .run-wrap {display:grid;gap:14px;padding:24px}
+.nv-runner .run-wrap>.head {border-bottom:1px solid var(--line);padding-bottom:14px}
+.nv-runner .run-sub {color:var(--muted)}
+.nv-runner .run-panel {display:grid;gap:10px;padding:16px;background:#f7f9fc;border:1px solid var(--line);border-radius:13px}
+.nv-runner .run-panel button {justify-self:start}
+.nv-runner .run-link {display:inline-flex;justify-self:start;padding:9px 12px;border:1px solid #cbd7ff;background:#edf2ff;border-radius:9px}
+.nv-runner .run-frame {width:100%;height:min(57dvh,560px);border:1px solid var(--line);border-radius:10px;background:white}
+.nv-runner .run-status:not(:empty) {padding:10px 12px;background:#f0f4ff;border:1px solid #dbe5ff;border-radius:9px;color:#31519b}
+@media(max-width:650px){.nv-runner .run-wrap{padding:16px}.nv-runner .run-panel{padding:12px}}
