@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111823"><title>Prévia ao vivo — Nolvya One</title>
+<link rel="stylesheet" href="/pro-preview.css?v=1">
+<script src="/pro-preview.js?v=1" defer></script>
+</head>
+<body>
+<header class="preview-top">
+ <div class="preview-brand"><span>N</span><div><strong>Prévia ao vivo</strong><small>Nolvya One</small></div></div>
+ <div class="preview-actions">
+  <span id="connection" role="status" aria-live="polite">Conectando…</span>
+  <button id="reload" title="Recarregar a página">↻ <span>Recarregar</span></button>
+  <button id="screen" title="Mover para outro monitor">▣ <span>Monitor</span></button>
+  <button id="fullscreen" title="Alternar tela cheia">⛶ <span>Tela cheia</span></button>
+ </div>
+</header>
+<main><iframe id="preview" title="Site em desenvolvimento" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
+ <div id="waiting"><strong>Aguardando a IDE</strong><p>Abra o Modo profissional no Nolvya One para conectar esta janela.</p></div>
+</main>
+<dialog id="screenDialog"><h2>Escolher monitor</h2><p>Selecione onde deseja exibir a prévia. O navegador pode limitar a movimentação de janelas.</p><div id="screenList"></div><button id="closeDialog">Fechar</button></dialog>
+</body>
+</html>

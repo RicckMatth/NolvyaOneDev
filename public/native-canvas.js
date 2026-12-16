@@ -324,7 +324,7 @@
  }
  function createRoot(){
   root=document.createElement('section');root.id='nvNativeCanvas';root.className='nv-native';
-  root.innerHTML=`<div class="nv-native-bar"><div class="nv-heading"><span class="nv-heading-icon">◇</span><span><strong>Editor visual</strong><small>Construa e personalize sua página</small></span></div><div class="nv-toolbar-actions"><label>Dispositivo <select id="nvDevice"><option value="fit">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Celular</option></select></label><button id="nvUndo" title="Desfazer">↶ <span>Desfazer</span></button><button id="nvRedo" title="Refazer">↷ <span>Refazer</span></button><button id="nvExpand" aria-pressed="false">⛶ <span>Expandir</span></button><button id="nvRestore" title="Restaurar modelo original">Restaurar</button></div></div>
+  root.innerHTML=`<div class="nv-native-bar"><div class="nv-heading"><span class="nv-heading-icon">◇</span><span><strong>Editor visual</strong><small>Construa e personalize sua página</small></span></div><div class="nv-toolbar-actions"><label>Dispositivo <select id="nvDevice"><option value="fit">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Celular</option></select></label><button id="nvUndo" title="Desfazer">↶ <span>Desfazer</span></button><button id="nvRedo" title="Refazer">↷ <span>Refazer</span></button><button id="nvProMode" title="Abrir IDE e prévia em outra janela">⌘ <span>Nível profissional</span></button><button id="nvExpand" aria-pressed="false">⛶ <span>Expandir</span></button><button id="nvRestore" title="Restaurar modelo original">Restaurar</button></div></div>
   <div class="nv-native-grid"><div class="nv-native-stage"><div class="nv-stage-chrome"><i></i><i></i><i></i><span>Canvas · <b id="nvPageLabel">Página inicial</b></span><em>Selecione um elemento</em></div><iframe title="Página em edição" sandbox="allow-same-origin"></iframe></div>
   <aside class="nv-native-panel"><div class="nv-native-tabs" role="tablist" aria-label="Ferramentas visuais"><button data-nv-tab="blocks">Elementos</button><button data-nv-tab="styles">Estilos</button><button data-nv-tab="layers">Camadas</button><button data-nv-tab="traits">Propriedades</button><button data-nv-tab="assets">Mídia</button><button data-nv-tab="pages">Páginas</button></div>
   <div data-nv-pane="blocks"><label>Buscar elemento<input id="nvSearch" type="search" placeholder="Ex. div, botão, formulário"></label><label>Inserir em<select id="nvPosition"><option value="root">Final da página</option><option value="inside">Dentro do selecionado</option><option value="before">Antes do selecionado</option><option value="after">Depois do selecionado</option></select></label><small>Clique para inserir ou arraste para a página.</small><div id="nvBlocks"></div></div>
@@ -335,6 +335,10 @@
   <div data-nv-pane="pages" hidden><strong>Páginas do projeto</strong><small>Edite cada página separadamente. A exportação reúne as páginas em um ZIP.</small><label>Nome da nova página<input id="nvPageName" maxlength="50" placeholder="Ex. Contato"></label><button id="nvAddPage" class="nv-apply">＋ Criar página</button><div id="nvPageList"></div></div>
   </aside></div>`;
   document.querySelector('#engineStudio').before(root);frame=$('iframe');
+  $('#nvProMode').onclick=()=>{
+   if(!window.NolvyaPro){alert('A IDE profissional não carregou. Atualize a página.');return}
+   flush();window.NolvyaPro.open(workspace,save,pageId)
+  };
   $('#nvExpand').onclick=()=>{const on=root.classList.toggle('nv-expanded');$('#nvExpand').setAttribute('aria-pressed',String(on));$('#nvExpand').innerHTML=on?'⛶ <span>Recolher</span>':'⛶ <span>Expandir</span>'};
   const styleBox=$('#nvStyles');
   styleBox.insertAdjacentHTML('beforebegin','<p id="nvPickStatus" role="status" aria-live="polite"></p>');
@@ -455,9 +459,9 @@
   blocks();switchTab('blocks');renderCollections();
  }
  function unmount(){flush();cancelPick();if(root){root.remove();root=null}const engine=document.querySelector('#engineStudio');if(engine)engine.style.display='';project=null;workspace=null;pageId='main';save=null;frame=null;selected=null;undo=[];redo=[];dragId=null}
- function mount(p,onSave){
+ function mount(p,onSave,initialPage='main'){
   if(!p)return false;
-  unmount();ensureWorkspace(p);workspace=p;selectPage('main');save=onSave;
+  unmount();ensureWorkspace(p);workspace=p;selectPage(initialPage);save=onSave;
   createRoot();document.querySelector('#engineStudio').style.display='none';render();return true
  }
  window.NolvyaNative={mount,unmount,flush};
