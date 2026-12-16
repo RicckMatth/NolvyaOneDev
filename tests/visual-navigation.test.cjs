@@ -49,21 +49,32 @@ test('Navegação isolada e seleção visual ligada ao código',async()=>{
   assert.match(await page.locator('#proPosition').textContent(),/Ln 8,/);
   await popup.locator('#locateElement').click();
   await live.locator('#counter').click();assert.equal(await live.locator('#counter').textContent(),'1');
+  await page.locator('#proTheme').selectOption('github-light');
+  assert.equal(await page.locator('.nv-pro').getAttribute('data-theme'),'github-light');
+  assert.equal(await page.locator('#proCode .cm-editor').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+  await page.locator('#proTheme').selectOption('dracula');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('nolvya.ide.theme')),'dracula');
+  assert.equal(await page.locator('#proCode .cm-editor').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(40, 42, 54)');
+  if(process.env.NV_SCREENSHOT)await page.screenshot({path:process.env.NV_SCREENSHOT});
+  await page.setViewportSize({width:780,height:850});
+  await page.locator('#proToolsToggle').click();
+  assert.equal(await page.locator('#proInfoPanel').isVisible(),true);
+  await page.locator('#proToolsClose').click();
+  assert.equal(await page.locator('#proInfoPanel').isVisible(),false);
+  await page.locator('#proToolsToggle').click();
+  await page.setViewportSize({width:1440,height:900});
   const code=page.locator('#proCode .cm-content');
   await code.click();await page.keyboard.press('Control+End');
-  await page.locator('#proBlocksOpen').click();
   await page.locator('#proBlocksMenu input').fill('div');
   await page.locator('#proBlocksList').getByRole('button',{name:'Div',exact:true}).click();
   await page.keyboard.press('Control+s');
   assert.match(await page.evaluate(()=>localStorage.getItem('nolvya.projects.test')),/<div style=/);
-  await page.locator('#proBlocksOpen').click();
   await page.locator('#proBlocksMenu input').fill('parágrafo');
   const block=page.locator('#proBlocksList').getByRole('button',{name:'Parágrafo',exact:true});
   await block.dragTo(code);
   await page.keyboard.press('Control+s');
   assert.match(await page.evaluate(()=>localStorage.getItem('nolvya.projects.test')),/<p>Escreva seu texto aqui.<\/p>/);
   await page.locator('[data-file="css"]').click();
-  await page.locator('#proBlocksOpen').click();
   await page.locator('#proBlocksMenu input').fill('Título H1');
   await page.locator('#proBlocksList').getByRole('button',{name:'Título H1',exact:true}).click();
   assert.equal(await page.locator('#proFileName').textContent(),'index.html');
@@ -73,7 +84,7 @@ test('Navegação isolada e seleção visual ligada ao código',async()=>{
   const count=await page.evaluate(()=>{
    const catalog=window.NolvyaElements,open=document.querySelector('#proBlocksOpen'),search=document.querySelector('#proBlocksMenu input');
    for(const item of catalog){
-    open.click();search.value=item.label;search.dispatchEvent(new Event('input'));
+    search.value=item.label;search.dispatchEvent(new Event('input'));
     const b=[...document.querySelectorAll('#proBlocksList button')].find(b=>b.textContent===item.label);
     if(!b)throw Error('Elemento ausente: '+item.id);b.click()
    }

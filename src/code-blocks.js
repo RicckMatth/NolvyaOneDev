@@ -26,17 +26,18 @@ export function createCodeBlocks(root,api){
   const items=catalog().filter(x=>(x.label+' '+x.id+' '+x.group).toLocaleLowerCase('pt-BR').includes(query));
   list.replaceChildren();
   for(const group of new Set(items.map(x=>x.group))){
-   const title=document.createElement('div');title.className='pro-block-group';title.textContent=group;list.append(title);
-   const grid=document.createElement('div');grid.className='pro-block-grid';list.append(grid);
+   const section=document.createElement('details');section.className='pro-block-group';section.open=!!query||!list.children.length;
+   const title=document.createElement('summary');title.textContent=group;section.append(title);list.append(section);
+   const grid=document.createElement('div');grid.className='pro-block-grid';section.append(grid);
    items.filter(x=>x.group===group).forEach(item=>{
     const el=document.createElement('button');el.type='button';el.textContent=item.label;el.draggable=true;
     el.title='Inserir '+item.label+' no cursor ou arrastar para o HTML';
-    el.addEventListener('click',()=>{close();api.insert(item.id)});
+    el.addEventListener('click',()=>api.insert(item.id));
     el.addEventListener('dragstart',e=>{
      e.dataTransfer.setData(BLOCK_MIME,item.id);e.dataTransfer.setData('text/plain',formatBlock(item.html));
-     e.dataTransfer.effectAllowed='copy';el.classList.add('dragging')
+     e.dataTransfer.effectAllowed='copy';el.classList.add('dragging');root.classList.add('pro-block-dragging')
     });
-    el.addEventListener('dragend',()=>el.classList.remove('dragging'));
+    el.addEventListener('dragend',()=>{el.classList.remove('dragging');root.classList.remove('pro-block-dragging')});
     grid.append(el)
    })
   }
@@ -44,11 +45,11 @@ export function createCodeBlocks(root,api){
  }
  button.addEventListener('click',()=>{
   if(!box.hidden){close();return}
-  box.hidden=false;button.setAttribute('aria-expanded','true');search.value='';render();search.focus()
+  box.hidden=false;button.setAttribute('aria-expanded','true');render();search.focus()
  },options);
  search.addEventListener('input',render,options);
- document.addEventListener('pointerdown',e=>{if(!box.hidden&&!box.contains(e.target)&&!button.contains(e.target))close()},options);
- root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden){e.preventDefault();close(true)}},options);
+ root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden&&box.contains(e.target)){e.preventDefault();close(true)}},options);
+ render();
  return {
   close,
   snippet(id){const item=catalog().find(x=>x.id===id);return item?formatBlock(item.html):null},

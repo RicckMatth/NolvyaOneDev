@@ -1,4 +1,4 @@
-import {EditorState} from '@codemirror/state';
+import {EditorState,Compartment} from '@codemirror/state';
 import {EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection} from '@codemirror/view';
 import {basicSetup} from 'codemirror';
 import {html} from '@codemirror/lang-html';
@@ -8,33 +8,44 @@ import {syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput} from
 import {tags} from '@lezer/highlight';
 import {createCodeBlocks,blockDropHandlers,insertCode} from './code-blocks.js';
 import {mapHTML} from './visual-source.js';
+import {setupThemes} from './ide-themes.js';
 
 (()=>{
  'use strict';
+ const icons={
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  external:'<path d="M13 5h6v6M19 5l-9 9"/><path d="M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/>',
+  tools:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  back:'<path d="m12 5-7 7 7 7M5 12h15"/>'
+ };
+ const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>';
  const files=[
   {key:'code',name:'index.html',lang:html,icon:'HTML'},
   {key:'css',name:'styles.css',lang:css,icon:'CSS'},
   {key:'js',name:'app.js',lang:javascript,icon:'JS'}
  ];
+ const colorMode=new Compartment();
+ const modeTheme=light=>EditorView.theme({}, {dark:!light});
  const theme=EditorView.theme({
-  '&':{height:'100%',backgroundColor:'#111823',color:'#d9e2f2',fontSize:'14px'},
+  '&':{height:'100%',backgroundColor:'var(--ed-bg)',color:'var(--ed-fg)',fontSize:'14px'},
   '.cm-scroller':{fontFamily:'"Cascadia Code", "SFMono-Regular", Consolas, monospace',lineHeight:'1.65',overflow:'auto'},
-  '.cm-content':{caretColor:'#c5f45b',padding:'16px 0',minHeight:'100%'},
-  '.cm-cursor, .cm-dropCursor':{borderLeftColor:'#c5f45b'},
-  '.cm-gutters':{backgroundColor:'#111823',color:'#65758b',border:'none',paddingRight:'9px'},
-  '.cm-activeLine, .cm-activeLineGutter':{backgroundColor:'#1c2635'},
-  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection':{backgroundColor:'#34486a'},
-  '.cm-panels':{backgroundColor:'#1c2635',color:'#d9e2f2'},
+  '.cm-content':{caretColor:'var(--ed-caret)',padding:'16px 0',minHeight:'100%'},
+  '.cm-cursor, .cm-dropCursor':{borderLeftColor:'var(--ed-caret)'},
+  '.cm-gutters':{backgroundColor:'var(--ed-bg)',color:'var(--ed-gutter)',border:'none',paddingRight:'9px'},
+  '.cm-activeLine, .cm-activeLineGutter':{backgroundColor:'var(--ed-line)'},
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection':{backgroundColor:'var(--ed-selection)'},
+  '.cm-panels':{backgroundColor:'var(--p-panel)',color:'var(--p-text)'},
   '.cm-search':{padding:'8px'},
-  '.cm-tooltip':{backgroundColor:'#202c3d',color:'#e5edfa',border:'1px solid #43536c'}
- },{dark:true});
+  '.cm-tooltip':{backgroundColor:'var(--p-panel)',color:'var(--p-text)',border:'1px solid var(--p-border)'}
+ });
  const syntax=HighlightStyle.define([
-  {tag:tags.keyword,color:'#c5a4ff'},{tag:[tags.string,tags.special(tags.string)],color:'#a9dc91'},
-  {tag:[tags.number,tags.bool,tags.null],color:'#f5bb83'},{tag:[tags.comment,tags.meta],color:'#8797ae',fontStyle:'italic'},
-  {tag:[tags.tagName,tags.typeName],color:'#83bdff'},{tag:[tags.attributeName,tags.propertyName],color:'#e4b7ff'},
-  {tag:[tags.function(tags.variableName),tags.definition(tags.variableName)],color:'#f5d58c'},
-  {tag:[tags.operator,tags.punctuation],color:'#aab9cf'},{tag:tags.link,color:'#83bdff',textDecoration:'underline'}
+  {tag:tags.keyword,color:'var(--syn-keyword)'},{tag:[tags.string,tags.special(tags.string)],color:'var(--syn-string)'},
+  {tag:[tags.number,tags.bool,tags.null],color:'var(--syn-number)'},{tag:[tags.comment,tags.meta],color:'var(--syn-comment)',fontStyle:'italic'},
+  {tag:[tags.tagName,tags.typeName],color:'var(--syn-tag)'},{tag:[tags.attributeName,tags.propertyName],color:'var(--syn-attr)'},
+  {tag:[tags.function(tags.variableName),tags.definition(tags.variableName)],color:'var(--syn-fn)'},
+  {tag:[tags.operator,tags.punctuation],color:'var(--syn-punct)'},{tag:tags.link,color:'var(--syn-tag)',textDecoration:'underline'}
  ]);
+ let themeLight=false;
  let blocks=null;
  let root=null,workspace=null,onSave=null,pageId='main',fileKey='code',view=null,mountedKey='',popup=null,session='',saveTimer=null,sendTimer=null,lastSent=null,revision=0,status='idle',saving=0,changed=false,formatting=false;
  const histories=new Map();
@@ -111,7 +122,7 @@ import {mapHTML} from './visual-source.js';
   mountedKey=pageId+':'+fileKey;
   const f=files.find(x=>x.key===fileKey),holder=$('#proCode');holder.replaceChildren();
   const state=histories.get(mountedKey)||EditorState.create({doc:page()[fileKey]||'',extensions:[
-   basicSetup,theme,syntaxHighlighting(syntax),f.lang(),EditorView.lineWrapping,
+   basicSetup,theme,colorMode.of(modeTheme(themeLight)),syntaxHighlighting(syntax),f.lang(),EditorView.lineWrapping,
    EditorView.domEventHandlers(blockDropHandlers({insert:(id,pos)=>insertElement(id,pos)})),
    keymap.of([
     {key:'Mod-s',run:()=>{flush();return true}},
@@ -120,14 +131,15 @@ import {mapHTML} from './visual-source.js';
    ]),
    EditorView.updateListener.of(u=>{if(u.docChanged)edit(u.state.doc.toString());if(u.selectionSet||u.docChanged)position();})
   ]});
-  view=new EditorView({parent:holder,state});position();
+  view=new EditorView({parent:holder,state});view.dispatch({effects:colorMode.reconfigure(modeTheme(themeLight))});position();
   $('#proFileName').textContent=f.name;$('#proLanguage').textContent=f.icon==='JS'?'JavaScript':f.icon;
   root.querySelectorAll('[data-file]').forEach(b=>{b.classList.toggle('active',b.dataset.file===fileKey);b.setAttribute('aria-selected',String(b.dataset.file===fileKey))});
  }
  function insertElement(id,pos=null){
   const snippet=blocks?.snippet(id);if(!snippet||!view)return;
   if(fileKey!=='code'){fileKey='code';mountEditor();pos=null}
-  blocks.close();insertCode(view,snippet,pos)
+  root.classList.remove('pro-tools-open','pro-block-dragging');$('#proToolsToggle').setAttribute('aria-expanded','false');$('#proToolsShade').hidden=true;
+  insertCode(view,snippet,pos)
  }
  function chooseFile(key){if(!files.some(f=>f.key===key))return;fileKey=key;mountEditor();closeQuick();view.focus()}
  function pageOptions(){
@@ -174,17 +186,28 @@ import {mapHTML} from './visual-source.js';
   root=document.createElement('section');root.className='nv-pro';root.setAttribute('aria-label','IDE profissional');
   root.innerHTML=`<header class="pro-top"><div class="pro-brand"><span class="pro-mark">N</span><span><b>Nolvya One</b><small>IDE profissional</small></span></div>
    <div class="pro-project"><small>Projeto</small><strong id="proProjectName"></strong></div>
-   <div class="pro-top-actions"><button id="proQuickOpen" title="Abrir arquivo · Ctrl+P">⌕ <span>Buscar arquivo</span></button><button id="proPreviewOpen" class="pro-accent">↗ <span>Abrir prévia</span></button><button id="proExit">← <span>Editor visual</span></button></div></header>
+   <div class="pro-top-actions"><button id="proQuickOpen" title="Abrir arquivo · Ctrl+P">${icon('search')} <span>Buscar arquivo</span></button><button id="proPreviewOpen" class="pro-accent">${icon('external')} <span>Abrir prévia</span></button><button id="proToolsToggle" aria-expanded="false" aria-controls="proInfoPanel" aria-label="Ferramentas">${icon('tools')} <span>Ferramentas</span></button><button id="proExit" aria-label="Voltar ao editor visual">${icon('back')} <span>Editor visual</span></button></div></header>
    <div class="pro-work"><aside class="pro-explorer"><div class="pro-side-title">Explorador</div><label class="pro-page-label">Página <select id="proPage"></select></label>
    <div class="pro-folder">⌄ &nbsp; src</div><div class="pro-files" role="tablist">${files.map(f=>`<button data-file="${f.key}" role="tab"><i class="pro-file-icon pro-${f.icon.toLowerCase()}">${f.icon}</i>${f.name}</button>`).join('')}</div>
    <div class="pro-help"><b>Atalhos</b><span>Ctrl / ⌘ + P · Buscar</span><span>Ctrl / ⌘ + S · Salvar</span><span>Ctrl / ⌘ + Shift + F · Formatar</span></div></aside>
-   <main class="pro-editor"><div class="pro-tabbar"><strong id="proFileName"></strong><span>Editor de código</span><div class="pro-code-actions"><button id="proBlocksOpen" aria-expanded="false" aria-controls="proBlocksMenu">＋ Elementos</button><button id="proFormat">Formatar</button></div><section id="proBlocksMenu" class="pro-code-block-menu" hidden aria-label="Elementos HTML"><label>Buscar elemento<input type="search" placeholder="Div, botão, formulário…"></label><small>Arraste para o HTML ou clique para inserir no cursor de index.html.</small><div id="proBlocksList"></div></section></div><div id="proCode"></div></main>
-   <aside class="pro-inspector" id="proInfoPanel"><div class="pro-side-title">Prévia ao vivo</div><div class="pro-card"><div class="pro-card-icon">↗</div><strong>Janela independente</strong><p>Arraste a janela para outro monitor e use o botão de tela cheia nela.</p><button id="proReconnect" class="pro-accent">Abrir janela</button></div>
-   <div class="pro-connection"><i></i><span id="proStatus" role="status" aria-live="polite" data-state="idle">Aguardando janela</span></div>
-   <p class="pro-tip">CSS atualiza sem recarregar a página. Alterações em HTML e JavaScript recarregam a prévia.</p></aside></div>
+   <main class="pro-editor"><div class="pro-tabbar"><strong id="proFileName"></strong><span>Editor de código</span><button id="proFormat">Formatar</button></div><div id="proCode"></div></main>
+   <button id="proToolsShade" class="pro-tools-shade" aria-label="Fechar ferramentas" hidden></button>
+   <aside class="pro-inspector" id="proInfoPanel">
+    <div class="pro-inspector-heading"><div class="pro-side-title">Ferramentas</div><button id="proToolsClose" aria-label="Fechar ferramentas">×</button></div>
+    <section class="pro-tool-section"><div class="pro-side-title">Prévia ao vivo</div><div class="pro-card"><div class="pro-card-icon">${icon('external')}</div><strong>Janela independente</strong><p>Arraste a janela para outro monitor e use tela cheia.</p><button id="proReconnect" class="pro-accent">Abrir janela</button></div>
+    <div class="pro-connection"><i></i><span id="proStatus" role="status" aria-live="polite" data-state="idle">Aguardando janela</span></div></section>
+    <section class="pro-tool-section"><label class="pro-side-title" for="proTheme">Tema da IDE</label><select id="proTheme" aria-label="Tema da IDE"></select></section>
+    <section class="pro-tool-section pro-elements-section"><button id="proBlocksOpen" class="pro-section-toggle" aria-expanded="true" aria-controls="proBlocksMenu"><span>＋ Elementos</span><span class="pro-chevron">⌄</span></button>
+    <div id="proBlocksMenu" class="pro-code-block-menu" aria-label="Elementos HTML"><label>Buscar elemento<input type="search" placeholder="Div, botão, formulário…"></label><small>Arraste para o HTML ou clique para inserir no cursor.</small><div id="proBlocksList"></div></div></section>
+   </aside></div>
    <footer class="pro-statusbar"><span class="pro-connection"><i></i> <span id="proSaveState">Salvo</span></span><span id="proPosition">Ln 1, Col 1</span><span id="proLanguage">HTML</span><span>UTF-8</span><span id="proStatusCompact" role="status" aria-live="polite">Aguardando prévia</span></footer>
    <div class="pro-quick" id="proQuick" hidden><div><input id="proQuickSearch" placeholder="Buscar arquivo…" aria-label="Buscar arquivo"><div id="proQuickList"></div><button id="proQuickClose">Fechar</button></div></div>`;
   document.body.append(root);document.body.classList.add('nv-pro-active');
+  const initial=setupThemes(root,t=>{themeLight=t.light;if(view)view.dispatch({effects:colorMode.reconfigure(modeTheme(t.light))})});
+  themeLight=initial.light;
+  const tools=(on)=>{root.classList.toggle('pro-tools-open',on);$('#proToolsToggle').setAttribute('aria-expanded',String(on));$('#proToolsShade').hidden=!on};
+  $('#proToolsToggle').onclick=()=>tools(!root.classList.contains('pro-tools-open'));
+  $('#proToolsClose').onclick=()=>tools(false);$('#proToolsShade').onclick=()=>tools(false);
   $('#proProjectName').textContent=p.name||'Projeto';pageOptions();mountEditor();
   blocks=createCodeBlocks(root,{insert:insertElement});
   root.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>chooseFile(b.dataset.file));
