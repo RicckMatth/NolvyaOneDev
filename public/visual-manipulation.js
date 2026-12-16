@@ -23,6 +23,7 @@
   function finishWheel(){if(!wheel)return;clearTimeout(wheel.timer);const w=wheel;wheel=null;if(w.applied)commit(w.el,w.keys)}
   function cancelGesture(){
    if(!gesture)return;const g=gesture;gesture=null;
+   doc.documentElement.removeAttribute('data-nv-manip-dragging');
    if(g.moved)g.el.style.cssText=g.original;
   }
   function remove(){
@@ -42,14 +43,17 @@
   listen(doc,'pointerdown',e=>{
    if(!enabled||e.button!==0||e.isPrimary===false)return;
    const el=target(e);if(!el)return;
-   // Avoid native text/image dragging taking over the pointer gesture.
-   e.preventDefault();win.focus();
-   finishWheel();select(el);
+   // Keep native text/image dragging from taking over the editor.
+   e.preventDefault();win.focus();finishWheel();select(el);
+   // Ordinary clicks select. Moving requires Ctrl throughout the gesture.
+   if(!e.ctrlKey)return;
    gesture={el,x:e.clientX,y:e.clientY,pointer:e.pointerId,original:el.style.cssText,moved:false,keys:[]};
+   doc.documentElement.setAttribute('data-nv-manip-dragging','');
    try{e.target.setPointerCapture(e.pointerId)}catch{}
   });
   listen(doc,'pointermove',e=>{
    const g=gesture;if(!enabled||!g||g.pointer!==e.pointerId)return;
+   if(!e.ctrlKey){endGesture();return}
    const dx=Math.round(e.clientX-g.x),dy=Math.round(e.clientY-g.y);
    if(!g.moved&&Math.hypot(dx,dy)<4)return;
    if(!g.moved){
@@ -64,11 +68,18 @@
    e.preventDefault();g.el.style.right='auto';g.el.style.bottom='auto';
    g.el.style.left=(g.left+dx)+'px';g.el.style.top=(g.top+dy)+'px';
   },{capture:true,passive:false});
+  function endGesture(){
+   if(!gesture)return;
+   const g=gesture;gesture=null;
+   doc.documentElement.removeAttribute('data-nv-manip-dragging');
+   if(g.moved){quietClick=true;commit(g.el,g.keys);setTimeout(()=>quietClick=false,100)}
+  }
   listen(doc,'pointerup',e=>{
    if(!gesture||gesture.pointer!==e.pointerId)return;
-   const g=gesture;gesture=null;
-   if(g.moved){quietClick=true;commit(g.el,g.keys);setTimeout(()=>quietClick=false,100)}
+   endGesture();
   });
+  listen(doc,'keyup',e=>{if(e.key==='Control'){endGesture();finishWheel()}});
+  listen(win,'blur',()=>{endGesture();finishWheel()});
   listen(doc,'pointercancel',cancelGesture);
   listen(doc,'dragstart',e=>{if(enabled&&gesture)e.preventDefault()});
   listen(doc,'click',e=>{
@@ -76,7 +87,7 @@
    if(remote&&enabled&&target(e)){e.preventDefault();e.stopImmediatePropagation()}
   },true);
   listen(doc,'wheel',e=>{
-   if(!enabled||e.ctrlKey||e.metaKey||gesture?.moved||!valid(selected)||!selected.contains(e.target))return;
+   if(!enabled||!e.ctrlKey||e.metaKey||gesture?.moved||!valid(selected)||!selected.contains(e.target))return;
    const delta=e.deltaY*(e.deltaMode===1?40/3:e.deltaMode===2?win.innerHeight:1);
    if(!delta)return;e.preventDefault();
    if(wheel&&wheel.el!==selected)finishWheel();
@@ -99,6 +110,15 @@
    clearTimeout(wheel.timer);wheel.timer=setTimeout(finishWheel,200);
   },{capture:true,passive:false});
   listen(doc,'keydown',e=>{
+   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.isComposing&&!e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')){
+    const key=e.key.toLowerCase(),operation=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'&&!e.shiftKey?'redo':null;
+    if(operation&&(remote||typeof opts[operation==='undo'?'onUndo':'onRedo']==='function')){
+     finishWheel();
+     const handled=remote?(send(operation),true):opts[operation==='undo'?'onUndo':'onRedo']();
+     if(handled){e.preventDefault();e.stopImmediatePropagation()}
+     return
+    }
+   }
    if(!enabled||e.key!=='Delete'||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
    if(remove()){e.preventDefault();e.stopImmediatePropagation()}
   });
@@ -112,7 +132,7 @@
    }
   });
   const style=doc.createElement('style');
-  style.textContent='[data-nv-manip-selected]{outline:2px solid #16a085!important;outline-offset:2px!important}html[data-nv-manip-mode] body *{touch-action:none;user-select:none}';
+  style.textContent='[data-nv-manip-selected]{outline:2px solid #16a085!important;outline-offset:2px!important}html[data-nv-manip-dragging] body *{user-select:none}';
   doc.head.append(style);
   doc.documentElement.toggleAttribute('data-nv-manip-mode',enabled);
   return {setEnabled,color,remove,select,destroy(){finishWheel();cancelGesture();select(null);handlers.forEach(f=>f());style.remove()}};

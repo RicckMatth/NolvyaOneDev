@@ -160,7 +160,7 @@
    if(!frame||!project)return;const d=frame.contentDocument;if(!d)return;
    manip=window.NolvyaManip.attach(d,{enabled:manipEnabled,
     onSelect:el=>{if(selected!==el)select(el)},
-    onBefore:()=>remember(),onCommit:()=>serialize(),
+    onBefore:()=>remember(),onCommit:()=>serialize(),onUndo:undoAction,onRedo:redoAction,
     onDelete:el=>{if(el===selected&&el!==d.body){remember();select(null);el.remove();serialize()}}
    });
    d.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const el=e.target?.closest?.('body *');if(pickMode){if(el)pickElement(el);return}if(el){select(el);switchTab('styles')}},true);
@@ -195,6 +195,8 @@
   const {pageId:id,gjs,...data}=s;Object.assign(workspace,data);if(gjs)workspace.gjs=gjs;else delete workspace.gjs;
   selectPage(id);changed();render();renderCollections()
  }
+ function undoAction(){if(!undo.length)return false;redo.push(state());restore(undo.pop());return true}
+ function redoAction(){if(!redo.length)return false;undo.push(state());restore(redo.pop());return true}
  function action(kind){
   if(!selected||selected.tagName==='BODY')return;
   const el=selected,parent=el.parentElement;if(!parent)return;
@@ -351,7 +353,12 @@
   <div data-nv-pane="pages" hidden><strong>Páginas do projeto</strong><small>Edite cada página separadamente. A exportação reúne as páginas em um ZIP.</small><label>Nome da nova página<input id="nvPageName" maxlength="50" placeholder="Ex. Contato"></label><button id="nvAddPage" class="nv-apply">＋ Criar página</button><div id="nvPageList"></div></div>
   </aside></div>`;
   document.querySelector('#engineStudio').before(root);frame=$('iframe');
-  const updateManip=()=>{$('#nvManip').setAttribute('aria-pressed',String(manipEnabled));$('#nvManip').title='Arraste para mover. Use a roda para ajustar 1 px. Delete exclui.'};
+  root.addEventListener('keydown',e=>{
+   if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.target.closest('input,textarea,select,[contenteditable]'))return;
+   const key=e.key.toLowerCase(),action=key==='z'?(e.shiftKey?redoAction:undoAction):key==='y'&&!e.shiftKey?redoAction:null;
+   if(action&&action()){e.preventDefault();e.stopPropagation()}
+  });
+  const updateManip=()=>{$('#nvManip').setAttribute('aria-pressed',String(manipEnabled));$('#nvManip').title='Segure Ctrl para arrastar ou usar a roda. Ctrl+Z desfaz. Delete exclui.'};
   updateManip();$('#nvManip').onclick=()=>{manipEnabled=!manipEnabled;manip?.setEnabled(manipEnabled);updateManip()};
   $('#nvProMode').onclick=()=>{
    if(!window.NolvyaPro){alert('A IDE profissional não carregou. Atualize a página.');return}
@@ -438,8 +445,8 @@
   root.querySelectorAll('[data-edit]').forEach(b=>{if(!['attr','attrs','html'].includes(b.dataset.edit))b.onclick=()=>action(b.dataset.edit)});
   $('#nvSearch').oninput=blocks;$('#nvDevice').onchange=e=>{frame.dataset.device=e.target.value};
   $('#nvApply').onclick=apply;
-  $('#nvUndo').onclick=()=>{if(undo.length){redo.push(state());restore(undo.pop())}};
-  $('#nvRedo').onclick=()=>{if(redo.length){undo.push(state());restore(redo.pop())}};
+  $('#nvUndo').onclick=undoAction;
+  $('#nvRedo').onclick=redoAction;
   $('#nvRestore').disabled=!workspace.presetId;
   $('#nvRestore').onclick=async()=>{
    if(!confirm('Restaurar o modelo original? Você pode desfazer nesta sessão.'))return;

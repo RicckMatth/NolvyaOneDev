@@ -51,6 +51,10 @@
  const requestHighlightToggle=()=>tell({type:'nolvya-pro-highlight-toggle'});
  document.querySelector('#codeHighlight').onclick=requestHighlightToggle;
  document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.isComposing&&!e.target.closest('input,textarea,select,[contenteditable]')){
+   const key=e.key.toLowerCase(),operation=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'&&!e.shiftKey?'redo':null;
+   if(operation){e.preventDefault();restoreFrom=selectedFrom;tell({type:'nolvya-pro-manip-history',operation});return}
+  }
   if(e.key==='Delete'&&manipulating&&selectedFrom!==null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.target.closest('input,textarea,select,[contenteditable]')){
    e.preventDefault();manipSend({type:'nv-manip-delete'});return
   }
@@ -66,8 +70,13 @@
  };
  addEventListener('message',e=>{
   if(e.source===frame.contentWindow&&e.data?.id===token&&e.data.type?.startsWith('nv-manip-')){
-   const m=e.data;if(!manipulating||!Number.isSafeInteger(m.from))return;
-   if(m.type==='nv-manip-select'){selectedFrom=m.from;manipState();status('Elemento selecionado · arraste, use a roda ou Delete','live');return}
+   const m=e.data;
+   if(m.type==='nv-manip-undo'||m.type==='nv-manip-redo'){
+    restoreFrom=selectedFrom;
+    tell({type:'nolvya-pro-manip-history',operation:m.type==='nv-manip-undo'?'undo':'redo'});return
+   }
+   if(!manipulating||!Number.isSafeInteger(m.from))return;
+   if(m.type==='nv-manip-select'){selectedFrom=m.from;manipState();status('Segure Ctrl para arrastar ou usar a roda · Ctrl+Z desfaz','live');return}
    if(m.type==='nv-manip-commit'||m.type==='nv-manip-delete'){
     restoreFrom=m.type==='nv-manip-commit'?m.from:null;
     if(m.type==='nv-manip-delete'){selectedFrom=null;manipState()}
