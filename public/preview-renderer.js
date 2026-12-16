@@ -16,13 +16,13 @@
   return '<!doctype html>'+doc.documentElement.outerHTML;
  }
  function stop(frame){
-  const old=active.get(frame);if(old){clearTimeout(old.timer);removeEventListener('message',old.listener);if(old.url)URL.revokeObjectURL(old.url);active.delete(frame)}
+  const old=active.get(frame);if(old){clearTimeout(old.timer);if(old.listener)removeEventListener('message',old.listener);if(old.onLoad)frame.removeEventListener('load',old.onLoad);if(old.url)URL.revokeObjectURL(old.url);active.delete(frame)}
   frame.removeAttribute('srcdoc');frame.removeAttribute('src');
  }
  function show(frame,project,status){
   stop(frame);
   if(!project||!String(project.code||'').trim()){status('O projeto está sem HTML. Abra Visual e use Restaurar modelo, se desejar.','error');return}
-  const token=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
+  const token=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
   let source;try{source=documentFor(project,token)}catch{status('Não foi possível preparar a prévia. Confira o HTML em Código.','error');return}
   const entry={url:null,timer:null,listener:null,attempt:0};active.set(frame,entry);
   function load(useBlob){
@@ -46,5 +46,14 @@
   addEventListener('message',entry.listener);status('Carregando prévia…','loading');
   try{load(true)}catch{entry.attempt++;load(false)}
  }
- window.NolvyaPreview={show,stop,documentFor};
+ function showStatic(frame,id,status){
+  if(!/^[a-z0-9-]+$/.test(id||'')){status('Modelo inválido.','error');return}
+  stop(frame);
+  const entry={timer:null,onLoad:null};active.set(frame,entry);
+  entry.onLoad=()=>{if(active.get(frame)!==entry)return;clearTimeout(entry.timer);frame.removeEventListener('load',entry.onLoad);status('Modelo carregado.','ok')};
+  frame.addEventListener('load',entry.onLoad);status('Carregando modelo…','loading');
+  entry.timer=setTimeout(()=>{if(active.get(frame)===entry)status('O modelo demorou a carregar. Tente recarregar.','error')},10000);
+  frame.src='/previews/'+encodeURIComponent(id)+'.html';
+ }
+ window.NolvyaPreview={show,showStatic,stop,documentFor};
 })();

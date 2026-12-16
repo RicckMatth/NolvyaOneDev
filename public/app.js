@@ -105,17 +105,26 @@ function updateLivePreview(){
  $('#mapping').textContent=$('.visual-properties input:disabled')?'Campos complexos ou ausentes podem ser editados em Código.':'Teste os botões na aba Prévia.'
 }
 function prop(){return ['code','css','js'][keys.indexOf(currentFile)]}
+let previewRequest=0;
 function showProjectPreview(project){
+ const request=++previewRequest;
  const status=(message,kind)=>{const el=$('#previewStatus');el.textContent=message;el.dataset.kind=kind}
  const frame=$('#liveFrame'),original=$('#previewOriginal'),reload=$('#previewReload'),device=$('#previewDevice');
  original.hidden=!presets.some(p=>p.id===project.presetId);
  reload.onclick=()=>showProjectPreview(project);
  device.onchange=()=>{frame.dataset.device=device.value};
- original.onclick=async()=>{original.disabled=true;try{const data=await loadPreset(project.presetId);window.NolvyaPreview.show(frame,data,(m,k)=>status('Modelo original · '+m,k))}catch(e){status(e.message||'Não foi possível carregar o modelo.','error')}finally{original.disabled=false}};
+ original.onclick=()=>{++previewRequest;window.NolvyaPreview?.showStatic(frame,project.presetId,(m,k)=>status('Modelo original · '+m,k))};
  if(!window.NolvyaPreview){status('O módulo de prévia não carregou. Atualize a página.','error');return}
  window.NolvyaPreview.show(frame,project,status);
+ if(project.presetId&&presets.some(p=>p.id===project.presetId)){
+  loadPreset(project.presetId).then(data=>{
+   if(request!==previewRequest||currentProject!==project||currentTab!=='preview')return;
+   if(['code','css','js'].every(k=>(project[k]||'')===(data[k]||'')))window.NolvyaPreview.showStatic(frame,project.presetId,status);
+  }).catch(()=>{});
+ }
 }
 function setEditorTab(tab){
+ if(tab!=='preview')++previewRequest;
  if(tab!=='visual'){window.NolvyaNative?.unmount();window.NolvyaEngine?.flush()}
  currentTab=tab
  $$('.editor-tab').forEach(b=>b.classList.toggle('active',b.dataset.editorTab===tab))
@@ -158,7 +167,7 @@ function openPresetPreview(id){const p=presets.find(x=>x.id===id);if(!p)return
  dialog.innerHTML=`<div class="preset-dialog-head"><strong>${esc(p.name)}</strong><div><select aria-label="Tamanho da prévia"><option value="desktop">Desktop</option><option value="mobile">Celular</option></select> <button class="btn btn-quiet btn-sm" data-close>Fechar</button> <button class="btn btn-primary btn-sm" data-use>Usar modelo</button></div></div><div class="preset-dialog-body"><iframe sandbox="allow-scripts" title="Prévia do modelo"></iframe></div><p class="preset-dialog-note">Modelo original Nolvya. Personalize o conteúdo antes de publicar.${p.warnings?.length?' Alguns componentes exigem adaptação.':''}</p>`
  document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.querySelector('[data-use]').onclick=()=>{dialog.close();choosePreset(id)}
  const frame=dialog.querySelector('iframe');dialog.querySelector('select').onchange=e=>frame.classList.toggle('mobile',e.target.value==='mobile');dialog.showModal()
- loadPreset(id).then(data=>{const doc=new DOMParser().parseFromString(data.code,'text/html');doc.querySelectorAll('link[rel=stylesheet]').forEach(n=>n.remove());const style=doc.createElement('style');style.textContent=data.css;doc.head.append(style);const script=doc.createElement('script');script.textContent=data.js||'';doc.body.append(script);frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML}).catch(e=>{dialog.querySelector('.preset-dialog-note').textContent=e.message})
+ const note=dialog.querySelector('.preset-dialog-note');if(window.NolvyaPreview)window.NolvyaPreview.showStatic(frame,id,(m,k)=>{if(k==='error')note.textContent=m});else note.textContent='Módulo de prévia indisponível. Atualize a página.'
 }
 function init(){renderProjects();renderPresetOptions()
  $('#presetSearch').oninput=renderLibrary;$('#presetCategory').onchange=renderLibrary
