@@ -21,7 +21,14 @@ test('clona, edita, revisa e publica uma cópia de trabalho',async()=>{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
   const page=await browser.newPage();page.setDefaultTimeout(7000);page.on('dialog',d=>d.accept());
   await page.goto('http://127.0.0.1:'+server.address().port+'/studio.html');
-  await page.getByRole('button',{name:/Clonar GitHub/}).click();
+  await page.locator('#newProject').click();
+  const wizard=page.locator('#createOverlay');
+  await wizard.getByRole('button',{name:/Clonar do GitHub/}).click();
+  assert.equal(await wizard.locator('#projectNameInput').isVisible(),false);
+  await wizard.getByRole('button',{name:/Site/}).click();
+  assert.equal(await wizard.locator('#projectNameInput').isVisible(),true);
+  await wizard.getByRole('button',{name:/Clonar do GitHub/}).click();
+  await wizard.locator('#wizardNext').click();
   const clone=page.locator('.nv-clone');await clone.locator('[data-clone]').click();
   const editor=page.locator('.nv-repo-editor');await editor.locator('.cm-content').waitFor();
   await editor.locator('.cm-content').click();await page.keyboard.press('Control+a');await page.keyboard.insertText('# Editado');
