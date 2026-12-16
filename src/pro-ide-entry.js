@@ -8,6 +8,7 @@ import {syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput} from
 import {tags} from '@lezer/highlight';
 import {createCodeBlocks,blockDropHandlers,insertCode} from './code-blocks.js';
 import {mapHTML,elementAt} from './visual-source.js';
+import {mapCSS,ruleAt} from './css-source.js';
 import {setupThemes} from './ide-themes.js';
 
 (()=>{
@@ -46,9 +47,10 @@ import {setupThemes} from './ide-themes.js';
   {tag:[tags.operator,tags.punctuation],color:'var(--syn-punct)'},{tag:tags.link,color:'var(--syn-tag)',textDecoration:'underline'}
  ]);
  const highlightKey='nolvya.ide.highlight';
- let highlightEnabled=true,sourceMap=null,highlightSignature='',highlightKeys=null;
+ let highlightEnabled=true,sourceMap=null,cssMap=null,highlightSignature='',highlightKeys=null;
  try{highlightEnabled=localStorage.getItem(highlightKey)!=='off'}catch{}
  function mapped(source){if(!sourceMap||sourceMap.source!==source)sourceMap=mapHTML(source);return sourceMap}
+ function mappedCSS(source){if(!cssMap||cssMap.source!==source)cssMap=mapCSS(source);return cssMap}
  let themeLight=false;
  let blocks=null;
  let root=null,workspace=null,onSave=null,pageId='main',fileKey='code',view=null,mountedKey='',popup=null,session='',saveTimer=null,sendTimer=null,lastSent=null,revision=0,status='idle',saving=0,changed=false,formatting=false;
@@ -85,12 +87,13 @@ import {setupThemes} from './ide-themes.js';
   if(!popup||popup.closed||!lastSent||!view||!workspace)return;
   const source=page().code||'';
   // The preview may still show the previous HTML while edits are debounced.
-  if(lastSent.pageId!==pageId||lastSent.code!==source)return;
+  if(lastSent.pageId!==pageId||lastSent.code!==source||(fileKey==='css'&&lastSent.css!==(page().css||'')))return;
   const item=highlightEnabled&&fileKey==='code'?elementAt(mapped(source),view.state.selection.main.head):null;
-  const from=item?.from??null,signature=[lastSent.sourceRevision,highlightEnabled,from].join(':');
+  const rule=highlightEnabled&&fileKey==='css'?ruleAt(mappedCSS(page().css||''),view.state.selection.main.head):null;
+  const from=item?.from??null,selector=rule?.selector||null,signature=JSON.stringify([lastSent.sourceRevision,highlightEnabled,from,selector]);
   if(signature===highlightSignature)return;
   highlightSignature=signature;
-  popup.postMessage({type:'nolvya-pro-highlight',session,sourceRevision:lastSent.sourceRevision,enabled:highlightEnabled,from},location.origin)
+  popup.postMessage({type:'nolvya-pro-highlight',session,sourceRevision:lastSent.sourceRevision,enabled:highlightEnabled,from,selector},location.origin)
  }
  function setHighlight(on){
   highlightEnabled=on;highlightSignature='';

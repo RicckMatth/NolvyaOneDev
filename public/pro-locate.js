@@ -6,16 +6,23 @@
   let enabled=!!config.enabled,hover=null;
   function clear(){if(hover)hover.removeAttribute('data-nv-locate-hover');hover=null}
   function target(e){return e.target?.closest?.('[data-nv-pro-source]')||null}
-  function highlight(from,enabled){
-   const previous=document.querySelector('[data-nv-code-highlight]');
-   const next=enabled&&Number.isSafeInteger(from)?document.querySelector('[data-nv-pro-source="'+from+'"]'):null;
-   if(previous===next)return;
-   previous?.removeAttribute('data-nv-code-highlight');
-   if(next){next.setAttribute('data-nv-code-highlight','');next.scrollIntoView({block:'nearest',inline:'nearest'})}
+  function highlight(from,enabled,selector){
+   const previous=[...document.querySelectorAll('[data-nv-code-highlight]')];
+   let next=[];
+   if(enabled){
+    try{
+     if(typeof selector==='string'&&selector.length<=4096)next=[...document.querySelectorAll(selector)];
+     else if(Number.isSafeInteger(from)){const el=document.querySelector('[data-nv-pro-source="'+from+'"]');if(el)next=[el]}
+    }catch{}
+   }
+   const old=new Set(previous),matches=new Set(next);
+   for(const el of previous)if(!matches.has(el))el.removeAttribute('data-nv-code-highlight');
+   for(const el of next)if(!old.has(el))el.setAttribute('data-nv-code-highlight','');
+   if(next.length&&!old.has(next[0]))next[0].scrollIntoView({block:'nearest',inline:'nearest'})
   }
   addEventListener('message',e=>{
    if(e.source!==parent||e.data?.id!==config.id)return;
-   if(e.data.type==='nv-code-highlight'){highlight(e.data.from,!!e.data.enabled);return}
+   if(e.data.type==='nv-code-highlight'){highlight(e.data.from,!!e.data.enabled,e.data.selector);return}
    if(e.data.type!=='nv-locate-mode')return;
    enabled=!!e.data.enabled;if(!enabled)clear()
   });

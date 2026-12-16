@@ -7,7 +7,7 @@
  function status(text,state){label.textContent=text;label.dataset.state=state}
  function sendHighlight(){
   if(!ready||!codeHighlight||codeHighlight.sourceRevision!==sourceRevision)return;
-  frame.contentWindow?.postMessage({type:'nv-code-highlight',id:token,enabled:codeHighlight.enabled,from:codeHighlight.from},'*')
+  frame.contentWindow?.postMessage({type:'nv-code-highlight',id:token,enabled:codeHighlight.enabled,from:codeHighlight.from,selector:codeHighlight.selector},'*')
  }
  function render(hash=''){
   if(!current)return;
@@ -56,7 +56,7 @@
   if(!valid||e.source!==owner||e.origin!==location.origin||e.data?.session!==session)return;
   const m=e.data;if(m.type!=='nolvya-pro-highlight'&&(!Number.isSafeInteger(m.revision)||m.revision<revision))return;
   if(m.type==='nolvya-pro-highlight'&&Number.isSafeInteger(m.sourceRevision)){
-   codeHighlight={sourceRevision:m.sourceRevision,enabled:!!m.enabled,from:Number.isSafeInteger(m.from)?m.from:null};
+   codeHighlight={sourceRevision:m.sourceRevision,enabled:!!m.enabled,from:Number.isSafeInteger(m.from)?m.from:null,selector:typeof m.selector==='string'&&m.selector.length<=4096?m.selector:null};
    document.querySelector('#codeHighlight').setAttribute('aria-pressed',String(codeHighlight.enabled));
    sendHighlight();return
   }
