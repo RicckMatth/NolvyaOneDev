@@ -124,8 +124,7 @@ function openProject(id){
  $('#routeAdded').classList.toggle('hidden',!p.routeAdded)
  currentFile=keys[0];setView('editor');setEditorTab('visual')
 }
-function html(){
- const p=currentProject
+function html(p=currentProject){
  const doc=new DOMParser().parseFromString(p.code,'text/html')
  doc.querySelectorAll('link[rel=stylesheet]').forEach(n=>{if(/(^|\/)styles\.css$/.test(n.getAttribute('href')||''))n.remove()})
  doc.querySelectorAll('script[src]').forEach(n=>{if(/(^|\/)app\.js$/.test(n.getAttribute('src')||''))n.remove()})
@@ -257,14 +256,19 @@ $('#applyTitle').onclick=async()=>{
  if(!$('#accent').disabled)p.css=p.css.replace(/--accent:\s*#[\da-f]{6};/i,'--accent: '+$('#accent').value+';')
  updateLivePreview();if(await syncProject())toast('Alterações salvas.')
 }
-$('#saveProject').onclick=async()=>{if(currentTab==='visual')window.NolvyaEngine?.flush();if(await syncProject())toast('Projeto salvo.')}
+$('#saveProject').onclick=async()=>{if(currentTab==='visual'){window.NolvyaNative?.flush();window.NolvyaEngine?.flush()}if(await syncProject())toast('Projeto salvo.')}
 $('#formatCode').onclick=()=>formatCurrent();
 $('#formatProject').onclick=formatProject;
 $('#codeEditor').oninput=e=>{currentProject[prop()]=e.target.value;delete currentProject.gjs;selectedIndex=-1;undoStack=[];redoStack=[];clearTimeout(window.nolvyaSaveTimer);window.nolvyaSaveTimer=setTimeout(()=>syncProject(),350)}
 $('#updatePreview').onclick=()=>setEditorTab('preview')
 $('#download').onclick=async()=>{
- window.NolvyaEngine?.flush()
+ window.NolvyaNative?.flush();window.NolvyaEngine?.flush()
  try{
+  if(currentProject.visualPages?.length){
+   const p=currentProject,files={};files['index.html']=await window.NolvyaFormat.inlineAssets(html(p));
+   for(const page of p.visualPages)files[page.id+'.html']=await window.NolvyaFormat.inlineAssets(html(page));
+   const blob=window.NolvyaZip.pack(files),a=document.createElement('a');a.download='projeto-nolvya.zip';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return
+  }
   const source=await window.NolvyaFormat.inlineAssets(html());
   const a=document.createElement('a');a.download='index.html';a.href=URL.createObjectURL(new Blob([source],{type:'text/html'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }catch(e){toast(e.message||'Não foi possível exportar o projeto.')}

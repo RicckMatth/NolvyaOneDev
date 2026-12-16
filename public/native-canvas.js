@@ -1,6 +1,6 @@
 (()=>{
  'use strict';
- const ids=new Set(['traco','grao','terra','rota','ritmo','mesa','fluxo','codigo','forma','encontro']);
+
  const containers=new Set(['BODY','DIV','SECTION','MAIN','ARTICLE','HEADER','FOOTER','ASIDE','NAV','FORM','FIELDSET','UL','OL','LI','LABEL','DETAILS','FIGURE','FIGCAPTION','TD','TH','TR','TBODY','THEAD','BLOCKQUOTE']);
  const ignored=new Set(['SCRIPT','STYLE','LINK','META','TITLE','NOSCRIPT']);
  const groups=[
@@ -9,15 +9,50 @@
   ['Flex e Grid',[['flexDirection','Direção flex'],['flexWrap','Quebra flex'],['flex','Flex'],['justifyContent','Distribuição'],['alignItems','Alinhamento'],['alignSelf','Alinhamento próprio'],['gridTemplateColumns','Colunas grid'],['gridTemplateRows','Linhas grid'],['gridColumn','Coluna']]],
   ['Tipografia',[['fontFamily','Fonte'],['fontSize','Tamanho'],['fontWeight','Peso'],['lineHeight','Altura da linha'],['letterSpacing','Espaçamento entre letras'],['textAlign','Alinhamento'],['textDecoration','Decoração'],['color','Cor do texto']]],
   ['Fundo',[['backgroundColor','Cor de fundo'],['backgroundImage','Imagem de fundo'],['backgroundSize','Tamanho da imagem'],['backgroundPosition','Posição da imagem'],['backgroundRepeat','Repetição']]],
+  ['Movimento',[['animation','Animação'],['animationDuration','Duração'],['animationTimingFunction','Curva de tempo'],['animationDelay','Atraso'],['animationIterationCount','Repetições']]],
   ['Borda e efeitos',[['border','Borda'],['borderColor','Cor da borda'],['borderRadius','Arredondamento'],['boxShadow','Sombra'],['opacity','Opacidade'],['transform','Transformação'],['transition','Transição'],['filter','Filtro']]]
  ];
  const choices={display:['','block','inline','inline-block','flex','grid','none'],position:['','static','relative','absolute','fixed','sticky'],flexDirection:['','row','column','row-reverse','column-reverse'],justifyContent:['','start','center','end','space-between','space-around'],alignItems:['','start','center','end','stretch'],textAlign:['','left','center','right','justify']};
- let project=null,save=null,frame=null,selected=null,root=null,timer=null,dirty=false,undo=[],redo=[],dragId=null,tab='blocks';
+ let project=null,workspace=null,pageId='main',save=null,frame=null,selected=null,root=null,timer=null,dirty=false,undo=[],redo=[],dragId=null,tab='blocks';
  let liveTimer=null,livePending=false,liveField=null,liveRecorded=false,pickMode=null,pickMark=null;
- const advanced=new WeakSet(),backups=new WeakMap();
+
  const $=s=>root.querySelector(s);
  const parse=s=>new DOMParser().parseFromString(s||'','text/html');
- const state=()=>({code:project.code,css:project.css||'',js:project.js||'',gjs:project.gjs});
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const state=()=>({code:workspace.code,css:workspace.css||'',js:workspace.js||'',visualPages:clone(workspace.visualPages||[]),visualAssets:clone(workspace.visualAssets||[]),gjs:workspace.gjs,pageId});
+ function activePage(){return pageId==='main'?workspace:workspace.visualPages?.find(p=>p.id===pageId)||workspace}
+ function ensureWorkspace(p){
+  if(!Array.isArray(p.visualPages))p.visualPages=[];
+  if(!Array.isArray(p.visualAssets))p.visualAssets=[];
+  if(p.gjs&&!p.visualLegacyGjs){
+   p.visualLegacyGjs=clone(p.gjs);
+   const pages=p.gjs.pages||[];
+   const componentHtml=c=>{
+    if(typeof c==='string')return c;
+    if(!c||typeof c!=='object')return '';
+    const tag=c.tagName||({text:'span',image:'img',link:'a',default:'div',wrapper:'div'}[c.type])||'div';
+    if(!/^[a-z][a-z0-9-]*$/i.test(tag))return '';
+    const el=document.createElement(tag),attrs={...(c.attributes||{})};
+    if(c.classes?.length)attrs.class=c.classes.map(x=>typeof x==='string'?x:x.name||x.id||'').filter(Boolean).join(' ');
+    if(c.style&&typeof c.style==='object')Object.assign(el.style,c.style);
+    if(c.src)attrs.src=c.src;
+    Object.entries(attrs).forEach(([k,v])=>{try{el.setAttribute(k,String(v))}catch{}});
+    if(c.components){const children=Array.isArray(c.components)?c.components:[c.components];el.innerHTML=children.map(componentHtml).join('')}
+    else if(c.content)el.innerHTML=String(c.content);
+    return el.outerHTML
+   };
+   pages.slice(1).forEach((pg,i)=>{
+    const c=pg.frames?.[0]?.component||pg.component;
+    if(!c)return;
+    const html=componentHtml(c),doc=new DOMParser().parseFromString(html,'text/html');
+    const wrapper=doc.body.firstElementChild;if(wrapper)doc.body.innerHTML=wrapper.innerHTML;
+    p.visualPages.push({id:'legacy-'+i,name:pg.name||'Página '+(i+2),code:'<!doctype html>\n'+doc.documentElement.outerHTML,css:p.css||'',js:p.js||''})
+   });
+   (p.gjs.assets||[]).forEach(a=>{if(a.src)p.visualAssets.push({src:a.src,name:a.name||'Imagem'})});
+  }
+ }
+ function selectPage(id){pageId=id==='main'||workspace.visualPages.some(p=>p.id===id)?id:'main';project=activePage()}
+
  const catalog=()=>window.NolvyaElements||[];
  const cssName=k=>k.startsWith('--')?k:k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
  function computed(){
@@ -33,18 +68,20 @@
  function flush(){commitLive();if(timer){clearTimeout(timer);timer=null}if(dirty&&save){dirty=false;save()}}
  function remember(){commitLive();undo.push(state());if(undo.length>60)undo.shift();redo=[]}
  function changed(updateControls=true){dirty=true;clearTimeout(timer);timer=setTimeout(flush,350);if(updateControls)refresh();else if(root){$('#nvUndo').disabled=!undo.length;$('#nvRedo').disabled=!redo.length}}
- function elements(doc){return [...doc.body.querySelectorAll('*')].filter(n=>!ignored.has(n.tagName))}
+ function elements(doc){return [doc.body,...doc.body.querySelectorAll('*')].filter(n=>!ignored.has(n.tagName))}
  function serialize(updateControls=true){
   const doc=parse(project.code),body=frame.contentDocument?.body;if(!body)return;
-  const copy=body.cloneNode(true);copy.querySelectorAll('[data-nv-selected],[data-nv-drop],[data-nv-pick]').forEach(n=>{n.removeAttribute('data-nv-selected');n.removeAttribute('data-nv-drop');n.removeAttribute('data-nv-pick')});
+  const copy=body.cloneNode(true);copy.removeAttribute('data-nv-selected');copy.querySelectorAll('[data-nv-selected],[data-nv-drop],[data-nv-pick]').forEach(n=>{n.removeAttribute('data-nv-selected');n.removeAttribute('data-nv-drop');n.removeAttribute('data-nv-pick')});
   doc.body.innerHTML=copy.innerHTML;
-  project.code='<!doctype html>\n'+doc.documentElement.outerHTML;delete project.gjs;changed(updateControls);
+  [...doc.body.attributes].forEach(a=>doc.body.removeAttribute(a.name));
+  [...copy.attributes].forEach(a=>doc.body.setAttribute(a.name,a.value));
+  project.code='<!doctype html>\n'+doc.documentElement.outerHTML;delete workspace.gjs;changed(updateControls);
  }
  function select(el){
   commitLive();if(pickMode)cancelPick();liveField=null;liveRecorded=false;
   const doc=frame?.contentDocument;if(!doc)return;
   if(selected)selected.removeAttribute('data-nv-selected');
-  selected=el&&el!==doc.body&&el!==doc.documentElement&&!ignored.has(el.tagName)?el:null;
+  selected=el&&el!==doc.documentElement&&!ignored.has(el.tagName)?el:null;
   if(selected)selected.setAttribute('data-nv-selected','');
   refresh();if(tab==='layers')layers();
  }
@@ -52,7 +89,9 @@
   if(!root)return;
   $('#nvUndo').disabled=!undo.length;$('#nvRedo').disabled=!redo.length;
   $('#nvSelection').textContent=selected?'<'+selected.tagName.toLowerCase()+'> selecionado':'Nenhum elemento selecionado';
-  root.querySelectorAll('[data-edit]').forEach(b=>b.disabled=!selected);
+  root.querySelectorAll('[data-edit]').forEach(b=>{
+   b.disabled=!selected||selected.tagName==='BODY'&&['parent','up','down','duplicate','remove','html'].includes(b.dataset.edit)
+  });
   $('#nvApply').disabled=!selected;
   $('#nvPosition').disabled=!selected;
   $('#nvPosition option[value="inside"]').disabled=!selected||!containers.has(selected.tagName);
@@ -63,6 +102,8 @@
   $('#nvTextHint').textContent=selected?.children.length?'Selecione um elemento de texto para editar seu conteúdo.':'Texto do elemento selecionado.';
   refreshStyles();
   root.querySelectorAll('[data-attr]').forEach(el=>{el.disabled=!selected;el.value=selected?.getAttribute(el.dataset.attr)||''});
+  $('#nvElementHtml').value=selected?.outerHTML.replace(/ data-nv-selected=""/g,'')||'';
+  $('#nvElementHtml').disabled=!selected;
  }
  function refreshStyles(rebuild=true){
   if(!root)return;
@@ -72,6 +113,11 @@
    const value=cs?.getPropertyValue(cssName(el.dataset.style))||'';
    if(el.tagName==='SELECT'&&value&&![...el.options].some(o=>o.value===value))el.add(new Option(value,value));
    el.value=value;el.removeAttribute('aria-invalid');
+  });
+  root.querySelectorAll('[data-color-for]').forEach(b=>{
+   b.disabled=!selected;const value=cs?.getPropertyValue(cssName(b.dataset.colorFor))||'';
+   const match=value.match(/^rgba?\(\s*(\d+)[, ]+\s*(\d+)[, ]+\s*(\d+)/);
+   if(match&&document.activeElement!==b)b.value='#'+match.slice(1,4).map(n=>Math.min(255,Number(n)).toString(16).padStart(2,'0')).join('');
   });
   root.querySelectorAll('[data-pick]').forEach(b=>b.disabled=!selected);
   if(rebuild&&$('#nvAllDetails').open)renderAll();
@@ -109,7 +155,7 @@
   const marker=doc.createElement('style');marker.dataset.nvMarker='';marker.textContent='[data-nv-selected]{outline:2px solid #315cf5!important;outline-offset:1px!important}[data-nv-drop],[data-nv-pick]{outline:3px dashed #19a77d!important}html[data-nv-picking] *{cursor:crosshair!important}';doc.head.append(marker);
   frame.onload=()=>{
    if(!frame||!project)return;const d=frame.contentDocument;if(!d)return;
-   d.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const el=e.target?.closest?.('body *');if(pickMode){if(el)pickElement(el);return}if(el)select(el)},true);
+   d.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const el=e.target?.closest?.('body *');if(pickMode){if(el)pickElement(el);return}if(el){select(el);switchTab('styles')}},true);
    d.addEventListener('mouseover',e=>{if(!pickMode)return;if(pickMark)pickMark.removeAttribute('data-nv-pick');pickMark=e.target?.closest?.('body *');if(pickMark)pickMark.setAttribute('data-nv-pick','')},true);
    d.addEventListener('keydown',e=>{if(e.key==='Escape'&&pickMode)cancelPick()},true);
    d.addEventListener('submit',e=>e.preventDefault(),true);
@@ -118,6 +164,7 @@
    d.addEventListener('drop',e=>{if(!dragId)return;e.preventDefault();const id=dragId;dragId=null;d.querySelectorAll('[data-nv-drop]').forEach(n=>n.removeAttribute('data-nv-drop'));const target=e.target?.closest?.('body *');insertAt(id,target, target&&containers.has(target.tagName)?'inside':target?'after':'root')},true);
    if(tab==='layers')layers();
   };
+  $('#nvPageLabel').textContent=pageId==='main'?'Página inicial':project.name;
   frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;
  }
  function insertAt(id,target=selected,position=$('#nvPosition').value){
@@ -130,9 +177,12 @@
   else target.after(node);
   select(node);serialize();node.scrollIntoView({block:'nearest'});
  }
- function restore(s){Object.assign(project,s);if(!s.gjs)delete project.gjs;changed();render()}
+ function restore(s){
+  const {pageId:id,gjs,...data}=s;Object.assign(workspace,data);if(gjs)workspace.gjs=gjs;else delete workspace.gjs;
+  selectPage(id);changed();render();renderCollections()
+ }
  function action(kind){
-  if(!selected)return;
+  if(!selected||selected.tagName==='BODY')return;
   const el=selected,parent=el.parentElement;if(!parent)return;
   if(kind==='parent'){select(parent);return}
   if(kind==='up'&&!el.previousElementSibling||kind==='down'&&!el.nextElementSibling)return;
@@ -168,7 +218,7 @@
    b.onclick=()=>{select(n);n.scrollIntoView({block:'nearest'})};box.append(b);
   });
  }
- function switchTab(name){tab=name;root.querySelectorAll('[data-nv-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.nvTab===name));root.querySelectorAll('[data-nv-pane]').forEach(p=>p.hidden=p.dataset.nvPane!==name);if(name==='layers')layers()}
+ function switchTab(name){tab=name;root.querySelectorAll('[data-nv-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.nvTab===name));root.querySelectorAll('[data-nv-pane]').forEach(p=>p.hidden=p.dataset.nvPane!==name);if(name==='layers')layers();if(name==='assets'||name==='pages')renderCollections()}
  function bindStyle(el){
   el.addEventListener('focus',()=>{commitLive();liveField=el;liveRecorded=false});
   el.addEventListener('input',()=>liveStyle(el));el.addEventListener('change',()=>liveStyle(el));
@@ -244,15 +294,53 @@
   });
   serialize();if(tab==='layers')layers();
  }
+ function renderCollections(){
+  if(!root||!workspace)return;
+  const assets=$('#nvAssetList');assets.replaceChildren();
+  (workspace.visualAssets||[]).forEach((asset,i)=>{
+   const row=document.createElement('div');row.className='nv-collection-row';
+   const img=document.createElement('img');img.src=asset.src;img.alt='';
+   const name=document.createElement('span');name.textContent=asset.name||'Imagem';
+   const insert=document.createElement('button');insert.textContent='Inserir';insert.onclick=()=>{
+    const d=frame.contentDocument;if(!d)return;remember();const img=d.createElement('img');img.src=asset.src;img.alt=asset.name||'';img.style.maxWidth='100%';
+    if(selected&&containers.has(selected.tagName))selected.append(img);else if(selected)selected.after(img);else d.body.append(img);
+    select(img);serialize()
+   };
+   const del=document.createElement('button');del.textContent='×';del.title='Remover da biblioteca';del.onclick=()=>{remember();workspace.visualAssets.splice(i,1);changed();renderCollections()};
+   row.append(img,name,insert,del);assets.append(row)
+  });
+  if(!workspace.visualAssets.length)assets.textContent='Nenhuma imagem adicionada.';
+  const pages=$('#nvPageList');pages.replaceChildren();
+  [{id:'main',name:'Página inicial'},...workspace.visualPages].forEach(p=>{
+   const row=document.createElement('div');row.className='nv-collection-row';
+   const open=document.createElement('button');open.textContent=(p.name||p.id)+' · '+(p.id==='main'?'index.html':p.id+'.html');open.classList.toggle('selected',p.id===pageId);
+   open.onclick=()=>{if(p.id===pageId)return;commitLive();flush();selectPage(p.id);render();renderCollections()};
+   row.append(open);
+   if(p.id!=='main'){const del=document.createElement('button');del.textContent='Excluir';del.onclick=()=>{
+    if(!confirm('Excluir a página '+p.name+'?'))return;remember();workspace.visualPages=workspace.visualPages.filter(x=>x.id!==p.id);if(pageId===p.id){selectPage('main');render()}changed();renderCollections()
+   };row.append(del)}
+   pages.append(row)
+  })
+ }
  function createRoot(){
   root=document.createElement('section');root.id='nvNativeCanvas';root.className='nv-native';
-  root.innerHTML='<div class="nv-native-bar"><strong>Editor visual</strong><label>Dispositivo <select id="nvDevice"><option value="fit">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Celular</option></select></label><button id="nvUndo">↶ Desfazer</button><button id="nvRedo">↷ Refazer</button><button id="nvRestore">Restaurar modelo</button><button id="nvAdvanced">Editor avançado</button></div><div class="nv-native-grid"><div class="nv-native-stage"><iframe title="Página em edição" sandbox="allow-same-origin"></iframe></div><aside class="nv-native-panel"><div class="nv-native-tabs"><button data-nv-tab="blocks">Elementos</button><button data-nv-tab="styles">Estilos</button><button data-nv-tab="layers">Camadas</button></div><div data-nv-pane="blocks"><label>Buscar elemento<input id="nvSearch" type="search" placeholder="Ex. div, botão, formulário"></label><label>Inserir em<select id="nvPosition"><option value="root">Final da página</option><option value="inside">Dentro do selecionado</option><option value="before">Antes do selecionado</option><option value="after">Depois do selecionado</option></select></label><small>Clique para inserir ou arraste para a página.</small><div id="nvBlocks"></div></div><div data-nv-pane="styles" hidden><strong id="nvSelection" role="status"></strong><div class="nv-native-actions"><button data-edit="parent">Pai</button><button data-edit="up">Antes</button><button data-edit="down">Depois</button><button data-edit="duplicate">Duplicar</button><button data-edit="remove">Excluir</button></div><label>Texto<textarea id="nvText" rows="3"></textarea></label><small id="nvTextHint"></small><details><summary>Atributos HTML</summary><div id="nvAttrs"></div></details><details open><summary>CSS do elemento · ao vivo</summary><small>As mudanças válidas aparecem enquanto você digita.</small><div id="nvStyles"></div></details><button id="nvApply" class="nv-apply">Aplicar texto e atributos</button><label>Imagem do computador<input id="nvUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><small>Imagens de até 2 MB ficam no projeto.</small></div><div data-nv-pane="layers" hidden><p>Selecione um elemento na estrutura da página.</p><div id="nvLayers"></div></div></aside></div>';
+  root.innerHTML=`<div class="nv-native-bar"><div class="nv-heading"><span class="nv-heading-icon">◇</span><span><strong>Editor visual</strong><small>Construa e personalize sua página</small></span></div><div class="nv-toolbar-actions"><label>Dispositivo <select id="nvDevice"><option value="fit">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Celular</option></select></label><button id="nvUndo" title="Desfazer">↶ <span>Desfazer</span></button><button id="nvRedo" title="Refazer">↷ <span>Refazer</span></button><button id="nvExpand" aria-pressed="false">⛶ <span>Expandir</span></button><button id="nvRestore" title="Restaurar modelo original">Restaurar</button></div></div>
+  <div class="nv-native-grid"><div class="nv-native-stage"><div class="nv-stage-chrome"><i></i><i></i><i></i><span>Canvas · <b id="nvPageLabel">Página inicial</b></span><em>Selecione um elemento</em></div><iframe title="Página em edição" sandbox="allow-same-origin"></iframe></div>
+  <aside class="nv-native-panel"><div class="nv-native-tabs" role="tablist" aria-label="Ferramentas visuais"><button data-nv-tab="blocks">Elementos</button><button data-nv-tab="styles">Estilos</button><button data-nv-tab="layers">Camadas</button><button data-nv-tab="traits">Propriedades</button><button data-nv-tab="assets">Mídia</button><button data-nv-tab="pages">Páginas</button></div>
+  <div data-nv-pane="blocks"><label>Buscar elemento<input id="nvSearch" type="search" placeholder="Ex. div, botão, formulário"></label><label>Inserir em<select id="nvPosition"><option value="root">Final da página</option><option value="inside">Dentro do selecionado</option><option value="before">Antes do selecionado</option><option value="after">Depois do selecionado</option></select></label><small>Clique para inserir ou arraste para a página.</small><div id="nvBlocks"></div></div>
+  <div data-nv-pane="styles" hidden><strong id="nvSelection" role="status"></strong><div class="nv-native-actions"><button data-edit="parent">Pai</button><button data-edit="up">Subir</button><button data-edit="down">Descer</button><button data-edit="duplicate">Duplicar</button><button data-edit="remove">Excluir</button></div><label>Texto<textarea id="nvText" rows="3"></textarea></label><small id="nvTextHint"></small><button id="nvApply" class="nv-apply">Aplicar texto</button><details open><summary>CSS do elemento · ao vivo</summary><small>Valores válidos são aplicados enquanto você digita.</small><div id="nvStyles"></div></details></div>
+  <div data-nv-pane="layers" hidden><strong>Estrutura da página</strong><small>Selecione uma camada para editar no canvas.</small><div id="nvLayers"></div></div>
+  <div data-nv-pane="traits" hidden><strong>Atributos HTML</strong><small>Edite os atributos do elemento selecionado.</small><div id="nvAttrs"></div><label>Atributo adicional<input id="nvAttrName" placeholder="Ex. aria-label"></label><label>Valor<input id="nvAttrValue"></label><button id="nvAddAttr" data-edit="attr">Adicionar atributo</button><button id="nvApplyAttrs" data-edit="attrs" class="nv-apply">Salvar atributos</button><details><summary>HTML do elemento</summary><label>Editar HTML<textarea id="nvElementHtml" rows="8" spellcheck="false"></textarea></label><button id="nvApplyHtml" data-edit="html" class="nv-apply">Substituir elemento</button></details></div>
+  <div data-nv-pane="assets" hidden><strong>Biblioteca de mídia</strong><small>Imagens de até 2 MB são salvas com o projeto.</small><label>Adicionar imagens<input id="nvAssetUpload" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label><div id="nvAssetList"></div></div>
+  <div data-nv-pane="pages" hidden><strong>Páginas do projeto</strong><small>Edite cada página separadamente. A exportação reúne as páginas em um ZIP.</small><label>Nome da nova página<input id="nvPageName" maxlength="50" placeholder="Ex. Contato"></label><button id="nvAddPage" class="nv-apply">＋ Criar página</button><div id="nvPageList"></div></div>
+  </aside></div>`;
   document.querySelector('#engineStudio').before(root);frame=$('iframe');
+  $('#nvExpand').onclick=()=>{const on=root.classList.toggle('nv-expanded');$('#nvExpand').setAttribute('aria-pressed',String(on));$('#nvExpand').innerHTML=on?'⛶ <span>Recolher</span>':'⛶ <span>Expandir</span>'};
   const styleBox=$('#nvStyles');
   styleBox.insertAdjacentHTML('beforebegin','<p id="nvPickStatus" role="status" aria-live="polite"></p>');
   groups.forEach(([group,rows])=>{
-   const section=document.createElement('section');section.className='nv-style-group';
-   const title=document.createElement('h4');title.textContent=group;section.append(title);styleBox.append(section);
+   const section=document.createElement('details');section.className='nv-style-group';section.open=group==='Layout';
+   const title=document.createElement('summary');title.textContent=group;section.append(title);styleBox.append(section);
    rows.forEach(([key,label])=>{
     const row=document.createElement('div'),l=document.createElement('label');l.textContent=label+' · '+cssName(key);
     const el=document.createElement(choices[key]?'select':key==='backgroundImage'?'textarea':'input');el.dataset.style=key;
@@ -260,6 +348,10 @@
     if(key==='backgroundImage')el.rows=2;
     el.spellcheck=false;bindStyle(el);l.append(el);row.append(l);section.append(row);
     if(['color','backgroundColor','borderColor'].includes(key)){
+     const swatch=document.createElement('input');swatch.type='color';swatch.dataset.colorFor=key;swatch.title='Escolher '+label;swatch.setAttribute('aria-label','Escolher '+label);
+     swatch.oninput=()=>{el.value=swatch.value;el.dispatchEvent(new Event('input',{bubbles:true}))};
+     swatch.onchange=()=>{commitLive();liveField=null;liveRecorded=false;refreshStyles(false)};
+     row.append(swatch);
      const actions=document.createElement('div');actions.className='nv-pick-actions';
      const pick=document.createElement('button');pick.type='button';pick.dataset.pick=key;pick.textContent='Copiar elemento';pick.onclick=()=>beginPick(key);actions.append(pick);
      if(window.EyeDropper){const screen=document.createElement('button');screen.type='button';screen.dataset.pick=key;screen.textContent='Pipeta da tela';screen.onclick=()=>screenPick(key);actions.append(screen)}
@@ -287,6 +379,22 @@
     }
    });
   });
+  const motion=document.createElement('div');motion.className='nv-motion-presets';
+  motion.innerHTML='<label>Efeitos rápidos<select id="nvMotion"><option value="">Escolher efeito</option><option value="fade">Aparecer</option><option value="rise">Subir</option><option value="zoom">Zoom</option><option value="none">Remover efeito</option></select></label>';
+  styleBox.prepend(motion);
+  $('#nvMotion').onchange=e=>{
+   if(!selected||!e.target.value)return;const effect=e.target.value;e.target.value='';remember();
+   const keys={fade:'from{opacity:0}to{opacity:1}',rise:'from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}',zoom:'from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}'};
+   if(effect==='none'){selected.style.removeProperty('animation');selected.classList.remove('nolvyaVisual_fade','nolvyaVisual_rise','nolvyaVisual_zoom')}
+   else{
+    const name='nolvyaVisual_'+effect;
+    if(!project.css?.includes('@keyframes '+name))project.css=(project.css||'')+'\n@keyframes '+name+' {'+keys[effect]+'}\n@media (prefers-reduced-motion: reduce) { .'+name+' { animation: none !important; } }\n';
+    selected.classList.remove('nolvyaVisual_fade','nolvyaVisual_rise','nolvyaVisual_zoom');
+    const live=frame.contentDocument.createElement('style');live.dataset.nvMotion='';live.textContent='@keyframes '+name+' {'+keys[effect]+'}';frame.contentDocument.head.append(live);
+    selected.style.animation=name+' .7s ease both';selected.classList.add(name);
+   }
+   serialize()
+  };
   const all=document.createElement('details');all.id='nvAllDetails';
   all.innerHTML='<summary>CSS completo calculado</summary><small>Valores resolvidos pelo navegador. Edite qualquer propriedade ao vivo.</small><label>Buscar propriedade<input id="nvCssSearch" type="search" placeholder="Ex. margin, color"></label><div id="nvAllStyles"></div><label>Outra propriedade<input id="nvCustomName" placeholder="Ex. --cor"></label><label>Valor CSS<input id="nvCustomValue" placeholder="Valor"></label>';
   styleBox.parentElement.after(all);
@@ -297,58 +405,60 @@
   const rules=document.createElement('details');rules.id='nvRulesDetails';
   rules.innerHTML='<summary>Regras CSS correspondentes</summary><small>Regras ativas que correspondem ao elemento selecionado.</small><div id="nvRules"></div>';
   all.after(rules);rules.ontoggle=()=>{if(rules.open)renderRules()};
-  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&pickMode)cancelPick()});
+  root.addEventListener('keydown',e=>{if(e.key==='Escape'){if(pickMode)cancelPick();else if(root.classList.contains('nv-expanded'))$('#nvExpand').click()}});
   ['id','class','title','href','src','alt','name','placeholder'].forEach(key=>{const l=document.createElement('label');l.textContent=key;const el=document.createElement('input');el.dataset.attr=key;l.append(el);$('#nvAttrs').append(l)});
   root.querySelectorAll('[data-nv-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.nvTab));
-  root.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>action(b.dataset.edit));
+  root.querySelectorAll('[data-edit]').forEach(b=>{if(!['attr','attrs','html'].includes(b.dataset.edit))b.onclick=()=>action(b.dataset.edit)});
   $('#nvSearch').oninput=blocks;$('#nvDevice').onchange=e=>{frame.dataset.device=e.target.value};
   $('#nvApply').onclick=apply;
-  $('#nvAdvanced').onclick=()=>{
-   if(!window.NolvyaEngine){alert('O editor avançado não carregou.');return}
-   if(!confirm('O editor avançado pode reorganizar o HTML ao salvar. Uma cópia da versão atual ficará disponível nesta sessão. Continuar?'))return;
-   const p=project,onSave=save;flush();
-   backups.set(p,JSON.parse(JSON.stringify(state())));advanced.add(p);
-   unmount();window.NolvyaTouch?.invalidate();mount(p,onSave);window.NolvyaEngine.tab('visual');
-  };
   $('#nvUndo').onclick=()=>{if(undo.length){redo.push(state());restore(undo.pop())}};
   $('#nvRedo').onclick=()=>{if(redo.length){undo.push(state());restore(redo.pop())}};
+  $('#nvRestore').disabled=!workspace.presetId;
   $('#nvRestore').onclick=async()=>{
    if(!confirm('Restaurar o modelo original? Você pode desfazer nesta sessão.'))return;
    const current=project;
-   try{const r=await fetch('/preset-data/'+encodeURIComponent(current.presetId)+'.json');if(!r.ok)throw Error();const p=await r.json();if(project!==current)return;remember();restore({code:p.code,css:p.css,js:p.js||''})}catch{alert('Não foi possível carregar o modelo original.')}
+   try{const r=await fetch('/preset-data/'+encodeURIComponent(current.presetId)+'.json');if(!r.ok)throw Error();const p=await r.json();if(project!==current)return;remember();Object.assign(project,{code:p.code,css:p.css,js:p.js||''});delete workspace.gjs;changed();render()}catch{alert('Não foi possível carregar o modelo original.')}
   };
-  $('#nvUpload').onchange=e=>{
-   const file=e.target.files[0],current=project,target=selected;e.target.value='';if(!file)return;
-   if(file.size>2*1024*1024){alert('Escolha uma imagem de até 2 MB.');return}
-   const reader=new FileReader();reader.onload=()=>{
-    if(project!==current||!frame?.contentDocument)return;
-    remember();if(target?.tagName==='IMG'&&frame.contentDocument.body.contains(target)){target.src=reader.result;select(target)}
-    else{const img=frame.contentDocument.createElement('img');img.src=reader.result;img.alt=file.name;img.style.maxWidth='100%';frame.contentDocument.body.append(img);select(img)}
-    serialize();
-   };reader.onerror=()=>alert('Não foi possível ler a imagem.');reader.readAsDataURL(file);
+  $('#nvAssetUpload').onchange=async e=>{
+   const files=[...e.target.files],owner=workspace;e.target.value='';
+   for(const file of files){
+    if(file.size>2*1024*1024){alert('Cada imagem deve ter até 2 MB.');continue}
+    try{
+     const src=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
+     if(workspace!==owner)return;
+     remember();owner.visualAssets.push({src,name:file.name});changed();renderCollections()
+    }catch{alert('Não foi possível ler a imagem.')}
+   }
   };
-  blocks();switchTab('blocks');
+  $('#nvApplyAttrs').onclick=apply;
+  $('#nvAddAttr').onclick=()=>{
+   if(!selected)return;const key=$('#nvAttrName').value.trim(),value=$('#nvAttrValue').value;
+   if(!/^[a-zA-Z_:][\w:.-]*$/.test(key)||/^on/i.test(key)||key.startsWith('data-nv-')){alert('Informe um nome de atributo HTML válido.');return}
+   if(['href','src','action','formaction'].includes(key.toLowerCase())&&/^\s*(javascript|vbscript):/i.test(value)){alert('URL inválida.');return}
+   remember();selected.setAttribute(key,value);$('#nvAttrName').value='';$('#nvAttrValue').value='';serialize()
+  };
+  $('#nvApplyHtml').onclick=()=>{
+   if(!selected||selected.tagName==='BODY')return;const tpl=frame.contentDocument.createElement('template');tpl.innerHTML=$('#nvElementHtml').value.trim();
+   const node=tpl.content.firstElementChild;if(!node){alert('Informe um elemento HTML válido.');return}
+   if(!confirm('Substituir o elemento selecionado?'))return;
+   remember();selected.replaceWith(node);select(node);serialize()
+  };
+  $('#nvAddPage').onclick=()=>{
+   const name=$('#nvPageName').value.trim();if(!name)return;
+   remember();const id='page-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
+   const doc=document.implementation.createHTMLDocument(name);doc.documentElement.lang='pt-BR';
+   const h=doc.createElement('h1');h.textContent=name;doc.body.append(h);
+   workspace.visualPages.push({id,name,code:'<!doctype html>\n'+doc.documentElement.outerHTML,css:workspace.css||'',js:''});
+   $('#nvPageName').value='';selectPage(id);changed();render();renderCollections()
+  };
+
+  blocks();switchTab('blocks');renderCollections();
  }
- function removeAdvancedBar(){document.querySelector('#nvAdvancedBar')?.remove()}
- function advancedBar(p,onSave){
-  removeAdvancedBar();const bar=document.createElement('div');bar.id='nvAdvancedBar';bar.className='nv-native-bar';
-  const label=document.createElement('strong');label.textContent='Editor avançado';
-  const back=document.createElement('button');back.textContent='Voltar ao editor visual';
-  back.onclick=()=>{window.NolvyaEngine?.flush();window.NolvyaTouch?.invalidate();advanced.delete(p);mount(p,onSave)};
-  const restore=document.createElement('button');restore.textContent='Recuperar versão anterior';
-  restore.onclick=()=>{
-   const backup=backups.get(p);if(!backup||!confirm('Recuperar a versão anterior ao editor avançado? As alterações feitas nele serão substituídas.'))return;
-   window.NolvyaEngine?.flush();Object.assign(p,backup);if(!backup.gjs)delete p.gjs;
-   onSave();window.NolvyaTouch?.invalidate();advanced.delete(p);mount(p,onSave);
-  };
-  bar.append(label,back,restore);document.querySelector('#engineStudio').before(bar);
- }
- function unmount(){flush();cancelPick();removeAdvancedBar();if(root){root.remove();root=null}const engine=document.querySelector('#engineStudio');if(engine)engine.style.display='';project=null;save=null;frame=null;selected=null;undo=[];redo=[];dragId=null}
+ function unmount(){flush();cancelPick();if(root){root.remove();root=null}const engine=document.querySelector('#engineStudio');if(engine)engine.style.display='';project=null;workspace=null;pageId='main';save=null;frame=null;selected=null;undo=[];redo=[];dragId=null}
  function mount(p,onSave){
-  if(!p||!ids.has(p.presetId)){if(root)unmount();removeAdvancedBar();return false}
-  unmount();
-  if(advanced.has(p)){advancedBar(p,onSave);return false}
-  project=p;save=onSave;createRoot();document.querySelector('#engineStudio').style.display='none';render();return true
+  if(!p)return false;
+  unmount();ensureWorkspace(p);workspace=p;selectPage('main');save=onSave;
+  createRoot();document.querySelector('#engineStudio').style.display='none';render();return true
  }
  window.NolvyaNative={mount,unmount,flush};
 })();

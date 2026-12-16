@@ -5,5 +5,11 @@
   "description": "Nolvya One website builder workspace",
   "engines": {
     "node": "22.x"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.55.0"
   }
 }
