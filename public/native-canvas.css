@@ -34,3 +34,13 @@
 @media(max-width:900px){.nv-native-grid{grid-template-columns:1fr}.nv-native-panel{max-height:50dvh}.nv-native-stage iframe{height:55dvh;min-height:300px}.nv-native button,.nv-native select{min-height:44px}.nv-native-panel input,.nv-native-panel textarea,.nv-native select{font-size:16px}.nv-native-bar strong{flex-basis:100%}}
 
 .nv-native-panel [data-style][aria-invalid=true]{border-color:#c43d4b;outline:1px solid #c43d4b}
+
+.nv-style-group{border-top:1px solid #e1e6ef;margin-top:14px;padding-top:8px}
+.nv-style-group h4{font-size:13px;margin:4px 0;color:#344561}
+.nv-pick-actions{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 10px}
+.nv-pick-actions button{font-size:12px;min-height:30px;padding:5px 8px}
+#nvPickStatus:not(:empty){background:#e6f5ef;color:#155c46;border-radius:8px;padding:8px;font-size:12px}
+#nvAllStyles{max-height:380px;overflow:auto;padding-right:4px}
+#nvRules{max-height:380px;overflow:auto}
+#nvRules pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f5fa;border-radius:6px;padding:8px;font-size:11px}
+.nv-native-panel textarea{resize:vertical}
