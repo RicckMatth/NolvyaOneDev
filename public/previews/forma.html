@@ -1,11 +1,562 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forma</title><style>:root{--bg:#f4e8d8;--ink:#302720;--accent:#99462d;--muted:#665349;--surface:#fff4e8;--line:#d9c6b3;--button:#fff;}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;line-height:1.55}a{color:inherit}button,input,select{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:4px}.wrap{width:min(1180px,calc(100% - 64px));margin:auto}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{font-weight:800;font-size:23px;letter-spacing:-.06em;text-decoration:none}.navlinks{display:flex;align-items:center;gap:25px}.navlinks a{text-decoration:none;font-size:14px;font-weight:600}.navlinks a:hover{text-decoration:underline}.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 22px;border:1px solid transparent;border-radius:8px;background:var(--accent);color:var(--button);font-weight:700;text-decoration:none;transition:transform .2s,filter .2s}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.btn:active{transform:translateY(0)}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}h1,h2,h3,p{margin:0}h1,h2{letter-spacing:-.055em;line-height:1.05}h1{font-size:clamp(44px,6.4vw,94px)}h2{font-size:clamp(32px,4vw,58px)}h3{font-size:22px;line-height:1.2;letter-spacing:-.03em}.lead{font-size:clamp(17px,1.7vw,22px);max-width:55ch;color:var(--muted)}.stack{display:grid;gap:20px;align-content:center}.hero{padding:36px 0 64px}.split{display:grid;grid-template-columns:1fr 1fr;gap:46px;align-items:center}.photo{background-image:var(--photo);background-size:cover;background-position:center;min-height:420px;border-radius:18px}.section{padding:76px 0;border-top:1px solid var(--line)}.section-head{display:grid;gap:10px;margin-bottom:30px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:12px;align-content:start}.card p,.muted{color:var(--muted)}.number{font-size:12px;letter-spacing:.12em;color:var(--accent);font-weight:700}.footer{padding:30px 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}.footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}.full .hero{padding:0}.full .hero-scene{position:relative;isolation:isolate;min-height:clamp(450px,65vw,720px);display:flex;align-items:end;background:var(--photo) center/cover}.full .hero-scene:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#17110cdd,#17110c33);z-index:-1}.full .hero-copy{padding:65px 0;color:white;max-width:750px}.full .hero-copy .lead,.full .hero-copy .eyebrow{color:#fff}.full .hero-copy .btn{background:#fff;color:#211b14}.pill{border-radius:99px}.action-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.outline{background:transparent;color:var(--ink);border-color:var(--line)}details{border-bottom:1px solid var(--line);padding:16px 0}summary{cursor:pointer;font-weight:700}details p{padding:10px 0;color:var(--muted)}dialog{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;width:min(460px,calc(100% - 32px));padding:24px}dialog::backdrop{background:#10182088}.field{display:grid;gap:6px;font-size:14px;font-weight:700}.field input,.field select{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px;border-radius:8px;width:100%}.notice{font-size:14px;color:var(--muted)}[hidden]{display:none!important}.hero-copy{animation:enter .55s ease both}@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@media(max-width:760px){.wrap{width:calc(100% - 36px)}.nav{height:auto;min-height:66px;flex-wrap:wrap;padding:12px 0}.navlinks{gap:12px;flex-wrap:wrap}.split,.grid{grid-template-columns:1fr}.split{gap:24px}.photo{min-height:280px}.hero{padding:20px 0 40px}.section{padding:44px 0}.full .hero-copy{padding:38px 0}.full .hero-scene{min-height:430px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Forma</title>
+    
+  <style>
+:root {
+  --bg: #f4e8d8;
+  --ink: #302720;
+  --accent: #99462d;
+  --muted: #665349;
+  --surface: #fff4e8;
+  --line: #d9c6b3;
+  --button: #fff;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.55;
+}
+a {
+  color: inherit;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.wrap {
+  width: min(1180px, calc(100% - 64px));
+  margin: auto;
+}
+.nav {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.brand {
+  font-weight: 800;
+  font-size: 23px;
+  letter-spacing: -0.06em;
+  text-decoration: none;
+}
+.navlinks {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+.navlinks a {
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+.navlinks a:hover {
+  text-decoration: underline;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 22px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--button);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform 0.2s,
+    filter 0.2s;
+}
+.btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+.btn:active {
+  transform: translateY(0);
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+}
+h1 {
+  font-size: clamp(44px, 6.4vw, 94px);
+}
+h2 {
+  font-size: clamp(32px, 4vw, 58px);
+}
+h3 {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.lead {
+  font-size: clamp(17px, 1.7vw, 22px);
+  max-width: 55ch;
+  color: var(--muted);
+}
+.stack {
+  display: grid;
+  gap: 20px;
+  align-content: center;
+}
+.hero {
+  padding: 36px 0 64px;
+}
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 46px;
+  align-items: center;
+}
+.photo {
+  background-image: var(--photo);
+  background-size: cover;
+  background-position: center;
+  min-height: 420px;
+  border-radius: 18px;
+}
+.section {
+  padding: 76px 0;
+  border-top: 1px solid var(--line);
+}
+.section-head {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.card p,
+.muted {
+  color: var(--muted);
+}
+.number {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  font-weight: 700;
+}
+.footer {
+  padding: 30px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+.footer .wrap {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.full .hero {
+  padding: 0;
+}
+.full .hero-scene {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(450px, 65vw, 720px);
+  display: flex;
+  align-items: end;
+  background: var(--photo) center/cover;
+}
+.full .hero-scene:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #17110cdd, #17110c33);
+  z-index: -1;
+}
+.full .hero-copy {
+  padding: 65px 0;
+  color: white;
+  max-width: 750px;
+}
+.full .hero-copy .lead,
+.full .hero-copy .eyebrow {
+  color: #fff;
+}
+.full .hero-copy .btn {
+  background: #fff;
+  color: #211b14;
+}
+.pill {
+  border-radius: 99px;
+}
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.outline {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+details {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+details p {
+  padding: 10px 0;
+  color: var(--muted);
+}
+dialog {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 16px;
+  width: min(460px, calc(100% - 32px));
+  padding: 24px;
+}
+dialog::backdrop {
+  background: #10182088;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.field input,
+.field select {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 12px;
+  border-radius: 8px;
+  width: 100%;
+}
+.notice {
+  font-size: 14px;
+  color: var(--muted);
+}
+[hidden] {
+  display: none !important;
+}
+.hero-copy {
+  animation: enter 0.55s ease both;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 760px) {
+  .wrap {
+    width: calc(100% - 36px);
+  }
+  .nav {
+    height: auto;
+    min-height: 66px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+  }
+  .navlinks {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .split,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .split {
+    gap: 24px;
+  }
+  .photo {
+    min-height: 280px;
+  }
+  .hero {
+    padding: 20px 0 40px;
+  }
+  .section {
+    padding: 44px 0;
+  }
+  .full .hero-copy {
+    padding: 38px 0;
+  }
+  .full .hero-scene {
+    min-height: 430px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
 
-.visual{min-width:0}.mock,.lesson-visual,.poster,.art-grid{border-radius:20px;overflow:hidden}.mock{background:#fff;color:#152b38;border:1px solid #b6d4d3;box-shadow:0 24px 50px #153b4b25}.mock-top{padding:14px 20px;background:#e6f1ef;color:#23786b}.mock-top span{float:right;font-size:12px}.mock-body{padding:30px}.bars{height:180px;display:flex;align-items:end;gap:9px;margin-top:20px}.bars i{flex:1;background:#269b85;border-radius:5px 5px 0 0}.lesson-visual{background:#222c25;color:#e4f3d4;padding:30px;min-height:280px;display:grid;gap:14px}.lesson-visual strong{font:clamp(16px,2vw,26px) monospace;color:#bde99a}.lesson-visual i{height:8px;background:#536650;border-radius:8px;width:70%}.art-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;aspect-ratio:1}.art-grid i:nth-child(1){background:radial-gradient(circle at 50% 50%,#ee9f6e 0 25%,#c65a37 26% 45%,#512b24 46%)}.art-grid i:nth-child(2){background:repeating-linear-gradient(45deg,#f1d5a8 0 12px,#252321 12px 23px)}.art-grid i:nth-child(3){background:linear-gradient(135deg,#283e39 50%,#adc5a0 50%)}.art-grid i:nth-child(4){background:radial-gradient(ellipse at 70% 30%,#e2b8a5 0 35%,#833e40 36%)}.poster{position:relative;min-height:340px;padding:28px;background:#ee693d;color:#28170e;display:grid;align-content:space-between;isolation:isolate}.poster strong{font-size:clamp(64px,10vw,140px);line-height:.78;letter-spacing:-.09em}.poster i{position:absolute;z-index:-1;right:-20%;top:15%;width:65%;aspect-ratio:1;border:24px solid #f6a172;border-radius:50%}
+.visual {
+  min-width: 0;
+}
+.mock,
+.lesson-visual,
+.poster,
+.art-grid {
+  border-radius: 20px;
+  overflow: hidden;
+}
+.mock {
+  background: #fff;
+  color: #152b38;
+  border: 1px solid #b6d4d3;
+  box-shadow: 0 24px 50px #153b4b25;
+}
+.mock-top {
+  padding: 14px 20px;
+  background: #e6f1ef;
+  color: #23786b;
+}
+.mock-top span {
+  float: right;
+  font-size: 12px;
+}
+.mock-body {
+  padding: 30px;
+}
+.bars {
+  height: 180px;
+  display: flex;
+  align-items: end;
+  gap: 9px;
+  margin-top: 20px;
+}
+.bars i {
+  flex: 1;
+  background: #269b85;
+  border-radius: 5px 5px 0 0;
+}
+.lesson-visual {
+  background: #222c25;
+  color: #e4f3d4;
+  padding: 30px;
+  min-height: 280px;
+  display: grid;
+  gap: 14px;
+}
+.lesson-visual strong {
+  font: clamp(16px, 2vw, 26px) monospace;
+  color: #bde99a;
+}
+.lesson-visual i {
+  height: 8px;
+  background: #536650;
+  border-radius: 8px;
+  width: 70%;
+}
+.art-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  aspect-ratio: 1;
+}
+.art-grid i:nth-child(1) {
+  background: radial-gradient(circle at 50% 50%, #ee9f6e 0 25%, #c65a37 26% 45%, #512b24 46%);
+}
+.art-grid i:nth-child(2) {
+  background: repeating-linear-gradient(45deg, #f1d5a8 0 12px, #252321 12px 23px);
+}
+.art-grid i:nth-child(3) {
+  background: linear-gradient(135deg, #283e39 50%, #adc5a0 50%);
+}
+.art-grid i:nth-child(4) {
+  background: radial-gradient(ellipse at 70% 30%, #e2b8a5 0 35%, #833e40 36%);
+}
+.poster {
+  position: relative;
+  min-height: 340px;
+  padding: 28px;
+  background: #ee693d;
+  color: #28170e;
+  display: grid;
+  align-content: space-between;
+  isolation: isolate;
+}
+.poster strong {
+  font-size: clamp(64px, 10vw, 140px);
+  line-height: 0.78;
+  letter-spacing: -0.09em;
+}
+.poster i {
+  position: absolute;
+  z-index: -1;
+  right: -20%;
+  top: 15%;
+  width: 65%;
+  aspect-ratio: 1;
+  border: 24px solid #f6a172;
+  border-radius: 50%;
+}
 </style>
-</head><body class="split-page"><header class="wrap nav"><a class="brand" href="#inicio">Forma</a><nav class="navlinks" aria-label="Navegação"><a href="#sobre">Explorar</a><a href="#detalhes">Detalhes</a></nav></header><section class="hero" id="inicio"><div class="wrap split"><div class="hero-copy stack"><span class="eyebrow">Portfólio criativo</span><h1>Identidades com presença.</h1><p class="lead">Estúdio de design para marcas, publicações e experiências digitais.</p><div class="action-row"><a class="btn" href="#sobre">Ver trabalhos <span aria-hidden="true">→</span></a></div></div><div class="visual"><div class="art-grid"><i></i><i></i><i></i><i></i></div></div></div></section><section class="section" id="sobre"><div class="wrap"><div class="section-head"><span class="eyebrow">Acervo</span><h2>Projetos conceituais</h2></div><div class="action-row"><button class="btn outline" data-filter="all">Todos</button><button class="btn outline" data-filter="marca">Marca</button><button class="btn outline" data-filter="digital">Digital</button></div><div class="grid" style="margin-top:20px"><article class="card" data-work="marca"><span class="number">MARCA</span><h3>Casa Norte</h3><p>Identidade editorial para arquitetura.</p></article><article class="card" data-work="digital"><span class="number">DIGITAL</span><h3>Atlas Digital</h3><p>Interface de leitura responsiva.</p></article><article class="card" data-work="marca"><span class="number">MARCA</span><h3>Linha Natural</h3><p>Sistema gráfico para objetos de mesa.</p></article></div></div></section><section class="section" id="detalhes"><div class="wrap"><div class="section-head"><span class="eyebrow">Estúdio</span><h2>Serviços</h2></div><div class="grid"><article class="card"><span class="number">01</span><h3>Estratégia</h3><p>Pesquisa e posicionamento.</p></article><article class="card"><span class="number">02</span><h3>Identidade</h3><p>Marca e sistema visual.</p></article><article class="card"><span class="number">03</span><h3>Digital</h3><p>Interfaces e protótipos.</p></article></div></div></section><footer class="footer"><div class="wrap"><span>Forma · Modelo Nolvya</span><a href="#inicio">Voltar ao início ↑</a></div></footer><script>
-document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-document.querySelectorAll('[data-dialog]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.dialog)?.showModal()));
-document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>document.querySelectorAll('[data-work]').forEach(c=>c.hidden=b.dataset.filter!=='all'&&c.dataset.work!==b.dataset.filter));</script>
-</body></html>
+  </head>
+  <body class="split-page">
+    <header class="wrap nav">
+      <a class="brand" href="#inicio">Forma</a>
+      <nav class="navlinks" aria-label="Navegação">
+        <a href="#sobre">Explorar</a><a href="#detalhes">Detalhes</a>
+      </nav>
+    </header>
+    <section class="hero" id="inicio">
+      <div class="wrap split">
+        <div class="hero-copy stack">
+          <span class="eyebrow">Portfólio criativo</span>
+          <h1>Identidades com presença.</h1>
+          <p class="lead">Estúdio de design para marcas, publicações e experiências digitais.</p>
+          <div class="action-row">
+            <a class="btn" href="#sobre">Ver trabalhos <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="visual">
+          <div class="art-grid"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="sobre">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Acervo</span>
+          <h2>Projetos conceituais</h2>
+        </div>
+        <div class="action-row">
+          <button class="btn outline" data-filter="all">Todos</button
+          ><button class="btn outline" data-filter="marca">Marca</button
+          ><button class="btn outline" data-filter="digital">Digital</button>
+        </div>
+        <div class="grid" style="margin-top:20px">
+          <article class="card" data-work="marca">
+            <span class="number">MARCA</span>
+            <h3>Casa Norte</h3>
+            <p>Identidade editorial para arquitetura.</p>
+          </article>
+          <article class="card" data-work="digital">
+            <span class="number">DIGITAL</span>
+            <h3>Atlas Digital</h3>
+            <p>Interface de leitura responsiva.</p>
+          </article>
+          <article class="card" data-work="marca">
+            <span class="number">MARCA</span>
+            <h3>Linha Natural</h3>
+            <p>Sistema gráfico para objetos de mesa.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="detalhes">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Estúdio</span>
+          <h2>Serviços</h2>
+        </div>
+        <div class="grid">
+          <article class="card">
+            <span class="number">01</span>
+            <h3>Estratégia</h3>
+            <p>Pesquisa e posicionamento.</p>
+          </article>
+          <article class="card">
+            <span class="number">02</span>
+            <h3>Identidade</h3>
+            <p>Marca e sistema visual.</p>
+          </article>
+          <article class="card">
+            <span class="number">03</span>
+            <h3>Digital</h3>
+            <p>Interfaces e protótipos.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+    <footer class="footer">
+      <div class="wrap">
+        <span>Forma · Modelo Nolvya</span><a href="#inicio">Voltar ao início ↑</a>
+      </div>
+    </footer>
+  <script>
+document
+  .querySelectorAll("[data-close]")
+  .forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+document
+  .querySelectorAll("[data-dialog]")
+  .forEach((b) =>
+    b.addEventListener("click", () => document.getElementById(b.dataset.dialog)?.showModal()),
+  );
+document
+  .querySelectorAll("[data-filter]")
+  .forEach(
+    (b) =>
+      (b.onclick = () =>
+        document
+          .querySelectorAll("[data-work]")
+          .forEach(
+            (c) => (c.hidden = b.dataset.filter !== "all" && c.dataset.work !== b.dataset.filter),
+          )),
+  );
+</script>
+  </body>
+</html>

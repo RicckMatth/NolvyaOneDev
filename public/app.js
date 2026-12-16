@@ -44,7 +44,50 @@ function seed(p){
  software:['#087963','#e5f6ee','Ver recursos',['Editor','Projetos','Relatórios']]
  })[p.presetId]||['#315cf5','#ffffff','Saiba mais',[]]
  p.code='<main>\n  <small>'+esc(p.name)+'</small>\n  <h1>'+esc(p.title)+'</h1>\n  <p>' +esc(presets.find(x=>x.id===p.presetId)?.desc||'Escreva aqui a sua apresentação.')+'</p>\n  <button>'+action+'</button>\n  <section hidden>'+items.map(i=>'<article>'+i+'</article>').join('')+(items.length?'':'Adicione seu conteúdo aqui.')+'</section>\n</main>'
- p.css=':root { --accent: '+color+'; }\nbody { margin:0; font:16px system-ui; background:'+bg+'; color:#172235 }\nmain { padding:8vw }\nsmall { color:var(--accent); font-weight:bold; text-transform:uppercase }\nh1 { font-size:clamp(30px,6vw,72px); line-height:1.04; letter-spacing:-.05em; max-width:18ch; margin:20px 0 }\nbutton { background:var(--accent); color:white; border:none; padding:14px 22px; border-radius:10px; cursor:pointer }\narticle { padding:16px; background:white; margin:8px 0; border-left:4px solid var(--accent) }'
+ p.css=`:root {
+  --accent: ${color};
+}
+
+body {
+  margin: 0;
+  font: 16px system-ui;
+  background: ${bg};
+  color: #172235;
+}
+
+main {
+  padding: 8vw;
+}
+
+small {
+  color: var(--accent);
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: clamp(30px, 6vw, 72px);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  max-width: 18ch;
+  margin: 20px 0;
+}
+
+button {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 14px 22px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+article {
+  padding: 16px;
+  background: white;
+  margin: 8px 0;
+  border-left: 4px solid var(--accent);
+}`
  p.js="const botao = document.querySelector('button');\nconst painel = document.querySelector('section');\nbotao?.addEventListener('click', () => {\n  painel.hidden = !painel.hidden;\n});"
 }
 
@@ -123,6 +166,34 @@ function showProjectPreview(project){
   }).catch(()=>{});
  }
 }
+async function formatCurrent(automatic=false){
+ const p=currentProject,file=currentFile,key=prop(),field=$('#codeEditor');
+ if(!p||currentTab!=='code'||!window.NolvyaFormat)return;
+ const source=p[key]||'';
+ const lang=['html','css','js'][keys.indexOf(file)];
+ const compact=/[^\n]{240}/.test(source)||(lang==='css'&&/\{[^\n{}]*:[^\n{}]*\}/.test(source))||(lang==='html'&&/<\/[a-z][^>]*><[a-z]/i.test(source))||(lang==='js'&&/;[^\n]*;/.test(source));
+ if(automatic&&!compact)return;
+ try{
+  const result=await window.NolvyaFormat.format(source, ['html','css','js'][keys.indexOf(file)]);
+  if(currentProject!==p||currentTab!=='code'||currentFile!==file||p[key]!==source||field.value!==source)return;
+  if(result!==source){
+   p[key]=result;field.value=result;window.NolvyaEngine?.tab('code');await syncProject();
+  }
+  if(!automatic)toast('Código formatado.');
+ }catch(e){if(!automatic)toast('Não foi possível formatar. Confira a sintaxe do arquivo.')}
+}
+async function formatProject(){
+ const p=currentProject,button=$('#formatProject');if(!p||!window.NolvyaFormat)return;
+ const before={code:p.code,css:p.css||'',js:p.js||''};button.disabled=true;
+ try{
+  const values=await Promise.all([['code','html'],['css','css'],['js','js']].map(async ([key,lang])=>[key,await window.NolvyaFormat.format(before[key]||'',lang)]));
+  if(currentProject!==p||Object.keys(before).some(k=>(p[k]||'')!==before[k])){toast('O projeto mudou durante a formatação. Tente novamente.');return}
+  values.forEach(([key,value])=>p[key]=value);
+  if(currentTab==='code'){$('#codeEditor').value=p[prop()]||'';window.NolvyaEngine?.tab('code')}
+  await syncProject();toast('HTML, CSS e JavaScript formatados.');
+ }catch{toast('Não foi possível formatar o projeto. Confira a sintaxe dos arquivos.')}
+ finally{button.disabled=false}
+}
 function setEditorTab(tab){
  if(tab!=='preview')++previewRequest;
  if(tab!=='visual'){window.NolvyaNative?.unmount();window.NolvyaEngine?.flush()}
@@ -140,6 +211,7 @@ function setEditorTab(tab){
  }
  if(tab==='visual'&&window.NolvyaNative?.mount(currentProject,()=>syncProject()))return;
  window.NolvyaEngine?.tab(tab)
+ if(tab==='code')formatCurrent(true)
 }
 function setFile(f){if(f==='server')return setEditorTab('backend');currentFile=f;setEditorTab('code')}
 function syncProject(){
@@ -186,11 +258,16 @@ $('#applyTitle').onclick=async()=>{
  updateLivePreview();if(await syncProject())toast('Alterações salvas.')
 }
 $('#saveProject').onclick=async()=>{if(currentTab==='visual')window.NolvyaEngine?.flush();if(await syncProject())toast('Projeto salvo.')}
+$('#formatCode').onclick=()=>formatCurrent();
+$('#formatProject').onclick=formatProject;
 $('#codeEditor').oninput=e=>{currentProject[prop()]=e.target.value;delete currentProject.gjs;selectedIndex=-1;undoStack=[];redoStack=[];clearTimeout(window.nolvyaSaveTimer);window.nolvyaSaveTimer=setTimeout(()=>syncProject(),350)}
 $('#updatePreview').onclick=()=>setEditorTab('preview')
-$('#download').onclick=()=>{
+$('#download').onclick=async()=>{
  window.NolvyaEngine?.flush()
- const a=document.createElement('a');a.download='index.html';a.href=URL.createObjectURL(new Blob([html()],{type:'text/html'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ try{
+  const source=await window.NolvyaFormat.inlineAssets(html());
+  const a=document.createElement('a');a.download='index.html';a.href=URL.createObjectURL(new Blob([source],{type:'text/html'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }catch(e){toast(e.message||'Não foi possível exportar o projeto.')}
 }
 $('#resetCode').onclick=()=>showConfirm('Restaurar '+currentFile+'?','As alterações neste arquivo serão substituídas pelo exemplo inicial.','Restaurar',()=>{const copy={...currentProject,title:presets.find(p=>p.id===currentProject.presetId)?.title||currentProject.name};seed(copy);currentProject[prop()]=copy[prop()];setFile(currentFile);syncProject()})
 $('#explainBtn').onclick=()=>showConfirm(currentFile,['O h1 define o título principal. O parágrafo p contém a apresentação. Edite o texto entre as tags e veja a prévia.','A variável --accent guarda uma cor. O botão usa var(--accent) para aplicar essa mesma cor ao fundo.','addEventListener registra uma função para o clique. O operador ! inverte hidden para mostrar ou ocultar a seção.'][keys.indexOf(currentFile)],'Entendi',()=>{})
