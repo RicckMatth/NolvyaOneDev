@@ -72,3 +72,60 @@
  .nv-native-panel .nv-pick-actions button{min-height:38px}
 }
 .nv-style-group input[type=color]{width:100%;height:32px;padding:3px;cursor:pointer}
+
+
+/* Compact workspace. The canvas keeps the full width while tools are closed. */
+.nv-native{--nv-canvas-height:clamp(340px,calc(100dvh - 270px),1100px)}
+.nv-native .nv-native-bar{gap:8px;min-height:40px;margin:0 0 7px;flex-wrap:wrap}
+.nv-native .nv-heading{gap:7px;flex:none}
+.nv-native .nv-heading-icon{width:29px;height:29px;border-radius:8px;font-size:17px}
+.nv-native .nv-heading strong{font-size:15px;letter-spacing:-.025em}
+.nv-native .nv-toolbar-actions{gap:6px;flex-wrap:wrap}
+.nv-native .nv-toolbar-actions label{gap:5px}
+.nv-native .nv-toolbar-actions :is(button,select){min-height:34px;padding:5px 9px;font-size:12px;border-radius:8px}
+.nv-native .nv-history{display:flex;gap:3px}
+.nv-native .nv-history button{width:34px;padding:4px;font-size:19px;line-height:1}
+.nv-native #nvPanelToggle[aria-expanded=true]{background:var(--nv-soft);color:#2349d5;border-color:#c9d6ff}
+.nv-native .nv-more{position:relative;z-index:12}
+.nv-native .nv-more summary{display:flex;align-items:center;gap:6px;list-style:none;cursor:pointer;background:#fff;border:1px solid var(--nv-line);border-radius:8px;padding:6px 10px;min-height:34px;font-size:12px;font-weight:600}
+.nv-native .nv-more summary::-webkit-details-marker{display:none}
+.nv-native .nv-more[open] summary,.nv-native .nv-more summary:hover{background:var(--nv-soft);border-color:#c9d6ff}
+.nv-native .nv-more-menu{position:absolute;right:0;top:calc(100% + 5px);display:grid;gap:3px;width:190px;padding:5px;background:#fff;border:1px solid var(--nv-line);border-radius:10px;box-shadow:0 10px 28px #24324a24}
+.nv-native .nv-more-menu button{justify-content:flex-start;text-align:left;border-color:transparent;width:100%}
+.nv-native .nv-native-grid{position:relative;display:block;min-width:0}
+.nv-native .nv-native-stage{padding:6px;background:#e8edf6;border-radius:11px;overflow:hidden}
+.nv-native .nv-stage-chrome{min-height:33px;padding:0 3px 5px;gap:8px;flex-wrap:nowrap}
+.nv-native .nv-stage-dot{display:block;width:7px;height:7px;border-radius:50%;background:#7890fb;flex:none}
+.nv-native .nv-stage-chrome span{margin:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nv-native .nv-stage-chrome em{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}
+.nv-native #nvManip{min-height:27px;padding:3px 7px;border-radius:6px;font-size:11px;white-space:nowrap}
+.nv-native #nvManip[aria-pressed=true]{background:#e6f5ef;color:#155c46;outline:0;border-color:#9ed5c0}
+.nv-native #nvManip:focus-visible{outline:2px solid var(--nv-blue);outline-offset:2px}
+.nv-native .nv-native-stage iframe{height:var(--nv-canvas-height);border-radius:7px}
+.nv-native .nv-native-panel{position:absolute;right:7px;top:42px;bottom:7px;z-index:6;width:min(320px,calc(100% - 14px));max-height:none;overflow:auto;scrollbar-gutter:stable;padding:11px;border:1px solid #ccd6e7;border-radius:11px;box-shadow:0 8px 28px #24324a30}
+.nv-native .nv-inspector-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;font-weight:700}
+.nv-native .nv-inspector-head button{width:28px;min-height:28px;padding:0;font-size:19px}
+.nv-native #nvPanelSection{width:100%;margin-bottom:8px;font-size:13px;font-weight:600;background:#f4f7ff}
+.nv-native.nv-expanded{position:fixed!important;inset:0;z-index:300;height:100dvh;overflow:auto;width:100%!important;padding:10px;background:#f3f5f9}
+.nv-native.nv-expanded{--nv-canvas-height:calc(100dvh - 94px)}
+body.nv-canvas-expanded{overflow:hidden}
+@media(max-width:700px){
+ .nv-native{--nv-canvas-height:clamp(320px,calc(100dvh - 245px),800px)}
+ .nv-native .nv-native-bar{align-items:flex-start;gap:6px}
+ .nv-native .nv-toolbar-actions{gap:5px}
+ .nv-native .nv-device-label{display:none}
+ .nv-native .nv-toolbar-actions :is(button,select),.nv-native .nv-more summary{min-height:40px}
+ .nv-native .nv-history button{width:38px}
+ .nv-native .nv-stage-chrome em{display:none}
+ .nv-native .nv-native-panel{top:42px;scrollbar-gutter:auto}
+ .nv-native .nv-native-panel :is(input,textarea,select){font-size:16px}
+ .nv-native .nv-native-panel button{min-height:38px}
+ .nv-native.nv-expanded{--nv-canvas-height:calc(100dvh - 130px)}
+}
+@media(max-width:400px){
+ .nv-native .nv-heading-icon{display:none}
+ .nv-native .nv-native-bar{display:block}
+ .nv-native .nv-heading{margin-bottom:5px}
+ .nv-native .nv-stage-chrome{gap:5px}
+ .nv-native #nvManip{font-size:10px;padding:3px 5px}
+}

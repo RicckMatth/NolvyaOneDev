@@ -19,7 +19,7 @@ test('IDE profissional sincroniza prévia em janela independente',async()=>{
   await page.addInitScript(()=>window===window.top&&localStorage.setItem('nolvya.projects.test',JSON.stringify([{id:'p1',name:'Site teste',title:'Olá',type:'site',tech:'HTML, CSS e JavaScript',preset:'Projeto em branco',updated:1,code:'<!doctype html><html><head></head><body><h1>Olá</h1><button id="counter">0</button></body></html>',css:'body { background: rgb(1, 2, 3); }',js:"document.querySelector('#counter')?.addEventListener('click', e => e.target.textContent = Number(e.target.textContent) + 1);"}])));
   await page.goto('http://127.0.0.1:'+server.address().port+'/studio.html');
   await page.getByRole('article',{name:'Abrir projeto Site teste'}).click();
-  const popupPromise=page.waitForEvent('popup');await page.locator('#nvProMode').click();const popup=await popupPromise;
+  const popupPromise=page.waitForEvent('popup');await page.locator('#nvNativeCanvas .nv-more summary').click();await page.locator('#nvProMode').click();const popup=await popupPromise;
   const frame=popup.frameLocator('#preview');await frame.getByText('Olá').waitFor();
   await frame.locator('#counter').click();assert.equal(await frame.locator('#counter').textContent(),'1');
   await page.locator('[data-file="css"]').click();const code=page.locator('#proCode .cm-content');
@@ -34,3 +34,4 @@ test('IDE profissional sincroniza prévia em janela independente',async()=>{
   assert.deepEqual(errors,[]);await context.close()
  }finally{await browser.close();await new Promise(r=>server.close(r))}
 });
+

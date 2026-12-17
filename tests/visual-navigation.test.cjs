@@ -33,9 +33,14 @@ test('Navegação isolada e seleção visual ligada ao código',async()=>{
   assert.match(page.url(),/studio\.html/);
   await preview.locator('#contact').click();await preview.getByText('Contato do projeto').waitFor();
   await page.locator('[data-editor-tab="visual"].editor-tab').click();
+  assert.equal(await page.locator('#nvInspector').isVisible(),false,'prévia ocupa a área sem painel');
+  await page.locator('#nvPanelToggle').click();assert.equal(await page.locator('#nvInspector').isVisible(),true);
+  await page.locator('#nvPanelSection').selectOption('pages');
+  assert.equal(await page.locator('[data-nv-pane="pages"]').isVisible(),true);
+  await page.locator('#nvPanelClose').click();assert.equal(await page.locator('#nvInspector').isVisible(),false);
   const simple=page.frameLocator('#nvNativeCanvas iframe');await simple.locator('#jump').waitFor();
   await simple.locator('#jump').click();assert.match(page.url(),/studio\.html/);
-  const popupPromise=page.waitForEvent('popup');await page.locator('#nvProMode').click();const popup=await popupPromise;
+  const popupPromise=page.waitForEvent('popup');await page.locator('#nvNativeCanvas .nv-more summary').click();await page.locator('#nvProMode').click();const popup=await popupPromise;
   const live=popup.frameLocator('#preview');await live.locator('#jump').waitFor();await live.locator('#jump').click();
   assert.ok(await live.locator('body').evaluate(()=>window.scrollY)>0,'âncora rola na janela profissional');
   await live.locator('#counter').click();assert.equal(await live.locator('#counter').textContent(),'1');
@@ -119,3 +124,4 @@ test('Navegação isolada e seleção visual ligada ao código',async()=>{
   await page.locator('#proExit').click();assert.deepEqual(errors,[]);await context.close()
  }finally{await browser.close();await new Promise(r=>server.close(r))}
 });
+

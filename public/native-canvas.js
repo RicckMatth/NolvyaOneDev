@@ -90,6 +90,7 @@
   if(!root)return;
   $('#nvUndo').disabled=!undo.length;$('#nvRedo').disabled=!redo.length;
   $('#nvSelection').textContent=selected?'<'+selected.tagName.toLowerCase()+'> selecionado':'Nenhum elemento selecionado';
+  const status=$('#nvStageStatus');if(status)status.textContent=selected?'<'+selected.tagName.toLowerCase()+'> selecionado':'Selecione um elemento';
   root.querySelectorAll('[data-edit]').forEach(b=>{
    b.disabled=!selected||selected.tagName==='BODY'&&['parent','up','down','duplicate','remove','html'].includes(b.dataset.edit)
   });
@@ -163,7 +164,7 @@
     onBefore:()=>remember(),onCommit:()=>serialize(),onUndo:undoAction,onRedo:redoAction,
     onDelete:el=>{if(el===selected&&el!==d.body){remember();select(null);el.remove();serialize()}}
    });
-   d.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const el=e.target?.closest?.('body *');if(pickMode){if(el)pickElement(el);return}if(el){select(el);switchTab('styles')}},true);
+   d.addEventListener('click',e=>{root?.querySelector('.nv-more')?.removeAttribute('open');e.preventDefault();e.stopPropagation();const el=e.target?.closest?.('body *');if(pickMode){if(el)pickElement(el);return}if(el){select(el);switchTab('styles')}},true);
    d.addEventListener('mouseover',e=>{if(!pickMode)return;if(pickMark)pickMark.removeAttribute('data-nv-pick');pickMark=e.target?.closest?.('body *');if(pickMark)pickMark.setAttribute('data-nv-pick','')},true);
    d.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&pickMode)cancelPick();
@@ -234,7 +235,7 @@
    b.onclick=()=>{select(n);n.scrollIntoView({block:'nearest'})};box.append(b);
   });
  }
- function switchTab(name){tab=name;root.querySelectorAll('[data-nv-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.nvTab===name));root.querySelectorAll('[data-nv-pane]').forEach(p=>p.hidden=p.dataset.nvPane!==name);if(name==='layers')layers();if(name==='assets'||name==='pages')renderCollections()}
+ function switchTab(name){tab=name;const section=$('#nvPanelSection');if(section)section.value=name;root.querySelectorAll('[data-nv-pane]').forEach(p=>p.hidden=p.dataset.nvPane!==name);if(name==='layers')layers();if(name==='assets'||name==='pages')renderCollections()}
  function bindStyle(el){
   el.addEventListener('focus',()=>{commitLive();liveField=el;liveRecorded=false});
   el.addEventListener('input',()=>liveStyle(el));el.addEventListener('change',()=>liveStyle(el));
@@ -342,9 +343,19 @@
  }
  function createRoot(){
   root=document.createElement('section');root.id='nvNativeCanvas';root.className='nv-native';
-  root.innerHTML=`<div class="nv-native-bar"><div class="nv-heading"><span class="nv-heading-icon">◇</span><span><strong>Editor visual</strong><small>Construa e personalize sua página</small></span></div><div class="nv-toolbar-actions"><label>Dispositivo <select id="nvDevice"><option value="fit">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Celular</option></select></label><button id="nvUndo" title="Desfazer">↶ <span>Desfazer</span></button><button id="nvRedo" title="Refazer">↷ <span>Refazer</span></button><button id="nvProMode" title="Abrir IDE e prévia em outra janela">⌘ <span>Nível profissional</span></button><button id="nvExpand" aria-pressed="false">⛶ <span>Expandir</span></button><button id="nvRestore" title="Restaurar modelo original">Restaurar</button></div></div>
-  <div class="nv-native-grid"><div class="nv-native-stage"><div class="nv-stage-chrome"><i></i><i></i><i></i><span>Canvas · <b id="nvPageLabel">Página inicial</b></span><button id="nvManip" type="button">Mover e redimensionar</button><em>Selecione um elemento</em></div><iframe title="Página em edição" sandbox="allow-same-origin"></iframe></div>
-  <aside class="nv-native-panel"><div class="nv-native-tabs" role="tablist" aria-label="Ferramentas visuais"><button data-nv-tab="blocks">Elementos</button><button data-nv-tab="styles">Estilos</button><button data-nv-tab="layers">Camadas</button><button data-nv-tab="traits">Propriedades</button><button data-nv-tab="assets">Mídia</button><button data-nv-tab="pages">Páginas</button></div>
+  root.innerHTML=`<div class="nv-native-bar"><div class="nv-heading"><span class="nv-heading-icon" aria-hidden="true">◇</span><strong>Editor visual</strong></div>
+  <div class="nv-toolbar-actions"><label><span class="nv-device-label">Dispositivo</span> <select id="nvDevice" aria-label="Dispositivo de prévia"><option value="fit">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Celular</option></select></label>
+  <div class="nv-history"><button id="nvUndo" title="Desfazer" aria-label="Desfazer">↶</button><button id="nvRedo" title="Refazer" aria-label="Refazer">↷</button></div>
+  <button id="nvPanelToggle" type="button" aria-controls="nvInspector" aria-expanded="false">Ferramentas</button>
+  <details class="nv-more"><summary>Mais <span aria-hidden="true">⌄</span></summary><div class="nv-more-menu">
+  <button id="nvProMode" title="Abrir IDE e prévia em outra janela">Nível profissional</button>
+  <button id="nvExpand" aria-pressed="false">Expandir</button><button id="nvRestore" title="Restaurar modelo original">Restaurar modelo</button></div></details></div></div>
+  <div class="nv-native-grid"><div class="nv-native-stage"><div class="nv-stage-chrome"><span class="nv-stage-dot" aria-hidden="true"></span><span id="nvPageLabel">Página inicial</span><button id="nvManip" type="button">Mover e redimensionar</button><em id="nvStageStatus" role="status">Selecione um elemento</em></div><iframe title="Página em edição" sandbox="allow-same-origin"></iframe></div>
+  <aside class="nv-native-panel" id="nvInspector" aria-label="Ferramentas visuais" hidden>
+  <div class="nv-inspector-head"><label for="nvPanelSection">Ferramentas</label><button id="nvPanelClose" type="button" aria-label="Fechar ferramentas">×</button></div>
+  <select id="nvPanelSection" aria-label="Seção das ferramentas">
+  <option value="blocks">Elementos</option><option value="styles">Estilos</option><option value="layers">Camadas</option>
+  <option value="traits">Propriedades</option><option value="assets">Mídia</option><option value="pages">Páginas</option></select>
   <div data-nv-pane="blocks"><label>Buscar elemento<input id="nvSearch" type="search" placeholder="Ex. div, botão, formulário"></label><label>Inserir em<select id="nvPosition"><option value="root">Final da página</option><option value="inside">Dentro do selecionado</option><option value="before">Antes do selecionado</option><option value="after">Depois do selecionado</option></select></label><small>Clique para inserir ou arraste para a página.</small><div id="nvBlocks"></div></div>
   <div data-nv-pane="styles" hidden><strong id="nvSelection" role="status"></strong><div class="nv-native-actions"><button data-edit="parent">Pai</button><button data-edit="up">Subir</button><button data-edit="down">Descer</button><button data-edit="duplicate">Duplicar</button><button data-edit="remove">Excluir</button></div><label>Texto<textarea id="nvText" rows="3"></textarea></label><small id="nvTextHint"></small><button id="nvApply" class="nv-apply">Aplicar texto</button><details open><summary>CSS do elemento · ao vivo</summary><small>Valores válidos são aplicados enquanto você digita.</small><div id="nvStyles"></div></details></div>
   <div data-nv-pane="layers" hidden><strong>Estrutura da página</strong><small>Selecione uma camada para editar no canvas.</small><div id="nvLayers"></div></div>
@@ -364,7 +375,24 @@
    if(!window.NolvyaPro){alert('A IDE profissional não carregou. Atualize a página.');return}
    flush();window.NolvyaPro.open(workspace,save,pageId)
   };
-  $('#nvExpand').onclick=()=>{const on=root.classList.toggle('nv-expanded');$('#nvExpand').setAttribute('aria-pressed',String(on));$('#nvExpand').innerHTML=on?'⛶ <span>Recolher</span>':'⛶ <span>Expandir</span>'};
+  const menu=$('.nv-more');
+  const inspector=$('#nvInspector'),panelToggle=$('#nvPanelToggle');
+  const showPanel=(on,focus=true)=>{
+   inspector.hidden=!on;panelToggle.setAttribute('aria-expanded',String(on));
+   root.classList.toggle('nv-panel-open',on);
+   if(focus)(on?$('#nvPanelSection'):panelToggle).focus()
+  };
+  panelToggle.onclick=()=>showPanel(inspector.hidden);
+  $('#nvPanelClose').onclick=()=>showPanel(false);
+  $('#nvPanelSection').onchange=e=>switchTab(e.target.value);
+  root.addEventListener('click',e=>{if(!e.target.closest('.nv-more'))menu.open=false});
+  menu.addEventListener('focusout',e=>{if(!menu.contains(e.relatedTarget))menu.open=false});
+  [$('#nvProMode'),$('#nvRestore')].forEach(b=>b.addEventListener('click',()=>{menu.open=false}));
+  $('#nvExpand').onclick=()=>{
+   const on=root.classList.toggle('nv-expanded');document.body.classList.toggle('nv-canvas-expanded',on);
+   $('#nvExpand').setAttribute('aria-pressed',String(on));$('#nvExpand').textContent=on?'Recolher tela cheia':'Expandir tela';
+   menu.open=false
+  };
   const styleBox=$('#nvStyles');
   styleBox.insertAdjacentHTML('beforebegin','<p id="nvPickStatus" role="status" aria-live="polite"></p>');
   groups.forEach(([group,rows])=>{
@@ -435,13 +463,17 @@
   rules.innerHTML='<summary>Regras CSS correspondentes</summary><small>Regras ativas que correspondem ao elemento selecionado.</small><div id="nvRules"></div>';
   all.after(rules);rules.ontoggle=()=>{if(rules.open)renderRules()};
   root.addEventListener('keydown',e=>{
-   if(e.key==='Escape'){if(pickMode)cancelPick();else if(root.classList.contains('nv-expanded'))$('#nvExpand').click()}
+   if(e.key==='Escape'){
+    if(pickMode)cancelPick();
+    else if(menu.open){menu.open=false;menu.querySelector('summary').focus()}
+    else if(!inspector.hidden){showPanel(false)}
+    else if(root.classList.contains('nv-expanded'))$('#nvExpand').click()
+   }
    if(e.key==='Delete'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!pickMode&&!e.target.closest('input,textarea,select,[contenteditable]')&&selected&&selected.tagName!=='BODY'){
     e.preventDefault();remember();const el=selected;select(null);el.remove();serialize();
    }
   });
   ['id','class','title','href','src','alt','name','placeholder'].forEach(key=>{const l=document.createElement('label');l.textContent=key;const el=document.createElement('input');el.dataset.attr=key;l.append(el);$('#nvAttrs').append(l)});
-  root.querySelectorAll('[data-nv-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.nvTab));
   root.querySelectorAll('[data-edit]').forEach(b=>{if(!['attr','attrs','html'].includes(b.dataset.edit))b.onclick=()=>action(b.dataset.edit)});
   $('#nvSearch').oninput=blocks;$('#nvDevice').onchange=e=>{frame.dataset.device=e.target.value};
   $('#nvApply').onclick=apply;
@@ -488,7 +520,7 @@
 
   blocks();switchTab('blocks');renderCollections();
  }
- function unmount(){flush();manip?.destroy();manip=null;cancelPick();if(root){root.remove();root=null}const engine=document.querySelector('#engineStudio');if(engine)engine.style.display='';project=null;workspace=null;pageId='main';save=null;frame=null;selected=null;undo=[];redo=[];dragId=null}
+ function unmount(){document.body.classList.remove('nv-canvas-expanded');flush();manip?.destroy();manip=null;cancelPick();if(root){root.remove();root=null}const engine=document.querySelector('#engineStudio');if(engine)engine.style.display='';project=null;workspace=null;pageId='main';save=null;frame=null;selected=null;undo=[];redo=[];dragId=null}
  function mount(p,onSave,initialPage='main'){
   if(!p)return false;
   unmount();ensureWorkspace(p);workspace=p;selectPage(initialPage);save=onSave;
@@ -496,4 +528,5 @@
  }
  window.NolvyaNative={mount,unmount,flush};
 })();
+
 

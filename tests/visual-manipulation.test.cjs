@@ -37,13 +37,14 @@ test('manipulação visual simples e profissional salva alterações',async()=>{
   await h.click();await page.keyboard.press('Control+Shift+z');
   await page.waitForFunction(()=>!!document.querySelector('#nvNativeCanvas iframe')?.contentDocument?.querySelector('h1')?.style.width);
   await h.click();
+  await page.locator('#nvPanelToggle').click();
   await page.locator('#nvNativeCanvas details summary').filter({hasText:'Tipografia'}).click();
   await page.locator('#nvNativeCanvas input[aria-label="Escolher Cor do texto em hexadecimal"]').fill('#123abc');
   await page.locator('#nvNativeCanvas .nv-color-control').filter({has:page.locator('input[aria-label="Escolher Cor do texto em hexadecimal"]')}).getByRole('button',{name:'Aplicar cor'}).click();
   assert.match(await h.getAttribute('style'),/color:/);
   await h.click();await page.keyboard.press('Delete');await h.waitFor({state:'detached'});
   await page.locator('#nvUndo').click();await h.waitFor();
-  const pp=page.waitForEvent('popup');await page.locator('#nvProMode').click();const popup=await pp;
+  const pp=page.waitForEvent('popup');await page.locator('#nvNativeCanvas .nv-more summary').click();await page.locator('#nvProMode').click();const popup=await pp;
   popup.setDefaultTimeout(6000);const frame=popup.frameLocator('#preview'),title=frame.locator('h1');
   await popup.locator('#manipMode').click();await title.click();
   await popup.locator('#manipDelete').waitFor();await popup.waitForFunction(()=>!document.querySelector('#manipDelete').disabled);
@@ -70,3 +71,4 @@ test('manipulação visual simples e profissional salva alterações',async()=>{
   await context.close()
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 });
+

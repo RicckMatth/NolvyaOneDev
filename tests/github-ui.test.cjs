@@ -23,7 +23,7 @@ test('IDE revisa e publica o projeto pelo GitHub',async()=>{
   const page=await browser.newPage();page.on('dialog',d=>d.accept());
   await page.addInitScript(()=>window===window.top&&localStorage.setItem('nolvya.projects.test',JSON.stringify([{id:'p1',name:'Site teste',title:'Olá',type:'site',tech:'HTML, CSS e JavaScript',preset:'Projeto em branco',updated:1,code:'<!doctype html><html><body><h1>Olá</h1></body></html>',css:'body { color: red; }',js:''}])));
   await page.goto('http://127.0.0.1:'+server.address().port+'/studio.html');
-  await page.getByRole('article',{name:'Abrir projeto Site teste'}).click();await page.locator('#nvProMode').click();
+  await page.getByRole('article',{name:'Abrir projeto Site teste'}).click();await page.locator('#nvNativeCanvas .nv-more summary').click();await page.locator('#nvProMode').click();
   await page.locator('#proGitHubOpen').click();
   const dialog=page.locator('#nolvya-github-dialog').locator('dialog');
   await dialog.waitFor();
@@ -33,3 +33,4 @@ test('IDE revisa e publica o projeto pelo GitHub',async()=>{
   assert.ok(requests.some(r=>r.action==='publish'&&r.body.baseSha==='a'.repeat(40)&&r.body.files.some(f=>f.path==='styles.css')));
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 });
+

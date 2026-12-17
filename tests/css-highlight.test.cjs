@@ -18,7 +18,7 @@ test('seleção CSS destaca os elementos na prévia e respeita o botão de desta
   await page.addInitScript(()=>window===window.top&&localStorage.setItem('nolvya.projects.test',JSON.stringify([{id:'p1',name:'Site teste',title:'Olá',type:'site',tech:'HTML, CSS e JavaScript',preset:'Projeto em branco',updated:1,code:'<!doctype html><html><body><h1 class="a">Olá</h1><p class="a">Texto</p><button class="b">Botão</button></body></html>',css:'.a { color: red; }\n.b:hover::before { color: blue; }',js:''}])));
   await page.goto('http://127.0.0.1:'+server.address().port+'/studio.html');
   await page.getByRole('article',{name:'Abrir projeto Site teste'}).click();
-  const pp=page.waitForEvent('popup');await page.locator('#nvProMode').click();const popup=await pp;
+  const pp=page.waitForEvent('popup');await page.locator('#nvNativeCanvas .nv-more summary').click();await page.locator('#nvProMode').click();const popup=await pp;
   const frame=popup.frameLocator('#preview');
   await page.locator('[data-file="css"]').click();
   const editor=page.locator('#proCode .cm-content');await editor.click();await page.keyboard.press('Control+Home');
@@ -30,3 +30,4 @@ test('seleção CSS destaca os elementos na prévia e respeita o botão de desta
   assert.deepEqual(errors,[]);await context.close()
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 });
+
