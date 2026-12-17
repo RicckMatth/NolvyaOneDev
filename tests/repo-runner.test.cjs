@@ -36,7 +36,7 @@ test('abre prévia isolada e prepara arquivos sem publicar',async()=>{
   const frame=page.frameLocator('.run-frame');await frame.locator('h1[data-ready=yes]').waitFor();
   assert.equal(await frame.locator('h1').evaluate(n=>getComputedStyle(n).color),'rgb(1, 2, 3)');
   assert.equal(await page.locator('.run-frame').getAttribute('sandbox'),'allow-scripts');
-  await page.getByRole('button',{name:'Preparar PHP + MySQL'}).click();
+  await page.getByRole('button',{name:'Preparar configuração PHP'}).click();
   assert.equal(await page.evaluate(()=>window.staged.length),4);
   await page.getByText(/Configuração adicionada à cópia/).waitFor();
  }finally{await browser.close()}

@@ -14,7 +14,7 @@
  function loadRunner(){
   if(window.NolvyaRepoRunner)return Promise.resolve();
   if(!runnerReady)runnerReady=new Promise((resolve,reject)=>{
-   const s=document.createElement('script');s.src='/repo-runner.js?v=1';
+   const s=document.createElement('script');s.src='/repo-runner.js?v=2';
    s.onload=()=>window.NolvyaRepoRunner?resolve():reject(Error('Executor indisponível.'));
    s.onerror=()=>reject(Error('Não foi possível carregar o executor.'));document.head.append(s)
   }).catch(e=>{runnerReady=null;throw e});
@@ -179,7 +179,7 @@
    if(active!==owner||owner.baseSha!==base)throw Error('A cópia foi atualizada. Abra a prévia novamente.');
    cache.set(p,r.content);return r.content
   }
-  window.NolvyaRepoRunner.open({repo:owner.repo,branch:owner.branch,paths,canPush:owner.canPush,load,stage(files){
+  window.NolvyaRepoRunner.open({repo:owner.repo,branch:owner.branch,paths,canPush:owner.canPush,hasEdits:!!owner.edits.length,codespaces:body=>api('codespaces',{repo:owner.repo,branch:owner.branch,...body}),load,stage(files){
    if(active!==owner||owner.baseSha!==base)throw Error('A cópia foi atualizada.');
    const tree=treeMap(),edits=editMap();
    if(files.some(f=>!safePath(f.path)||protectedPath(f.path)||tree.has(f.path)||edits.has(f.path)))throw Error('A configuração existente foi preservada.');

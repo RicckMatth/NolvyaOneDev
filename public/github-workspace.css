@@ -84,3 +84,10 @@
 .nv-runner .run-frame {width:100%;height:min(57dvh,560px);border:1px solid var(--line);border-radius:10px;background:white}
 .nv-runner .run-status:not(:empty) {padding:10px 12px;background:#f0f4ff;border:1px solid #dbe5ff;border-radius:9px;color:#31519b}
 @media(max-width:650px){.nv-runner .run-wrap{padding:16px}.nv-runner .run-panel{padding:12px}}
+
+.nv-runner label:has(input[type=checkbox]) {display:flex;align-items:center;gap:9px;cursor:pointer}
+.nv-runner input[type=checkbox] {width:18px;height:18px;flex:none;accent-color:var(--blue)}
+.nv-runner .run-panel .run-panel {background:#fff}
+.nv-runner .run-panel strong {overflow-wrap:anywhere}
+.nv-runner .run-frame {min-height:280px}
+@media(max-width:650px){.nv-runner .row{align-items:stretch}.nv-runner .run-link{overflow-wrap:anywhere}.nv-runner .run-frame{height:55dvh}}
