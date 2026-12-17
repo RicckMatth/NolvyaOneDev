@@ -40,9 +40,16 @@
       el.setAttribute('aria-label',item[1]);
     });
     const toggle=button('Recolher navegação','nv-main-rail-toggle');
-    sidebar.querySelector('.brand').after(toggle);
+    const crumbs=document.querySelector('.topbar .crumbs');
+    if(crumbs)crumbs.before(toggle);else sidebar.querySelector('.brand').after(toggle);
+    toggle.setAttribute('aria-controls',sidebar.id);
     let closed=read('main');
-    function sync(){document.documentElement.classList.toggle('nv-main-compact',closed);togglePaint(toggle,closed,'navegação')}
+    function sync(){
+      document.documentElement.classList.toggle('nv-main-compact',closed);
+      const label=closed?'Expandir barra lateral':'Recolher barra lateral';
+      toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path d="'+(closed?'m13 9 3 3-3 3':'m16 9-3 3 3 3')+'"/></svg>';
+      toggle.title=label;toggle.setAttribute('aria-label',label);toggle.setAttribute('aria-expanded',String(!closed));
+    }
     toggle.onclick=()=>{closed=!closed;write('main',closed);sync()};sync();
     const workspace=sidebar.querySelector('.workspace-select');if(workspace){workspace.title='Workspace pessoal';workspace.setAttribute('aria-label','Workspace pessoal')}
   }
@@ -100,3 +107,4 @@
     if(n.nodeType===1){if(n.matches('.nv-pro'))setupPro(n);n.querySelectorAll('.nv-pro').forEach(setupPro)}
   }))).observe(document.body,{childList:true});
 })();
+
