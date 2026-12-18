@@ -90,5 +90,13 @@
 .nv-runner .run-panel .run-panel {background:#fff}
 .nv-runner .run-panel strong {overflow-wrap:anywhere}
 .nv-runner .run-frame {min-height:280px}
+.nv-runner .run-advanced {border-top:1px solid var(--line);padding-top:10px}
+.nv-runner .run-advanced>summary {width:max-content;max-width:100%;color:#315cf5;font-weight:650;cursor:pointer;list-style:none}
+.nv-runner .run-advanced>summary::-webkit-details-marker {display:none}
+.nv-runner .run-advanced>summary::before {content:'＋';display:inline-grid;place-items:center;width:20px;height:20px;margin-right:7px;border:1px solid var(--line);border-radius:6px;font-size:12px}
+.nv-runner .run-advanced[open]>summary::before {content:'−'}
+.nv-runner .run-advanced>summary:focus-visible {outline:3px solid #a7bcff;outline-offset:3px;border-radius:4px}
+.nv-runner .run-advanced>label {margin-top:12px}
+.nv-runner .run-advanced>small {display:block;color:var(--muted);line-height:1.5}
 @media(max-width:650px){.nv-runner .row{align-items:stretch}.nv-runner .run-link{overflow-wrap:anywhere}.nv-runner .run-frame{height:55dvh}}
 

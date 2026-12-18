@@ -98,6 +98,7 @@
  }
  let dialog=null,session=0;
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+ const disclosure=(text)=>{const d=node('details',undefined,'run-advanced');d.append(node('summary',text));return d};
  function open(opts){
   if(dialog?.open)dialog.close();if(dialog)dialog.remove();
   const id=++session,info=inspect(opts.paths);
@@ -111,14 +112,14 @@
   if(info.php||info.hasContainer||info.node||info.python){
    const panel=node('section',undefined,'run-panel');panel.append(node('h3','Executar o sistema no GitHub'));
    panel.append(node('p','O GitHub inicia a versão publicada da branch em um computador temporário de desenvolvimento. O Nolvya pode abrir a prévia no próprio painel ou em uma nova aba.'));
-   const portLabel=node('label','Porta que o aplicativo usa'),portInput=node('input');portInput.type='number';portInput.min='1024';portInput.max='65535';portInput.value='3000';portLabel.append(portInput);panel.append(portLabel);
+   const settings=disclosure('Ajustes opcionais'),portLabel=node('label','Porta do aplicativo'),portInput=node('input');portInput.type='number';portInput.min='1024';portInput.max='65535';portInput.value=info.php?'8080':info.python?'8000':'3000';portLabel.append(portInput);settings.append(portLabel);panel.append(settings);
    const notice=node('p','','run-status');notice.setAttribute('role','status');
    let pending=!!opts.hasEdits;
    const markPending=()=>{pending=true;const b=panel.querySelector('[data-create-codespace]');if(b)b.disabled=true};
    if(info.phpPublic&&!info.hasContainer){
-    const dbLabel=node('label','Usar MySQL de teste'),db=node('input');db.type='checkbox';db.checked=info.mysql;dbLabel.append(db);panel.append(dbLabel);db.onchange=()=>{prep.textContent=db.checked?'Preparar PHP e banco de teste':'Preparar PHP'};
-    const namesLabel=node('label','Nomes das chaves privadas (opcional)'),names=node('input');names.placeholder='Ex.: API_KEY, MAIL_PASSWORD';names.autocomplete='off';namesLabel.append(names);panel.append(namesLabel);
-    panel.append(node('small','Se não conhece esses nomes, deixe o campo vazio. Informe nomes de variáveis, nunca os valores secretos. O banco de teste usa dados locais do esquema SQL e credenciais descartáveis.'));
+    const dbLabel=node('label','Usar MySQL de teste'),db=node('input');db.type='checkbox';db.checked=info.mysql;dbLabel.append(db);settings.append(dbLabel);db.onchange=()=>{prep.textContent=db.checked?'Preparar PHP e banco de teste':'Preparar PHP'};
+    const namesLabel=node('label','Nomes das chaves privadas (opcional)'),names=node('input');names.placeholder='Ex.: API_KEY, MAIL_PASSWORD';names.autocomplete='off';namesLabel.append(names);settings.append(namesLabel);
+    settings.append(node('small','Se não conhece esses nomes, deixe o campo vazio. Informe apenas os nomes, nunca os valores secretos. O banco de teste usa dados locais do esquema SQL e credenciais descartáveis.'));
     const prep=node('button',db.checked?'Preparar PHP e banco de teste':'Preparar PHP','primary');prep.disabled=!opts.canPush;
     prep.onclick=()=>{
      try{
@@ -127,15 +128,16 @@
       if(files.some(f=>opts.paths.includes(f.path)))throw Error('Já existe uma configuração. Nenhum arquivo foi substituído.');
       opts.stage(files);markPending();prep.disabled=true;notice.textContent='Configuração adicionada. Feche esta janela, revise o commit e publique na branch. Depois, volte aqui para iniciar o ambiente.';
      }catch(e){notice.textContent=e.message}
-    };panel.append(prep)
+    };panel.append(prep);if(!opts.canPush)panel.append(node('small','Para preparar os arquivos automaticamente, sua conta precisa ter permissão para publicar nesta branch.'))
    }else if((info.node||info.python)&&!info.hasContainer){
-    const kindLabel=node('label','Tipo de aplicação'),kind=node('select');
-    const choices=[...(info.node?[['node-start','Node.js · iniciar aplicação'],['node-vite','Vite · iniciar página web'],['node-next','Next.js · iniciar aplicação']]:[]),...(info.python?[['flask','Python · Flask'],['fastapi','Python · FastAPI']]:[])];
+    const kindLabel=node('label','Como seu sistema começa?'),kind=node('select');
+    const choices=[...(info.node?[['node-start','Aplicativo JavaScript (Node.js)'],['node-vite','Site com Vite'],['node-next','Aplicativo Next.js']]:[]),...(info.python?[['flask','Sistema Python (Flask)'],['fastapi','API Python (FastAPI)']]:[])];
     for(const [v,label] of choices){const o=node('option',label);o.value=v;kind.append(o)}
     kindLabel.append(kind);panel.append(kindLabel);
     const entryLabel=node('label','Arquivo principal do servidor (ex.: app:app)'),entry=node('input');entry.value='app:app';entryLabel.append(entry);entryLabel.hidden=!['flask','fastapi'].includes(kind.value);
-    kind.onchange=()=>{entryLabel.hidden=!['flask','fastapi'].includes(kind.value)};panel.append(entryLabel);
-    const namesLabel=node('label','Nomes das chaves privadas (opcional)'),names=node('input');names.placeholder='Ex.: API_KEY, MAIL_PASSWORD';names.autocomplete='off';namesLabel.append(names);panel.append(namesLabel);
+    kind.onchange=()=>{entryLabel.hidden=!['flask','fastapi'].includes(kind.value)};settings.append(entryLabel);
+    const namesLabel=node('label','Nomes das chaves privadas (opcional)'),names=node('input');names.placeholder='Ex.: API_KEY, MAIL_PASSWORD';names.autocomplete='off';namesLabel.append(names);settings.append(namesLabel);
+    settings.append(node('small','Se não conhece esses nomes, deixe o campo vazio. Nunca informe os valores das chaves aqui.'));
     const prep=node('button','Preparar e revisar configuração','primary');prep.disabled=!opts.canPush;
     prep.onclick=()=>{
      try{
@@ -143,7 +145,7 @@
       if(files.some(f=>opts.paths.includes(f.path)))throw Error('Já existe uma configuração. Nenhum arquivo foi substituído.');
       opts.stage(files);markPending();prep.disabled=true;notice.textContent='Configuração adicionada. Feche esta janela, revise o commit e publique na branch. Depois, volte aqui para iniciar o ambiente.';
      }catch(e){notice.textContent=e.message}
-    };panel.append(prep)
+    };panel.append(prep);if(!opts.canPush)panel.append(node('small','Para preparar os arquivos automaticamente, sua conta precisa ter permissão para publicar nesta branch.'))
    }else if(info.hasContainer)panel.append(node('small','Este repositório já tem um ambiente configurado. Confira a porta e use a lista abaixo para iniciar ou abrir a prévia.'));
    else panel.append(node('small','Para preparar PHP automaticamente, inclua public/index.php no repositório. Outros formatos precisam de uma configuração própria.'));
    const links=node('div',undefined,'row');

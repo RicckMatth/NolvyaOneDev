@@ -26,6 +26,8 @@ test('painel consulta ambientes e exige confirmação para criar',async()=>{
   await new Promise(r=>setImmediate(r));
   const dialog=body.children[0],create=dialog.find(n=>n.tag==='button'&&n.textContent==='Criar ambiente de desenvolvimento');
   assert.ok(create);assert.equal(create.disabled,true);assert.ok(calls.some(c=>c.operation==='list'));
+  const advanced=dialog.find(n=>n.tag==='details');assert.ok(advanced);assert.equal(advanced.open,false);assert.equal(advanced.children[0].textContent,'Ajustes opcionais');
+  assert.equal(dialog.find(n=>n.tag==='input'&&n.type==='number').value,'8080');
   assert.ok(dialog.find(n=>n.tag==='button'&&n.textContent==='Abrir prévia no Nolvya'));
   const boxes=[];const walk=n=>{if(n.tag==='input'&&n.type==='checkbox')boxes.push(n);n.children.forEach(walk)};walk(dialog);
   boxes.at(-1).checked=true;boxes.at(-1).onchange();assert.equal(create.disabled,false);
