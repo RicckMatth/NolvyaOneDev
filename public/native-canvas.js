@@ -71,7 +71,7 @@
  function elements(doc){return [doc.body,...doc.body.querySelectorAll('*')].filter(n=>!ignored.has(n.tagName))}
  function serialize(updateControls=true){
   const doc=parse(project.code),body=frame.contentDocument?.body;if(!body)return;
-  const copy=body.cloneNode(true);copy.removeAttribute('data-nv-selected');copy.querySelectorAll('[data-nv-selected],[data-nv-drop],[data-nv-pick],[data-nv-manip-selected]').forEach(n=>{n.removeAttribute('data-nv-selected');n.removeAttribute('data-nv-drop');n.removeAttribute('data-nv-pick');n.removeAttribute('data-nv-manip-selected')});
+  const copy=body.cloneNode(true);window.NolvyaVisualDocument?.thaw(copy);copy.removeAttribute('data-nv-selected');copy.querySelectorAll('[data-nv-selected],[data-nv-drop],[data-nv-pick],[data-nv-manip-selected]').forEach(n=>{n.removeAttribute('data-nv-selected');n.removeAttribute('data-nv-drop');n.removeAttribute('data-nv-pick');n.removeAttribute('data-nv-manip-selected')});
   doc.body.innerHTML=copy.innerHTML;
   [...doc.body.attributes].forEach(a=>doc.body.removeAttribute(a.name));
   [...copy.attributes].forEach(a=>doc.body.setAttribute(a.name,a.value));
@@ -180,6 +180,7 @@
    if(tab==='layers')layers();
   };
   $('#nvPageLabel').textContent=pageId==='main'?'Página inicial':project.name;
+  window.NolvyaVisualDocument?.freeze(doc);
   frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;
  }
  function insertAt(id,target=selected,position=$('#nvPosition').value){

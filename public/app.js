@@ -134,18 +134,19 @@ function openProject(id){
  $('#editorPresetLabel').textContent=p.preset
  currentFile=keys[0];setView('editor');setEditorTab('visual')
 }
-function html(p=currentProject){
+function html(p=currentProject,visual=false){
  const doc=new DOMParser().parseFromString(p.code,'text/html')
  doc.querySelectorAll('link[rel=stylesheet]').forEach(n=>{if(/(^|\/)styles\.css$/.test(n.getAttribute('href')||''))n.remove()})
  doc.querySelectorAll('script[src]').forEach(n=>{if(/(^|\/)app\.js$/.test(n.getAttribute('src')||''))n.remove()})
  const meta=doc.createElement('meta');meta.name='viewport';meta.content='width=device-width,initial-scale=1';doc.head.append(meta)
  const style=doc.createElement('style');style.textContent=p.css||'';doc.head.append(style)
  const script=doc.createElement('script');script.textContent=p.js||'';doc.body.append(script)
+ if(visual)window.NolvyaVisualDocument?.freeze(doc)
  return '<!doctype html>'+doc.documentElement.outerHTML
 }
 function updateLivePreview(){
  const p=currentProject
- $('#visualFrame').srcdoc=html()
+ $('#visualFrame').srcdoc=html(p,true)
  const h=p.code.match(/<h1>([^<]*)<\/h1>/gi),d=p.code.match(/<p>([^<]*)<\/p>/gi)
  const doc=new DOMParser().parseFromString(p.code,'text/html')
  for(const [sel,key,list] of [['h1','#heroTitleInput',h],['p','#description',d]]){
@@ -231,10 +232,31 @@ function syncProject(){
 
 function renderIntegrationCards(){const cards=[['GH','GitHub','Repositórios, branches e revisão de alterações','Gerenciar GitHub'],['DB','Banco de dados','Dados e autenticação do seu projeto','Conectar serviço'],['DEP','Hospedagem','Publicação e prévia do seu site','Ver opções'],['KEY','Chaves e APIs','Segredos guardados no servidor do projeto','Configurar']];const html=cards.map((x,i)=>`<article class="integration-card"><span class="integration-logo">${x[0]}</span><div><h3>${x[1]}</h3><p>${x[2]}</p></div><button class="btn ${'btn-quiet'} btn-sm" data-integration="${i}">${x[3]}</button></article>`).join('');$('#projectIntegrations').innerHTML=html;$('#globalIntegrations').innerHTML=html;$$('[data-integration]').forEach(b=>b.onclick=()=>handleIntegration(Number(b.dataset.integration),!!b.closest('#globalIntegrations')))}
 function handleIntegration(i,global=false){
- if(i===0){window.NolvyaGitHub?.open(global?null:currentProject,()=>syncProject());return}
- showIntegrationNotice(['GitHub','Banco de dados','Hospedagem','Chaves e APIs'][i])
+ if(i===0){
+  if(!window.NolvyaGitHub){toast('A integração GitHub não carregou. Atualize a página.');return}
+  window.NolvyaGitHub.open(global?null:currentProject,()=>syncProject());return
+ }
+ showIntegrationGuide(i,global)
 }
-function showIntegrationNotice(name){showConfirm(`Conectar ${name}?`,`No produto real, abriremos a autorização oficial e mostraremos as permissões antes de conceder acesso. Neste protótipo, nenhuma conta será conectada.`, 'Entendi',()=>{})}
+function showIntegrationGuide(i,global){
+ const guides={
+  1:{title:'Banco de dados',intro:'O login do Nolvya usa o Supabase configurado pelo administrador. Cada projeto pode usar seu próprio banco.',steps:['Para um projeto PHP com MySQL, abra a cópia do GitHub e escolha Executar projeto para preparar um banco de teste.','Para usar um banco externo, configure as variáveis de conexão no ambiente em que seu projeto será executado.'],link:'https://supabase.com/dashboard',label:'Abrir painel do Supabase'},
+  2:{title:'Hospedagem',intro:'A publicação depende do serviço escolhido para executar seu projeto.',steps:['Para testar uma cópia do GitHub, abra Executar projeto e configure o Codespaces.','Para publicar no Vercel, conecte o repositório no painel do Vercel e configure as variáveis de ambiente do projeto.'],link:'https://vercel.com/dashboard',label:'Abrir painel do Vercel'},
+  3:{title:'Chaves e APIs',intro:'Guarde os valores secretos no serviço que executa seu projeto.',steps:['No Codespaces, cadastre os segredos em Settings → Codespaces da conta ou do repositório.','No Vercel, use Settings → Environment Variables. Nunca inclua valores secretos no código ou no commit.'],link:'https://vercel.com/dashboard',label:'Abrir painel do Vercel'}
+ };
+ const g=guides[i];if(!g)return;
+ const d=document.createElement('dialog');d.className='nv-integration-guide';d.setAttribute('aria-label',g.title);
+ const title=document.createElement('h2');title.textContent=g.title;
+ const intro=document.createElement('p');intro.textContent=g.intro;
+ const list=document.createElement('ol');g.steps.forEach(t=>{const li=document.createElement('li');li.textContent=t;list.append(li)});
+ const actions=document.createElement('div');actions.className='nv-integration-actions';
+ const link=document.createElement('a');link.href=g.link;link.target='_blank';link.rel='noopener noreferrer';link.textContent=g.label+' ↗';link.className='btn btn-primary';
+ const close=document.createElement('button');close.type='button';close.className='btn btn-quiet';close.textContent='Fechar';close.onclick=()=>d.close();
+ if(!global&&currentProject?.repoWorkspace){
+  const open=document.createElement('button');open.type='button';open.className='btn btn-quiet';open.textContent='Abrir projeto GitHub';open.onclick=()=>{d.close();openProject(currentProject.id)};actions.append(open)
+ }
+ actions.append(link,close);d.append(title,intro,list,actions);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()
+}
 let confirmAction=null;function showConfirm(title,text,button,action){$('#confirmTitle').textContent=title;$('#confirmText').textContent=text;$('#confirmOkay').textContent=button;confirmAction=action;$('#confirmOverlay').classList.add('open')}
 function askDelete(id){const p=projects.find(x=>x.id===id);showConfirm('Excluir este projeto?',`“${p?.name||'Projeto'}” será removido ${storageMode==='cloud'?'da nuvem':'deste dispositivo'}. Esta ação não pode ser desfeita.`,'Excluir',()=>{projects=projects.filter(x=>x.id!==id);saveProjects();renderProjects();toast('Projeto removido.')})}
 const favoriteKey=()=>storageKey+'.presetFavorites'
