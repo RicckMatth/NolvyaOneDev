@@ -22,7 +22,15 @@ A configuração PHP instala PHP 8.3, extensões PDO MySQL e mbstring e Composer
 
 Informe apenas os nomes dos segredos recomendados. Cadastre os valores em **Settings → Codespaces** do repositório ou na conta GitHub com acesso ao repositório. Reinicie o Codespace após alterar segredos. O Nolvya não solicita nem armazena esses valores. Confira também se a aplicação lê as variáveis de ambiente correspondentes.
 
-Para gerenciar ambientes pela API, habilite **Codespaces: Read and write** nas permissões de repositório da GitHub App e mantenha **Metadata: Read-only**. Depois, atualize a instalação da App no repositório e reconecte a conta GitHub no Nolvya. A conta precisa ter acesso ao Codespaces e pode gerar custos. A conta precisa ter acesso ao Codespaces e pode gerar custos. O painel exige seleção de máquina e confirmação antes da criação. O tempo de inatividade solicitado é de 30 minutos. O GitHub aplica as regras e preços da conta.
+Para gerenciar ambientes pela API, configure as permissões de repositório da GitHub App assim:
+
+- **Codespaces: Read and write** para consultar e criar ambientes.
+- **Codespaces metadata: Read-only** para carregar as máquinas disponíveis.
+- **Codespaces lifecycle admin: Read and write** para iniciar e parar ambientes existentes.
+- **Contents: Read and write** para revisar e publicar os arquivos de configuração no repositório.
+- **Metadata: Read-only** continua habilitada como permissão básica do GitHub.
+
+Depois de salvar, aprove a atualização da instalação para que as novas permissões entrem em vigor e reconecte a conta GitHub no Nolvya. A conta precisa ter acesso ao Codespaces e pode gerar custos. O painel exige seleção de máquina e confirmação antes da criação. O tempo de inatividade solicitado é de 30 minutos. O GitHub aplica as regras e preços da conta.
 
 A prévia usa a porta encaminhada do Codespace. A porta permanece privada por padrão. Alguns navegadores bloqueiam a autenticação do GitHub em quadros incorporados. Use **Abrir prévia em nova aba** nesses casos. A execução usa o código da branch publicada, e as alterações no editor do Nolvya precisam ser publicadas para chegar ao ambiente. Alterações feitas diretamente no Codespace têm seu próprio estado Git e precisam ser enviadas ao GitHub para aparecer no Nolvya.
 

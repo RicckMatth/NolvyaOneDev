@@ -51,7 +51,7 @@ test('criação exige confirmação e máquina retornada pelo GitHub',async()=>{
 });
 test('permissão insuficiente recebe orientação sem expor token',async()=>{
  const service=createCodespacesService({repoPath:r=>'/repos/'+r,gh:async()=>{const e=Error('private');e.status=403;throw e}});
- await assert.rejects(service.list('alice/demo','main','secret'),e=>e.status===403&&e.message.includes('Codespaces metadata')&&!e.message.includes('secret'));
+ await assert.rejects(service.list('alice/demo','main','secret'),e=>e.status===403&&e.message.includes('Codespaces metadata')&&e.message.includes('lifecycle admin')&&!e.message.includes('secret'));
 });
 
 test('gera ambientes Node e Python com comandos validados',()=>{
