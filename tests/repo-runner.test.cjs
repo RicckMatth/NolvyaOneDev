@@ -32,12 +32,13 @@ test('abre prévia isolada e prepara arquivos sem publicar',async()=>{
    const files={'index.html':'<!doctype html><html><head><link rel="stylesheet" href="style.css"></head><body><h1>Olá</h1><script src="app.js"></script></body></html>','style.css':'h1 {color: rgb(1, 2, 3)}','app.js':'document.querySelector("h1").dataset.ready="yes"'};
    window.NolvyaRepoRunner.open({repo:'alice/demo',branch:'main',paths:[...Object.keys(files),'public/index.php','database/schema.sql'],canPush:true,load:async p=>files[p],stage:files=>window.staged=files});
   });
-  await page.getByRole('button',{name:'Abrir prévia local'}).click();
+  await page.getByRole('button',{name:'Abrir prévia do site'}).click();
   const frame=page.frameLocator('.run-frame');await frame.locator('h1[data-ready=yes]').waitFor();
   assert.equal(await frame.locator('h1').evaluate(n=>getComputedStyle(n).color),'rgb(1, 2, 3)');
   assert.equal(await page.locator('.run-frame').getAttribute('sandbox'),'allow-scripts');
-  await page.getByRole('button',{name:'Preparar PHP + MySQL'}).click();
+  await page.getByRole('button',{name:'Preparar PHP e banco de teste'}).click();
   assert.equal(await page.evaluate(()=>window.staged.length),4);
-  await page.getByText(/Configuração adicionada à cópia/).waitFor();
+  await page.getByText(/Configuração adicionada/).waitFor();
  }finally{await browser.close()}
 });
+
