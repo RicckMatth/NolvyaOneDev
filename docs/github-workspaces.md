@@ -10,4 +10,25 @@ Use **Revisar commit** para conferir as alterações e informar a mensagem. A pu
 
 Os dados seguem o armazenamento do workspace, local ou em nuvem conforme a conta. Considere a política de privacidade antes de importar código privado. Arquivos de credenciais e conteúdos com padrões conhecidos de segredos são bloqueados. O detector não identifica todo segredo possível.
 
-A IDE edita arquivos e cria commits pela API do GitHub. Ela não executa código, comandos Git ou instalações de dependências.
+A IDE edita arquivos e cria commits pela API do GitHub. O código de servidor não roda dentro do Nolvya. Para projetos compatíveis, o painel Executar projeto prepara um ambiente separado no GitHub Codespaces.
+
+## Executar no GitHub Codespaces
+
+Em **Executar projeto**, consulte os ambientes da branch publicada. A porta sugerida é 3000 e pode ser alterada. Para projetos PHP com `public/index.php`, **Preparar configuração PHP** adiciona arquivos em `.devcontainer/` à cópia de trabalho. Revise e publique o commit na branch desejada antes de criar o ambiente. A opção de MySQL usa `database/schema.sql` na inicialização de um banco de teste vazio. Confira o SQL e a configuração de conexão do projeto antes de iniciar. As credenciais incluídas no Compose são descartáveis e exclusivas desse ambiente de desenvolvimento.
+
+Para projetos Node.js e Python, o painel também oferece configurações iniciais para npm start, Vite, Flask e FastAPI/Uvicorn. As dependências e o comando escolhido precisam corresponder ao projeto. Python usa um ambiente virtual e a entrada informada, como app:app.
+
+A configuração PHP instala PHP 8.3, extensões PDO MySQL e mbstring e Composer. Se houver `composer.json`, instala dependências sem executar scripts do Composer. Projetos que exigem scripts, outras extensões, rotas especiais ou variáveis diferentes precisam de ajustes no devcontainer. O servidor PHP embutido é destinado a desenvolvimento. O log fica em `/tmp/nolvya-php.log`.
+
+Informe apenas os nomes dos segredos recomendados. Cadastre os valores em **Settings → Codespaces** do repositório ou na conta GitHub com acesso ao repositório. Reinicie o Codespace após alterar segredos. O Nolvya não solicita nem armazena esses valores. Confira também se a aplicação lê as variáveis de ambiente correspondentes.
+
+Para gerenciar ambientes pela API, habilite **Codespaces: Read and write** nas permissões de repositório da GitHub App e mantenha **Metadata: Read-only**. Depois, atualize a instalação da App no repositório e reconecte a conta GitHub no Nolvya. A conta precisa ter acesso ao Codespaces e pode gerar custos. A conta precisa ter acesso ao Codespaces e pode gerar custos. O painel exige seleção de máquina e confirmação antes da criação. O tempo de inatividade solicitado é de 30 minutos. O GitHub aplica as regras e preços da conta.
+
+A prévia usa a porta encaminhada do Codespace. A porta permanece privada por padrão. Alguns navegadores bloqueiam a autenticação do GitHub em quadros incorporados. Use **Abrir prévia em nova aba** nesses casos. A execução usa o código da branch publicada, e as alterações no editor do Nolvya precisam ser publicadas para chegar ao ambiente. Alterações feitas diretamente no Codespace têm seu próprio estado Git e precisam ser enviadas ao GitHub para aparecer no Nolvya.
+
+Referências oficiais
+
+- https://docs.github.com/en/rest/codespaces/codespaces
+- https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace
+- https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/configuring-dev-containers/specifying-recommended-secrets-for-a-repository
+

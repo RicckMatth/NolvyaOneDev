@@ -11,7 +11,7 @@
   const preferred=['index.html','public/index.html','src/index.html'].find(p=>html.includes(p))||html[0]||'';
   const php=paths.some(p=>/\.php$/i.test(p)),mysql=set.has('database/schema.sql');
   const hasContainer=paths.some(p=>p==='.devcontainer.json'||p.startsWith('.devcontainer/'));
-  return {html,preferred,php,mysql,hasContainer,phpPublic:set.has('public/index.php'),node:set.has('package.json')};
+  return {html,preferred,php,mysql,hasContainer,phpPublic:set.has('public/index.php'),node:set.has('package.json'),python:set.has('requirements.txt')||set.has('pyproject.toml')||set.has('manage.py')};
  }
  function codespacesUrl(repo,branch){
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!branch)return '';
@@ -27,16 +27,51 @@
    return p&&!p.split('/').some(x=>!x||x==='.'||x==='..')?p:'';
   }catch{return ''}
  }
- function phpFiles(withDb){
-  const config={name:'Nolvya · PHP de desenvolvimento',dockerComposeFile:'compose.yml',service:'app',workspaceFolder:'/workspaces/project',forwardPorts:[8080],portsAttributes:{'8080':{label:'PHP local',onAutoForward:'notify'}},postStartCommand:'sh .devcontainer/start.sh',overrideCommand:false};
+ function validPort(value){const n=Number(value);return Number.isInteger(n)&&n>=1024&&n<=65535?n:0}
+ function secretNames(value){
+  const names=[...new Set(String(value||'').split(/[\s,;]+/).filter(Boolean).map(x=>x.toUpperCase()))];
+  if(names.length>30||names.some(x=>! /^[A-Z_][A-Z0-9_]{0,99}$/.test(x)||x.startsWith('GITHUB_')))throw Error('Use apenas nomes de segredos válidos, sem valores e sem o prefixo GITHUB_.');
+  return names
+ }
+ function previewUrl(name,port){
+  return typeof name==='string'&&/^[a-z0-9][a-z0-9-]{0,127}$/.test(name)&&validPort(port)?'https://'+name+'-'+validPort(port)+'.app.github.dev':''
+ }
+ function phpFiles(withDb,options={}){
+  const port=options.port===undefined?8080:validPort(options.port);
+  if(!port)throw Error('Informe uma porta entre 1024 e 65535.');
+  const names=secretNames(options.secrets);
+  const config={name:'Nolvya · PHP de desenvolvimento',dockerComposeFile:'compose.yml',service:'app',workspaceFolder:'/workspaces/project',forwardPorts:[port],portsAttributes:{[String(port)]:{label:'Prévia PHP',onAutoForward:'openPreview'}},postStartCommand:'sh .devcontainer/start.sh',overrideCommand:false};
+  if(names.length)config.secrets=Object.fromEntries(names.map(n=>[n,{description:'Segredo de desenvolvimento para a aplicação.'}]));
   const app=['services:','  app:','    build:','      context: .','      dockerfile: Dockerfile','    volumes:','      - ..:/workspaces/project:cached','    working_dir: /workspaces/project','    command: sleep infinity'];
-  if(withDb)app.push('    environment:','      APP_ENV: development','      APP_DEBUG: "false"','      APP_URL: http://localhost:8080','      SESSION_SECURE_COOKIE: "false"','      ALLOW_REGISTRATION: "true"','      DB_HOST: db','      DB_PORT: "3306"','      DB_DATABASE: nolvya_dev','      DB_USERNAME: nolvya_dev','      DB_PASSWORD: nolvya_dev_only','    depends_on:','      db:','        condition: service_healthy','  db:','    image: mysql:8.4','    environment:','      MYSQL_DATABASE: nolvya_dev','      MYSQL_USER: nolvya_dev','      MYSQL_PASSWORD: nolvya_dev_only','      MYSQL_ROOT_PASSWORD: root_dev_only','    volumes:','      - db_data:/var/lib/mysql','      - ../database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro','    healthcheck:','      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD --silent"]','      interval: 5s','      timeout: 5s','      retries: 30','volumes:','  db_data:');
+  if(withDb)app.push('    environment:','      APP_ENV: development','      APP_DEBUG: "false"','      APP_URL: http://localhost:'+port,'      SESSION_SECURE_COOKIE: "false"','      ALLOW_REGISTRATION: "true"','      DB_HOST: db','      DB_PORT: "3306"','      DB_DATABASE: nolvya_dev','      DB_USERNAME: nolvya_dev','      DB_PASSWORD: nolvya_dev_only','    depends_on:','      db:','        condition: service_healthy','  db:','    image: mysql:8.4','    environment:','      MYSQL_DATABASE: nolvya_dev','      MYSQL_USER: nolvya_dev','      MYSQL_PASSWORD: nolvya_dev_only','      MYSQL_ROOT_PASSWORD: root_dev_only','    volumes:','      - db_data:/var/lib/mysql','      - ../database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro','    healthcheck:','      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD --silent"]','      interval: 5s','      timeout: 5s','      retries: 30','volumes:','  db_data:');
   return [
    {path:'.devcontainer/devcontainer.json',content:JSON.stringify(config,null,2)+'\n'},
-   {path:'.devcontainer/Dockerfile',content:'FROM php:8.3-cli-bookworm\nRUN apt-get update && apt-get install -y --no-install-recommends git libonig-dev && docker-php-ext-install pdo_mysql mbstring && rm -rf /var/lib/apt/lists/*\n'},
+   {path:'.devcontainer/Dockerfile',content:'FROM composer:2 AS composer\nFROM php:8.3-cli-bookworm\nCOPY --from=composer /usr/bin/composer /usr/local/bin/composer\nRUN apt-get update && apt-get install -y --no-install-recommends git unzip libonig-dev && docker-php-ext-install pdo_mysql mbstring && rm -rf /var/lib/apt/lists/*\n'},
    {path:'.devcontainer/compose.yml',content:app.join('\n')+'\n'},
-   {path:'.devcontainer/start.sh',content:'#!/bin/sh\nset -eu\ncd /workspaces/project\nif [ -f /tmp/nolvya-php.pid ] && kill -0 "$(cat /tmp/nolvya-php.pid)" 2>/dev/null; then exit 0; fi\nnohup php -S 0.0.0.0:8080 -t public > /tmp/nolvya-php.log 2>&1 < /dev/null &\necho $! > /tmp/nolvya-php.pid\n'}
+   {path:'.devcontainer/start.sh',content:'#!/bin/sh\nset -eu\ncd /workspaces/project\nif [ -n "\${CODESPACE_NAME:-}" ] && [ -n "\${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]; then export APP_URL="https://\${CODESPACE_NAME}-'+port+'.\${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"; fi\nif [ -f composer.json ]; then composer install --no-interaction --no-scripts; fi\nif [ -f /tmp/nolvya-php.pid ] && kill -0 "$(cat /tmp/nolvya-php.pid)" 2>/dev/null; then exit 0; fi\nnohup php -S 0.0.0.0:'+port+' -t public > /tmp/nolvya-php.log 2>&1 < /dev/null &\necho $! > /tmp/nolvya-php.pid\n'}
   ]
+ }
+ function runtimeFiles(kind,options={}){
+  const port=validPort(options.port),names=secretNames(options.secrets);
+  if(!port)throw Error('Informe uma porta entre 1024 e 65535.');
+  if(!['node-start','node-vite','node-next','flask','fastapi'].includes(kind))throw Error('Tecnologia inválida.');
+  const python=kind==='flask'||kind==='fastapi',entry=String(options.entry||'app:app');
+  if(python&&!/^[a-zA-Z_][\w]*(?:\.[a-zA-Z_][\w]*)*:[a-zA-Z_][\w]*$/.test(entry))throw Error('Use uma entrada Python como app:app.');
+  const config={name:'Nolvya · '+kind, image:python?'mcr.microsoft.com/devcontainers/python:1-3.12-bookworm':'mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm',
+   forwardPorts:[port],portsAttributes:{[String(port)]:{label:'Prévia',onAutoForward:'openPreview'}},
+   postCreateCommand:'sh .devcontainer/install.sh',postStartCommand:'sh .devcontainer/start.sh'};
+  if(names.length)config.secrets=Object.fromEntries(names.map(n=>[n,{description:'Segredo de desenvolvimento para a aplicação.'}]));
+  const install=python?'python -m venv .venv\nif [ -f requirements.txt ]; then .venv/bin/pip install -r requirements.txt; elif [ -f pyproject.toml ]; then .venv/bin/pip install -e .; fi':
+   'if [ -f package-lock.json ]; then npm ci; else npm install; fi';
+  const command=kind==='node-start'?'HOST=0.0.0.0 PORT='+port+' npm start':
+   kind==='node-vite'?'npm run dev -- --host 0.0.0.0 --port '+port+' --strictPort':
+   kind==='node-next'?'npm run dev -- --hostname 0.0.0.0 --port '+port:
+   kind==='flask'?'.venv/bin/python -m flask --app '+entry+' run --host 0.0.0.0 --port '+port:
+   '.venv/bin/python -m uvicorn '+entry+' --host 0.0.0.0 --port '+port;
+  const start='#!/bin/sh\nset -eu\ncd "$(git rev-parse --show-toplevel)"\nif [ -f /tmp/nolvya-runtime.pid ] && kill -0 "$(cat /tmp/nolvya-runtime.pid)" 2>/dev/null; then exit 0; fi\n('+command+') > /tmp/nolvya-runtime.log 2>&1 < /dev/null &\necho $! > /tmp/nolvya-runtime.pid\n';
+  return [{path:'.devcontainer/devcontainer.json',content:JSON.stringify(config,null,2)+'\n'},
+   {path:'.devcontainer/install.sh',content:'#!/bin/sh\nset -eu\ncd "$(git rev-parse --show-toplevel)"\n'+install+'\n'},
+   {path:'.devcontainer/start.sh',content:start}]
  }
  function buildStatic(html,page,contents){
   const doc=new DOMParser().parseFromString(html,'text/html');
@@ -71,32 +106,118 @@
   title.id='nvRunTitle';heading.append(node('small',opts.repo+' / '+opts.branch),title);
   const close=node('button','Fechar');close.onclick=()=>dialog.close();head.append(heading,close);wrap.append(head);
   const status=node('p','','run-status');status.setAttribute('role','status');
-  const features=[info.php&&'PHP',info.mysql&&'MySQL',info.node&&'Node.js',info.html.length&&'HTML'].filter(Boolean);
+  const features=[info.php&&'PHP',info.mysql&&'MySQL',info.node&&'Node.js',info.python&&'Python',info.html.length&&'HTML'].filter(Boolean);
   wrap.append(node('p','Detectado na estrutura · '+(features.join(' · ')||'Tecnologia não identificada'),'run-sub'));
-  if(info.php){
-   const panel=node('section',undefined,'run-panel'),h=node('h3','Servidor PHP');
-   panel.append(h,node('p','O PHP precisa de um servidor. Para executar este projeto, prepare um ambiente de desenvolvimento no GitHub Codespaces.'));
-   if(info.phpPublic&&info.mysql&&!info.hasContainer){
-    panel.append(node('small','A preparação adiciona quatro arquivos à cópia de trabalho. No Codespaces, eles iniciam PHP e um MySQL de teste, importando database/schema.sql em um banco novo. Revise os arquivos e o SQL antes de publicar.'));
-    panel.append(node('small','Prefira uma branch de teste. Publicar na branch de produção pode disparar workflows de deploy existentes.'));
-    const prep=node('button','Preparar PHP + MySQL','primary');prep.disabled=!opts.canPush;
+  if(info.php||info.hasContainer||info.node||info.python){
+   const panel=node('section',undefined,'run-panel');panel.append(node('h3','Executar o sistema no GitHub'));
+   panel.append(node('p','O GitHub inicia a versão publicada da branch em um computador temporário de desenvolvimento. O Nolvya pode abrir a prévia no próprio painel ou em uma nova aba.'));
+   const portLabel=node('label','Porta que o aplicativo usa'),portInput=node('input');portInput.type='number';portInput.min='1024';portInput.max='65535';portInput.value='3000';portLabel.append(portInput);panel.append(portLabel);
+   const notice=node('p','','run-status');notice.setAttribute('role','status');
+   let pending=!!opts.hasEdits;
+   const markPending=()=>{pending=true;const b=panel.querySelector('[data-create-codespace]');if(b)b.disabled=true};
+   if(info.phpPublic&&!info.hasContainer){
+    const dbLabel=node('label','Usar MySQL de teste'),db=node('input');db.type='checkbox';db.checked=info.mysql;dbLabel.append(db);panel.append(dbLabel);db.onchange=()=>{prep.textContent=db.checked?'Preparar PHP e banco de teste':'Preparar PHP'};
+    const namesLabel=node('label','Nomes das chaves privadas (opcional)'),names=node('input');names.placeholder='Ex.: API_KEY, MAIL_PASSWORD';names.autocomplete='off';namesLabel.append(names);panel.append(namesLabel);
+    panel.append(node('small','Se não conhece esses nomes, deixe o campo vazio. Informe nomes de variáveis, nunca os valores secretos. O banco de teste usa dados locais do esquema SQL e credenciais descartáveis.'));
+    const prep=node('button',db.checked?'Preparar PHP e banco de teste':'Preparar PHP','primary');prep.disabled=!opts.canPush;
     prep.onclick=()=>{
      try{
-      const files=phpFiles(true);
+      if(db.checked&&!info.mysql)throw Error('O arquivo database/schema.sql é necessário para preparar o banco.');
+      const files=phpFiles(db.checked,{port:portInput.value,secrets:names.value});
       if(files.some(f=>opts.paths.includes(f.path)))throw Error('Já existe uma configuração. Nenhum arquivo foi substituído.');
-      opts.stage(files);prep.disabled=true;status.textContent='Configuração adicionada à cópia. Feche e use Revisar commit para publicar na branch.';
-     }catch(e){status.textContent=e.message}
-    };panel.append(prep);
-   }else if(info.hasContainer)panel.append(node('small','Já existe uma configuração de contêiner no repositório. Confira-a antes de iniciar.'));
-   else panel.append(node('small','Para preparar o servidor automaticamente, a estrutura precisa conter public/index.php e database/schema.sql. Para outras estruturas, configure o ambiente no Codespaces.'));
-   const link=node('a','Abrir no GitHub Codespaces ↗','run-link');link.href=codespacesUrl(opts.repo,opts.branch);link.target='_blank';link.rel='noopener noreferrer';panel.append(link);
-   panel.append(node('small','O Codespaces abre a versão publicada da branch. Pode gerar custos conforme a conta e a máquina escolhida. Confira o preço antes de criar.'));wrap.append(panel)
+      opts.stage(files);markPending();prep.disabled=true;notice.textContent='Configuração adicionada. Feche esta janela, revise o commit e publique na branch. Depois, volte aqui para iniciar o ambiente.';
+     }catch(e){notice.textContent=e.message}
+    };panel.append(prep)
+   }else if((info.node||info.python)&&!info.hasContainer){
+    const kindLabel=node('label','Tipo de aplicação'),kind=node('select');
+    const choices=[...(info.node?[['node-start','Node.js · iniciar aplicação'],['node-vite','Vite · iniciar página web'],['node-next','Next.js · iniciar aplicação']]:[]),...(info.python?[['flask','Python · Flask'],['fastapi','Python · FastAPI']]:[])];
+    for(const [v,label] of choices){const o=node('option',label);o.value=v;kind.append(o)}
+    kindLabel.append(kind);panel.append(kindLabel);
+    const entryLabel=node('label','Arquivo principal do servidor (ex.: app:app)'),entry=node('input');entry.value='app:app';entryLabel.append(entry);entryLabel.hidden=!['flask','fastapi'].includes(kind.value);
+    kind.onchange=()=>{entryLabel.hidden=!['flask','fastapi'].includes(kind.value)};panel.append(entryLabel);
+    const namesLabel=node('label','Nomes das chaves privadas (opcional)'),names=node('input');names.placeholder='Ex.: API_KEY, MAIL_PASSWORD';names.autocomplete='off';namesLabel.append(names);panel.append(namesLabel);
+    const prep=node('button','Preparar e revisar configuração','primary');prep.disabled=!opts.canPush;
+    prep.onclick=()=>{
+     try{
+      const files=runtimeFiles(kind.value,{port:portInput.value,secrets:names.value,entry:entry.value});
+      if(files.some(f=>opts.paths.includes(f.path)))throw Error('Já existe uma configuração. Nenhum arquivo foi substituído.');
+      opts.stage(files);markPending();prep.disabled=true;notice.textContent='Configuração adicionada. Feche esta janela, revise o commit e publique na branch. Depois, volte aqui para iniciar o ambiente.';
+     }catch(e){notice.textContent=e.message}
+    };panel.append(prep)
+   }else if(info.hasContainer)panel.append(node('small','Este repositório já tem um ambiente configurado. Confira a porta e use a lista abaixo para iniciar ou abrir a prévia.'));
+   else panel.append(node('small','Para preparar PHP automaticamente, inclua public/index.php no repositório. Outros formatos precisam de uma configuração própria.'));
+   const links=node('div',undefined,'row');
+   const secretLink=node('a','Gerenciar chaves privadas no GitHub ↗','run-link');
+   secretLink.href='https://github.com/'+opts.repo.split('/').map(encodeURIComponent).join('/')+'/settings/secrets/codespaces';
+   secretLink.target='_blank';secretLink.rel='noopener noreferrer';
+   const external=node('a','Abrir ambientes no GitHub ↗','run-link');external.href=codespacesUrl(opts.repo,opts.branch);external.target='_blank';external.rel='noopener noreferrer';
+   links.append(secretLink,external);panel.append(links);
+   panel.append(node('small','O GitHub Codespaces pode gerar cobrança por uso. O servidor e a porta precisam corresponder ao projeto. Chaves privadas são cadastradas diretamente no GitHub e nunca são enviadas ao Nolvya.'));
+   if(opts.codespaces){
+    const controls=node('div',undefined,'run-panel'),list=node('div',undefined,'run-panel'),machineLabel=node('label','Máquina do GitHub'),machine=node('select');
+    machineLabel.append(machine);
+    const refresh=node('button','Atualizar lista'),create=node('button','Criar ambiente de desenvolvimento','primary');
+    const ackLabel=node('label','Entendo que o GitHub pode cobrar pelo uso deste ambiente'),ack=node('input');ack.type='checkbox';ackLabel.append(ack);
+    create.setAttribute('data-create-codespace','');create.disabled=true;ack.onchange=()=>{create.disabled=!ack.checked||!machine.value||pending};
+    let busy=false,alive=()=>id===session&&dialog?.open;
+    const call=async(operation,extra={})=>opts.codespaces({operation,...extra});
+    const draw=spaces=>{
+     list.replaceChildren();
+     if(!spaces.length)list.append(node('small','Nenhum Codespace encontrado para esta branch.'));
+     for(const space of spaces){
+      const item=node('div',undefined,'run-panel');item._space=space;item.append(node('strong',space.name),node('small',space.state+' · '+(space.machine||'Máquina GitHub')));
+      const row=node('div',undefined,'row');
+      const action=space.state==='Available'?'stop':space.state==='Shutdown'?'start':'';
+      if(action){const b=node('button',action==='stop'?'Parar':'Iniciar');b.onclick=()=>{if(confirm(action==='start'?'Iniciar o Codespace pode gerar cobrança. Continuar?':'Parar o Codespace interrompe os processos em execução. Continuar?'))operate(action,{name:space.name})};row.append(b)}
+      const url=previewUrl(space.name,portInput.value);
+      if(url&&space.state==='Available'){
+       const preview=node('button','Abrir prévia no Nolvya');preview.onclick=()=>{
+        const target=previewUrl(space.name,portInput.value);if(!target){notice.textContent='Informe uma porta válida.';return}
+        const frame=node('iframe',undefined,'run-frame');frame.title='Prévia do Codespaces';frame.referrerPolicy='no-referrer';
+        frame.setAttribute('sandbox','allow-scripts allow-forms allow-same-origin allow-popups');frame.src=target;
+        const old=item.querySelector('iframe');if(old)old.replaceWith(frame);else item.append(frame);
+        notice.textContent='Se a autenticação ou o navegador bloquear a incorporação, abra a prévia em nova aba.'
+       };
+       const open=node('a','Abrir prévia em nova aba ↗','run-link');open.href=url;open.target='_blank';open.rel='noopener noreferrer';
+       portInput.addEventListener('change',()=>{const next=previewUrl(space.name,portInput.value);if(next)open.href=next;else open.removeAttribute('href')});
+       row.append(preview,open)
+      }
+      if(space.webUrl){const a=node('a','Abrir ambiente de edição ↗','run-link');a.href=space.webUrl;a.target='_blank';a.rel='noopener noreferrer';row.append(a)}
+      item.append(row);list.append(item)
+     }
+    };
+    async function operate(operation,extra={}){
+     if(busy)return;busy=true;refresh.disabled=true;create.disabled=true;notice.textContent='Consultando GitHub…';
+     try{
+      const data=await call(operation,extra);if(!alive())return;
+      if(operation==='machines'){
+       machine.replaceChildren();for(const m of data.machines){const o=node('option',m.label);o.value=m.name;machine.append(o)}
+       const result=await call('list');if(!alive())return;draw(result.spaces);
+       notice.textContent='Ambientes consultados. Confira a máquina e os preços no GitHub.'
+      }else{
+       if(operation==='list'){draw(data.spaces);notice.textContent='Lista atualizada.'}
+       else{
+        if(operation==='create')ack.checked=false;
+        if(data.space){const current=[...list.children].map(n=>n._space).filter(Boolean).filter(s=>s.name!==data.space.name);draw([...current,data.space])}
+        notice.textContent='Solicitação aceita pelo GitHub. Atualize para acompanhar o estado.';
+        try{const result=await call('list');if(alive())draw(result.spaces)}catch{if(alive())notice.textContent='Solicitação aceita. Consulte os ambientes novamente para atualizar o estado.'}
+       }
+      }
+     }catch(e){if(alive())notice.textContent='Não foi possível confirmar: '+e.message+' Consulte os ambientes no GitHub antes de repetir a criação.'}
+     finally{busy=false;refresh.disabled=false;create.disabled=!ack.checked||!machine.value||pending}
+    }
+    refresh.onclick=()=>operate('machines');
+    create.onclick=()=>{if(ack.checked&&machine.value&&!pending)operate('create',{machine:machine.value,acknowledgeBilling:true})};
+    controls.append(node('h3','Seus ambientes do GitHub'),node('small',opts.hasEdits?'Há alterações neste workspace. Publique-as na branch e volte para criar um ambiente atualizado.':'O ambiente usa os arquivos que já estão publicados nesta branch.'),refresh,machineLabel,ackLabel,create,list);
+    panel.append(controls);queueMicrotask(()=>operate('machines'))
+   }
+   panel.append(notice);wrap.append(panel)
   }
   if(info.html.length){
-   const panel=node('section',undefined,'run-panel');panel.append(node('h3','Prévia estática local'),node('p','Executa HTML, CSS e JavaScript localizáveis na cópia em uma janela isolada. PHP, APIs, módulos e recursos externos não são executados.'));
-   const label=node('label','Página HTML'),select=node('select');
+   const panel=node('section',undefined,'run-panel');panel.append(node('h3','Prévia rápida no navegador'),node('p','Use esta prévia para páginas HTML, estilos e scripts locais. Ela não inicia PHP, APIs, bancos de dados nem serviços externos. Para testar um servidor, use o ambiente do GitHub acima.'));
+   const label=node('label','Qual página quer visualizar?'),select=node('select');
    for(const p of info.html){const o=node('option',p);o.value=p;select.append(o)}select.value=info.preferred;label.append(select);
-   const run=node('button','Abrir prévia local','primary'),frame=node('iframe',undefined,'run-frame');
+   const run=node('button','Abrir prévia do site','primary'),frame=node('iframe',undefined,'run-frame');
    frame.title='Prévia isolada do projeto';frame.setAttribute('sandbox','allow-scripts');frame.referrerPolicy='no-referrer';frame.hidden=true;
    let runId=0;
    run.onclick=async()=>{
@@ -114,8 +235,9 @@
    };
    panel.append(label,run,frame);wrap.append(panel)
   }
-  if(!info.php&&!info.html.length)wrap.append(node('p','Nenhuma página HTML ou entrada PHP reconhecida. Abra o repositório no seu ambiente de desenvolvimento para executar os comandos específicos.'));
+  if(!info.php&&!info.node&&!info.python&&!info.hasContainer&&!info.html.length)wrap.append(node('p','Não encontrei uma página que possa abrir automaticamente. Selecione o repositório no GitHub e configure a execução para a tecnologia desse projeto.'));
   wrap.append(status);dialog.append(wrap);document.body.append(dialog);dialog.showModal()
  }
- return {open,inspect,codespacesUrl,localPath,phpFiles,buildStatic}
+ return {open,inspect,codespacesUrl,localPath,phpFiles,buildStatic,validPort,secretNames,previewUrl,runtimeFiles}
 });
+

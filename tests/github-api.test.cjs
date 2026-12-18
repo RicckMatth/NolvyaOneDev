@@ -15,6 +15,14 @@ function fixture(){
   if(p==='/user/installations')return response({installations:[{id:1,account:{login:'alice'}}]});
   if(p==='/user/installations/1/repositories')return response({repositories:[{full_name:'alice/demo',default_branch:'main',private:true,permissions:{push:true}}]});
   if(p==='/repos/alice/demo')return response({permissions:{push:true}});
+  if(p==='/repos/alice/demo/codespaces/machines')return response({machines:[{name:'basic',display_name:'2 cores',cpus:2,memory_in_bytes:8192}]});
+  if(p==='/repos/alice/demo/codespaces'&&method==='GET')return response({codespaces:[{name:'demo-one',state:'Available',git_status:{ref:'main'},web_url:'https://demo-one.github.dev',machine:{display_name:'2 cores'}}]});
+  if(p==='/repos/alice/demo/codespaces'&&method==='POST')return response({name:'new-space',state:'Queued',git_status:{ref:'main'},web_url:'https://new-space.github.dev'},201);
+  if(p==='/user/codespaces/demo-one/stop'&&method==='POST')return response({name:'demo-one',state:'Shutdown',git_status:{ref:'main'},web_url:'https://demo-one.github.dev'});
+  if(p==='/repos/alice/demo/codespaces/machines')return response({machines:[{name:'basic',display_name:'2 cores',cpus:2,memory_in_bytes:8192}]});
+  if(p==='/repos/alice/demo/codespaces'&&method==='GET')return response({codespaces:[{name:'demo-one',state:'Available',git_status:{ref:'main'},web_url:'https://demo-one.github.dev',machine:{display_name:'2 cores'}}]});
+  if(p==='/repos/alice/demo/codespaces'&&method==='POST')return response({name:'new-space',state:'Queued',git_status:{ref:'main'},web_url:'https://new-space.github.dev'},201);
+  if(p==='/user/codespaces/demo-one/stop'&&method==='POST')return response({name:'demo-one',state:'Shutdown',git_status:{ref:'main'},web_url:'https://demo-one.github.dev'});
   if(p.endsWith('/branches'))return response([{name:'main'}]);
   if(p.includes('/git/ref/heads/'))return response({object:{type:'commit',sha:current}});
   if(p.includes('/git/commits/')&&method==='GET')return response({tree:{sha:tree}});
@@ -69,9 +77,23 @@ test('revisão preserva árvore e publica somente após conferir a branch',async
  const t=f.calls.find(c=>c.method==='POST'&&c.url.endsWith('/git/trees'));assert.equal(t.body.base_tree,tree);assert.equal(t.body.tree.length,2);
  const patch=f.calls.find(c=>c.method==='PATCH');assert.equal(patch.body.force,false);assert.match(patch.url,/feature\/test$/);
 });
+test('Codespaces fica limitado ao repositório autorizado e exige confirmação de custo',async()=>{
+ const f=fixture(),cookie=await f.connect();
+ const listed=await f.request('codespaces',{method:'POST',cookie,body:{repo:'alice/demo',branch:'main',operation:'list'}});
+ assert.equal(listed.status,200);assert.equal(listed.body.spaces[0].name,'demo-one');
+ const machine=await f.request('codespaces',{method:'POST',cookie,body:{repo:'alice/demo',branch:'main',operation:'machines'}});
+ assert.equal(machine.body.machines[0].name,'basic');
+ const noAck=await f.request('codespaces',{method:'POST',cookie,body:{repo:'alice/demo',branch:'main',operation:'create',machine:'basic',acknowledgeBilling:false}});
+ assert.equal(noAck.status,400);assert.ok(!f.calls.some(x=>x.method==='POST'&&x.url==="https://api.github.com/repos/alice/demo/codespaces"));
+ const created=await f.request('codespaces',{method:'POST',cookie,body:{repo:'alice/demo',branch:'main',operation:'create',machine:'basic',acknowledgeBilling:true}});
+ assert.equal(created.status,201);assert.equal(created.body.space.name,'new-space');
+ const denied=await f.request('codespaces',{method:'POST',cookie,body:{repo:'alice/other',branch:'main',operation:'list'}});
+ assert.equal(denied.status,403);
+});
 test('bloqueia caminhos, segredos e destinos que são links',async()=>{
  assert.throws(()=>branchName('../main'));assert.throws(()=>branchName('bad branch'));assert.throws(()=>folderName('../outside'));
  assert.throws(()=>filesList([{path:'.env',content:'x'}],''));assert.throws(()=>filesList([{path:'app.js',content:'-----BEGIN PRIVATE KEY-----'}],''));
  const f=fixture(),cookie=await f.connect();f.setEntries([{path:'site',mode:'120000',type:'blob',sha:'f'.repeat(40)}]);
  const r=await f.request('review',{method:'POST',cookie,body:{repo:'alice/demo',branch:'main',folder:'site',files:[{path:'index.html',content:'x'}]}});assert.equal(r.status,409);
 });
+
