@@ -68,4 +68,18 @@ test('gera ambientes Node e Python com comandos validados',()=>{
  assert.throws(()=>runner.runtimeFiles('flask',{port:3000,entry:'app:app; touch /tmp/x'}));
  assert.throws(()=>runner.runtimeFiles('unknown',{port:3000}));
 });
+test('diagnóstico Node respeita scripts e arquivos de lock',()=>{
+ const raw=JSON.stringify({scripts:{dev:'vite',test:'node --test','bad;cmd':'echo no'},devDependencies:{vite:'1'}});
+ const plan=runner.inspectNode(['package.json','package-lock.json'],raw);
+ assert.equal(plan.framework,'Vite');assert.equal(plan.recommended,'dev');assert.equal(plan.automatic,true);
+ assert.deepEqual(plan.scripts,['dev']);assert.equal(plan.modes.dev,'vite');
+ assert.equal(runner.inspectNode(['package.json','pnpm-lock.yaml'],raw).automatic,false);
+ assert.equal(runner.inspectNode(['package.json','yarn.lock','package-lock.json'],raw).conflicts,true);
+ assert.equal(runner.inspectNode(['package.json','vercel.json'],JSON.stringify({scripts:{test:'node --test'}})).recommended,'');
+ assert.throws(()=>runner.inspectNode(['package.json'],'{'));
+ const files=new Map(runner.runtimeFiles('node-script',{port:3000,script:'dev:server',mode:'vite'}).map(f=>[f.path,f.content]));
+ assert.match(files.get('.devcontainer/start.sh'),/npm run dev:server/);
+ assert.match(files.get('.devcontainer/start.sh'),/--host 0\.0\.0\.0 --port 3000 --strictPort/);
+ assert.throws(()=>runner.runtimeFiles('node-script',{port:3000,script:'dev; rm -rf /'}));
+});
 

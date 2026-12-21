@@ -10,7 +10,7 @@
   const set=new Set(paths),html=paths.filter(p=>/\.html?$/i.test(p)&&!/(^|\/)(node_modules|vendor|dist|build)\//i.test(p)).sort();
   const preferred=['index.html','public/index.html','src/index.html'].find(p=>html.includes(p))||html[0]||'';
   const php=paths.some(p=>/\.php$/i.test(p)),mysql=set.has('database/schema.sql');
-  const hasContainer=paths.some(p=>p==='.devcontainer.json'||p.startsWith('.devcontainer/'));
+  const hasContainer=set.has('.devcontainer.json')||set.has('.devcontainer/devcontainer.json');
   return {html,preferred,php,mysql,hasContainer,phpPublic:set.has('public/index.php'),node:set.has('package.json'),python:set.has('requirements.txt')||set.has('pyproject.toml')||set.has('manage.py')};
  }
  function codespacesUrl(repo,branch){
@@ -28,6 +28,27 @@
   }catch{return ''}
  }
  function validPort(value){const n=Number(value);return Number.isInteger(n)&&n>=1024&&n<=65535?n:0}
+ // Inspect metadata only. Never execute package scripts in the browser.
+ function inspectNode(paths,raw){
+  let pkg;try{pkg=JSON.parse(raw)}catch{throw Error('package.json inválido. Corrija o arquivo antes de preparar o ambiente.')}
+  if(!pkg||typeof pkg!=='object'||Array.isArray(pkg))throw Error('package.json inválido.');
+  const set=new Set(paths),declared=typeof pkg.packageManager==='string'?pkg.packageManager.split('@')[0]:'',
+   locks=[['pnpm-lock.yaml','pnpm'],['yarn.lock','yarn'],['bun.lock','bun'],['bun.lockb','bun'],['package-lock.json','npm'],['npm-shrinkwrap.json','npm']];
+  const managers=[...new Set(locks.filter(([file])=>set.has(file)).map(([,name])=>name))];
+  const manager=declared||managers[0]||'npm';
+  const scripts=Object.entries(pkg.scripts&&typeof pkg.scripts==='object'?pkg.scripts:{})
+   .filter(([name,cmd])=>/^[a-zA-Z][a-zA-Z0-9:_-]{0,63}$/.test(name)&&typeof cmd==='string'&&cmd.trim())
+   .map(([name])=>name);
+  const servers=scripts.filter(s=>/^(?:dev|start|serve)(?::[a-zA-Z0-9_-]+)?$/.test(s));
+  const modes=Object.fromEntries(servers.map(s=>{const cmd=pkg.scripts[s].trim();
+   return [s,/^vite(?:\s|$)/.test(cmd)?'vite':/^next\s+dev(?:\s|$)/.test(cmd)?'next':'plain']}));
+  const vercel=set.has('vercel.json')||paths.some(p=>/^api\/.*\.(?:js|mjs|ts|php|py)$/.test(p));
+  const deps={...pkg.dependencies,...pkg.devDependencies};
+  const framework=deps.next?'Next.js':deps.vite?'Vite':vercel?'Vercel / funções':'Node.js';
+  const conflicts=managers.length>1||!!(declared&&managers.length&&managers[0]!==declared);
+  return {manager,scripts:servers,modes,framework,vercel,conflicts,automatic:manager==='npm'&&!conflicts,
+   recommended:['dev','start','serve'].find(s=>servers.includes(s))||''};
+ }
  function secretNames(value){
   const names=[...new Set(String(value||'').split(/[\s,;]+/).filter(Boolean).map(x=>x.toUpperCase()))];
   if(names.length>30||names.some(x=>! /^[A-Z_][A-Z0-9_]{0,99}$/.test(x)||x.startsWith('GITHUB_')))throw Error('Use apenas nomes de segredos válidos, sem valores e sem o prefixo GITHUB_.');
@@ -54,8 +75,10 @@
  function runtimeFiles(kind,options={}){
   const port=validPort(options.port),names=secretNames(options.secrets);
   if(!port)throw Error('Informe uma porta entre 1024 e 65535.');
-  if(!['node-start','node-vite','node-next','flask','fastapi'].includes(kind))throw Error('Tecnologia inválida.');
+  if(!['node-start','node-vite','node-next','node-script','flask','fastapi'].includes(kind))throw Error('Tecnologia inválida.');
   const python=kind==='flask'||kind==='fastapi',entry=String(options.entry||'app:app');
+  const script=String(options.script||'');
+  if(kind==='node-script'&&!/^[a-zA-Z][a-zA-Z0-9:_-]{0,63}$/.test(script))throw Error('Selecione um script válido do package.json.');
   if(python&&!/^[a-zA-Z_][\w]*(?:\.[a-zA-Z_][\w]*)*:[a-zA-Z_][\w]*$/.test(entry))throw Error('Use uma entrada Python como app:app.');
   const config={name:'Nolvya · '+kind, image:python?'mcr.microsoft.com/devcontainers/python:1-3.12-bookworm':'mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm',
    forwardPorts:[port],portsAttributes:{[String(port)]:{label:'Prévia',onAutoForward:'openPreview'}},
@@ -63,7 +86,9 @@
   if(names.length)config.secrets=Object.fromEntries(names.map(n=>[n,{description:'Segredo de desenvolvimento para a aplicação.'}]));
   const install=python?'python -m venv .venv\nif [ -f requirements.txt ]; then .venv/bin/pip install -r requirements.txt; elif [ -f pyproject.toml ]; then .venv/bin/pip install -e .; fi':
    'if [ -f package-lock.json ]; then npm ci; else npm install; fi';
-  const command=kind==='node-start'?'HOST=0.0.0.0 PORT='+port+' npm start':
+  const flags=options.mode==='vite'?' -- --host 0.0.0.0 --port '+port+' --strictPort':options.mode==='next'?' -- --hostname 0.0.0.0 --port '+port:'';
+  const command=kind==='node-script'?'HOST=0.0.0.0 PORT='+port+' npm run '+script+flags:
+   kind==='node-start'?'HOST=0.0.0.0 PORT='+port+' npm start':
    kind==='node-vite'?'npm run dev -- --host 0.0.0.0 --port '+port+' --strictPort':
    kind==='node-next'?'npm run dev -- --hostname 0.0.0.0 --port '+port:
    kind==='flask'?'.venv/bin/python -m flask --app '+entry+' run --host 0.0.0.0 --port '+port:
@@ -115,6 +140,7 @@
    const settings=disclosure('Ajustes opcionais'),portLabel=node('label','Porta do aplicativo'),portInput=node('input');portInput.type='number';portInput.min='1024';portInput.max='65535';portInput.value=info.php?'8080':info.python?'8000':'3000';portLabel.append(portInput);settings.append(portLabel);panel.append(settings);
    const notice=node('p','','run-status');notice.setAttribute('role','status');
    let pending=!!opts.hasEdits;
+   const runtimeReady=info.hasContainer;
    const markPending=()=>{pending=true;const b=panel.querySelector('[data-create-codespace]');if(b)b.disabled=true};
    if(info.phpPublic&&!info.hasContainer){
     const dbLabel=node('label','Usar MySQL de teste'),db=node('input');db.type='checkbox';db.checked=info.mysql;dbLabel.append(db);settings.append(dbLabel);db.onchange=()=>{prep.textContent=db.checked?'Preparar PHP e banco de teste':'Preparar PHP'};
@@ -130,22 +156,48 @@
      }catch(e){notice.textContent=e.message}
     };panel.append(prep);if(!opts.canPush)panel.append(node('small','Para preparar os arquivos automaticamente, sua conta precisa ter permissão para publicar nesta branch.'))
    }else if((info.node||info.python)&&!info.hasContainer){
-    const kindLabel=node('label','Como seu sistema começa?'),kind=node('select');
-    const choices=[...(info.node?[['node-start','Aplicativo JavaScript (Node.js)'],['node-vite','Site com Vite'],['node-next','Aplicativo Next.js']]:[]),...(info.python?[['flask','Sistema Python (Flask)'],['fastapi','API Python (FastAPI)']]:[])];
-    for(const [v,label] of choices){const o=node('option',label);o.value=v;kind.append(o)}
-    kindLabel.append(kind);panel.append(kindLabel);
+    const kindLabel=node('label','Como seu sistema começa?'),kind=node('select'),scriptLabel=node('label','Script do package.json'),scriptSelect=node('select');
+    scriptLabel.append(scriptSelect);scriptLabel.hidden=true;
+    const diagnostic=node('p',info.node?'Verificando scripts e gerenciador de pacotes…':'','run-status');diagnostic.setAttribute('role','status');panel.append(diagnostic);
+    let nodePlan=null;
+    const add=(select,value,label)=>{const o=node('option',label);o.value=value;select.append(o)};
+    const update=()=>{
+     const isNode=kind.value==='node-script';scriptLabel.hidden=!isNode;
+     entryLabel.hidden=!['flask','fastapi'].includes(kind.value);
+     prep.disabled=!opts.canPush||!kind.value||(isNode&&(!nodePlan?.automatic||!scriptSelect.value));
+    };
+    if(info.python){add(kind,'flask','Sistema Python (Flask)');add(kind,'fastapi','API Python (FastAPI)')}
+    kindLabel.append(kind);panel.append(kindLabel,scriptLabel);
     const entryLabel=node('label','Arquivo principal do servidor (ex.: app:app)'),entry=node('input');entry.value='app:app';entryLabel.append(entry);entryLabel.hidden=!['flask','fastapi'].includes(kind.value);
-    kind.onchange=()=>{entryLabel.hidden=!['flask','fastapi'].includes(kind.value)};settings.append(entryLabel);
+    kind.onchange=update;scriptSelect.onchange=update;settings.append(entryLabel);
     const namesLabel=node('label','Nomes das chaves privadas (opcional)'),names=node('input');names.placeholder='Ex.: API_KEY, MAIL_PASSWORD';names.autocomplete='off';namesLabel.append(names);settings.append(namesLabel);
     settings.append(node('small','Se não conhece esses nomes, deixe o campo vazio. Nunca informe os valores das chaves aqui.'));
     const prep=node('button','Preparar e revisar configuração','primary');prep.disabled=!opts.canPush;
     prep.onclick=()=>{
      try{
-      const files=runtimeFiles(kind.value,{port:portInput.value,secrets:names.value,entry:entry.value});
+      if(kind.value==='node-script'&&(!nodePlan?.automatic||!nodePlan.scripts.includes(scriptSelect.value)))throw Error('Selecione um script válido do projeto.');
+      const files=runtimeFiles(kind.value,{port:portInput.value,secrets:names.value,entry:entry.value,script:scriptSelect.value,mode:nodePlan?.modes[scriptSelect.value]});
       if(files.some(f=>opts.paths.includes(f.path)))throw Error('Já existe uma configuração. Nenhum arquivo foi substituído.');
       opts.stage(files);markPending();prep.disabled=true;notice.textContent='Configuração adicionada. Feche esta janela, revise o commit e publique na branch. Depois, volte aqui para iniciar o ambiente.';
      }catch(e){notice.textContent=e.message}
-    };panel.append(prep);if(!opts.canPush)panel.append(node('small','Para preparar os arquivos automaticamente, sua conta precisa ter permissão para publicar nesta branch.'))
+    };panel.append(prep);update();
+    if(info.node){
+     Promise.resolve().then(()=>opts.load('package.json')).then(raw=>{
+      nodePlan=inspectNode(opts.paths,raw);
+      diagnostic.textContent=nodePlan.framework+' · '+nodePlan.manager+'. '+(nodePlan.recommended?'Script sugerido: '+nodePlan.recommended+'.':'Nenhum script dev ou start declarado.')+
+       (nodePlan.vercel?' Funções Vercel exigem um runtime compatível e variáveis configuradas.':'');
+      if(nodePlan.automatic&&nodePlan.scripts.length){
+       add(kind,'node-script','Script Node.js do projeto');
+       add(scriptSelect,'','Selecione um script');
+       for(const s of nodePlan.scripts)add(scriptSelect,s,s);
+       if(nodePlan.recommended)scriptSelect.value=nodePlan.recommended;
+       kind.value='node-script';
+      }else if(!nodePlan.automatic)diagnostic.textContent+=' Gerenciador ou arquivos de lock exigem configuração manual.';
+      else diagnostic.textContent+=' Defina um script de servidor antes de preparar o ambiente.';
+      update()
+     }).catch(e=>{diagnostic.textContent='Não foi possível verificar package.json: '+e.message;update()})
+    }
+    if(!opts.canPush)panel.append(node('small','Para preparar os arquivos automaticamente, sua conta precisa ter permissão para publicar nesta branch.'))
    }else if(info.hasContainer)panel.append(node('small','Este repositório já tem um ambiente configurado. Confira a porta e use a lista abaixo para iniciar ou abrir a prévia.'));
    else panel.append(node('small','Para preparar PHP automaticamente, inclua public/index.php no repositório. Outros formatos precisam de uma configuração própria.'));
    const links=node('div',undefined,'row');
@@ -160,7 +212,7 @@
     machineLabel.append(machine);
     const refresh=node('button','Atualizar lista'),create=node('button','Criar ambiente de desenvolvimento','primary');
     const ackLabel=node('label','Entendo que o GitHub pode cobrar pelo uso deste ambiente'),ack=node('input');ack.type='checkbox';ackLabel.append(ack);
-    create.setAttribute('data-create-codespace','');create.disabled=true;ack.onchange=()=>{create.disabled=!ack.checked||!machine.value||pending};
+    create.setAttribute('data-create-codespace','');create.disabled=true;ack.onchange=()=>{create.disabled=!ack.checked||!machine.value||pending||!runtimeReady};
     let busy=false,alive=()=>id===session&&dialog?.open;
     const call=async(operation,extra={})=>opts.codespaces({operation,...extra});
     const draw=spaces=>{
@@ -206,11 +258,12 @@
        }
       }
      }catch(e){if(alive())notice.textContent='Não foi possível confirmar: '+e.message+' Consulte os ambientes no GitHub antes de repetir a criação.'}
-     finally{busy=false;refresh.disabled=false;create.disabled=!ack.checked||!machine.value||pending}
+     finally{busy=false;refresh.disabled=false;create.disabled=!ack.checked||!machine.value||pending||!runtimeReady}
     }
     refresh.onclick=()=>operate('machines');
-    create.onclick=()=>{if(ack.checked&&machine.value&&!pending)operate('create',{machine:machine.value,acknowledgeBilling:true})};
+    create.onclick=()=>{if(ack.checked&&machine.value&&!pending&&runtimeReady)operate('create',{machine:machine.value,acknowledgeBilling:true,baseSha:opts.baseSha})};
     controls.append(node('h3','Seus ambientes do GitHub'),node('small',opts.hasEdits?'Há alterações neste workspace. Publique-as na branch e volte para criar um ambiente atualizado.':'O ambiente usa os arquivos que já estão publicados nesta branch.'),refresh,machineLabel,ackLabel,create,list);
+    if(!runtimeReady)controls.append(node('small','Prepare e publique um arquivo devcontainer antes de criar o ambiente.'));
     panel.append(controls);queueMicrotask(()=>operate('machines'))
    }
    panel.append(notice);wrap.append(panel)
@@ -240,6 +293,6 @@
   if(!info.php&&!info.node&&!info.python&&!info.hasContainer&&!info.html.length)wrap.append(node('p','Não encontrei uma página que possa abrir automaticamente. Selecione o repositório no GitHub e configure a execução para a tecnologia desse projeto.'));
   wrap.append(status);dialog.append(wrap);document.body.append(dialog);dialog.showModal()
  }
- return {open,inspect,codespacesUrl,localPath,phpFiles,buildStatic,validPort,secretNames,previewUrl,runtimeFiles}
+ return {open,inspect,inspectNode,codespacesUrl,localPath,phpFiles,buildStatic,validPort,secretNames,previewUrl,runtimeFiles}
 });
 

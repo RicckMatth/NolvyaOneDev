@@ -85,7 +85,12 @@ test('Codespaces fica limitado ao repositório autorizado e exige confirmação 
  assert.equal(machine.body.machines[0].name,'basic');
  const noAck=await f.request('codespaces',{method:'POST',cookie,body:{repo:'alice/demo',branch:'main',operation:'create',machine:'basic',acknowledgeBilling:false}});
  assert.equal(noAck.status,400);assert.ok(!f.calls.some(x=>x.method==='POST'&&x.url==="https://api.github.com/repos/alice/demo/codespaces"));
- const created=await f.request('codespaces',{method:'POST',cookie,body:{repo:'alice/demo',branch:'main',operation:'create',machine:'basic',acknowledgeBilling:true}});
+ const body={repo:'alice/demo',branch:'main',operation:'create',machine:'basic',acknowledgeBilling:true,baseSha:base};
+ assert.equal((await f.request('codespaces',{method:'POST',cookie,body})).status,409);
+ f.setEntries([{path:'.devcontainer/devcontainer.json',mode:'100644',type:'blob',sha:base,size:100}]);
+ assert.equal((await f.request('codespaces',{method:'POST',cookie,body:{...body,baseSha:next}})).status,409);
+ assert.equal((await f.request('codespaces',{method:'POST',cookie,body:{...body,baseSha:undefined}})).status,400);
+ const created=await f.request('codespaces',{method:'POST',cookie,body});
  assert.equal(created.status,201);assert.equal(created.body.space.name,'new-space');
  const denied=await f.request('codespaces',{method:'POST',cookie,body:{repo:'alice/other',branch:'main',operation:'list'}});
  assert.equal(denied.status,403);
