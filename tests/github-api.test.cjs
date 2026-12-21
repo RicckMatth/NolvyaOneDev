@@ -102,3 +102,13 @@ test('bloqueia caminhos, segredos e destinos que são links',async()=>{
  const r=await f.request('review',{method:'POST',cookie,body:{repo:'alice/demo',branch:'main',folder:'site',files:[{path:'index.html',content:'x'}]}});assert.equal(r.status,409);
 });
 
+test('sincronização exige conta, instalação, branch e Codespace correspondentes',async()=>{
+ const f=fixture(),cookie=await f.connect();
+ const body={operation:'create',repo:'alice/demo',branch:'main',baseSha:base,codespace:'demo-one'};
+ assert.equal((await f.request('sync',{method:'POST',cookie,body,auth:'sb-bob'})).status,401);
+ assert.equal((await f.request('sync',{method:'POST',cookie,body,requestOrigin:'https://evil.example'})).status,403);
+ assert.equal((await f.request('sync',{method:'POST',cookie,body:{...body,repo:'alice/other'}})).status,403);
+ assert.equal((await f.request('sync',{method:'POST',cookie,body:{...body,baseSha:next}})).status,409);
+ assert.equal((await f.request('sync',{method:'POST',cookie,body:{...body,codespace:'other'}})).status,404);
+ assert.equal((await f.request('sync',{method:'POST',cookie,body})).status,503);
+});

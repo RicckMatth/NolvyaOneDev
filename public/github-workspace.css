@@ -100,3 +100,11 @@
 .nv-runner .run-advanced>small {display:block;color:var(--muted);line-height:1.5}
 @media(max-width:650px){.nv-runner .row{align-items:stretch}.nv-runner .run-link{overflow-wrap:anywhere}.nv-runner .run-frame{height:55dvh}}
 
+
+/* Live synchronization setup */
+.nv-live-sync {width:min(580px,calc(100vw - 24px));max-height:90dvh;overflow:auto}
+.nv-live-sync > .stack {padding:22px;gap:14px}
+.nv-live-sync p {color:var(--muted)}
+.nv-live-sync pre {white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f5fa;border:1px solid var(--line);border-radius:9px;padding:12px;margin:0;font:12px/1.5 Consolas,monospace}
+.nv-live-sync [role=status] {padding:10px 12px;background:#f0f4ff;border-radius:9px;color:#31519b;overflow-wrap:anywhere}
+@media(max-width:500px){.nv-live-sync > .stack {padding:16px}}

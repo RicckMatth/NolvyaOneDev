@@ -24,7 +24,7 @@ Para Node.js, o painel lê o `package.json` e identifica scripts de servidor (`d
 
 O painel exige uma configuração padrão em `.devcontainer/devcontainer.json` ou `.devcontainer.json` já publicada para criar um ambiente. O servidor confere a presença do arquivo e se o commit da branch ainda corresponde à cópia aberta. Essa verificação não garante que o comando, as dependências ou a porta funcionem. Revise a configuração antes de publicá-la. Instalações de dependências podem executar código do repositório no Codespace.
 
-As alterações locais devem ser publicadas antes da execução. O GitHub recebe a branch para criar o ambiente e pode cobrá-lo conforme uso e armazenamento. Pare o ambiente quando terminar. Não publique segredos no código. A sincronização ao vivo entre o editor e o Codespace ainda não está disponível.
+A configuração inicial do ambiente deve estar publicada antes da execução. Para alterações posteriores em arquivos existentes, consulte a sincronização ao vivo. O GitHub recebe a branch para criar o ambiente e pode cobrá-lo conforme uso e armazenamento. Pare o ambiente quando terminar. Não publique segredos no código. A sincronização opcional de arquivos existentes está descrita em [Sincronização ao vivo](live-sync.md).
 
 A configuração PHP instala PHP 8.3, extensões PDO MySQL e mbstring e Composer. Se houver `composer.json`, instala dependências sem executar scripts do Composer. Projetos que exigem scripts, outras extensões, rotas especiais ou variáveis diferentes precisam de ajustes no devcontainer. O servidor PHP embutido é destinado a desenvolvimento. O log fica em `/tmp/nolvya-php.log`.
 

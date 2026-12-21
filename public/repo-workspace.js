@@ -1,6 +1,6 @@
 (()=>{
  'use strict';
- let cloneDialog,editorDialog,active=null,save=null,onClose=null,view=null,selected='',cache=new Map(),timer=null,dirty=false,saveChain=Promise.resolve(true),requestId=0,reviewData=null;
+ let cloneDialog,editorDialog,active=null,save=null,onClose=null,view=null,selected='',cache=new Map(),timer=null,dirty=false,saveChain=Promise.resolve(true),requestId=0,reviewData=null,live=null;
  let codeReady=null,runnerReady=null,fileLimit=300;
  function loadCode(){
   if(window.NolvyaRepoCode)return Promise.resolve();
@@ -43,6 +43,9 @@
   editorDialog.setAttribute('aria-labelledby','nvRepoTitle');
   editorDialog.innerHTML='<header class="stack"><div class="head"><div><small>Cópia de trabalho · GitHub</small><h2 id="nvRepoTitle" data-title></h2></div><button data-exit>Fechar</button></div><div class="row"><button data-run class="primary">▶ Executar projeto</button><button data-sync>Atualizar branch</button><button data-commit class="primary">Revisar commit</button><button data-save>Salvar workspace</button><a data-github target="_blank" rel="noopener noreferrer" >Abrir no GitHub ↗</a></div></header><div class="body"><aside><label>Buscar arquivo<input data-file-search type="search" placeholder="Nome ou caminho"></label><button data-new>Novo arquivo</button><div class="file-list" data-files></div></aside><div class="editor-pane"><div class="file-head row"><strong data-path>Nenhum arquivo</strong><button data-delete disabled>Excluir</button><button data-revert disabled>Reverter arquivo</button></div><div class="code-host" data-code><p class="placeholder">Selecione um arquivo para editar.</p></div></div></div><footer><p data-notice role="status"></p></footer><section class="review stack" data-review hidden><div class="head"><h3>Revisar alterações</h3><button data-cancel-review>Fechar revisão</button></div><div data-diffs class="stack"></div><label>Mensagem do commit<input data-message maxlength="200" value="Atualiza arquivos pelo Nolvya One"></label><button data-publish class="primary">Publicar commit</button></section>';
   document.body.append(editorDialog);
+  const liveButton=el('button','Sincronização ao vivo');liveButton.type='button';liveButton.dataset.live='';
+  query(editorDialog,'[data-run]').after(liveButton);
+  liveButton.onclick=()=>live?.open().catch(e=>error(editorDialog,e));
   query(editorDialog,'[data-exit]').onclick=()=>closeEditor();
   editorDialog.addEventListener('cancel',e=>{e.preventDefault();closeEditor()});
   query(editorDialog,'[data-file-search]').oninput=()=>{fileLimit=300;renderFiles()};
@@ -109,7 +112,7 @@
  const editMap=()=>new Map(active.edits.map(x=>[x.path,x.content]));
  function setEdit(path,content){
   const m=editMap();m.set(path,content);active.edits=[...m].map(([path,content])=>({path,content}));reviewData=null;query(editorDialog,'[data-review]').hidden=true;
-  dirty=true;clearTimeout(timer);timer=setTimeout(()=>persist().catch(e=>error(editorDialog,e)),500);
+  dirty=true;live?.changed();clearTimeout(timer);timer=setTimeout(()=>persist().catch(e=>error(editorDialog,e)),500);
  }
  function persist(){
   clearTimeout(timer);timer=null;if(!active||!dirty)return saveChain;
@@ -162,7 +165,7 @@
   clearView();view=window.NolvyaRepoCode.create(query(editorDialog,'[data-code]'),p,content,value=>{
    if(active!==owner||selected!==p)return;
    const wasChanged=editMap().has(p);
-   if(cache.has(p)&&value===cache.get(p)){active.edits=active.edits.filter(x=>x.path!==p);reviewData=null;query(editorDialog,'[data-review]').hidden=true;dirty=true;clearTimeout(timer);timer=setTimeout(()=>persist(),500)}
+   if(cache.has(p)&&value===cache.get(p)){active.edits=active.edits.filter(x=>x.path!==p);reviewData=null;query(editorDialog,'[data-review]').hidden=true;dirty=true;live?.changed();clearTimeout(timer);timer=setTimeout(()=>persist(),500)}
    else setEdit(p,value);
    if(wasChanged!==editMap().has(p))renderFiles();actions()
   },()=>persist());
@@ -199,18 +202,19 @@
  }
  function revertFile(){
   const p=selected;if(!editMap().has(p)||!confirm('Descartar as alterações de '+p+'?'))return;
-  active.edits=active.edits.filter(x=>x.path!==p);dirty=true;persist();
+  active.edits=active.edits.filter(x=>x.path!==p);dirty=true;live?.changed();persist();
   if(treeMap().has(p))selectFile(p).catch(e=>error(editorDialog,e));
   else{selected='';++requestId;clearView();placeholder('Selecione um arquivo.');renderFiles();actions()}
  }
  async function syncBranch(){
-  const owner=active;await persist();
+  const owner=active;await live?.resetBase();await persist();
   const next=await api('clone?repo='+encodeURIComponent(owner.repo)+'&branch='+encodeURIComponent(owner.branch));
   if(active!==owner)return;
   const old=treeMap(),fresh=new Map(next.tree.map(x=>[x.path,x]));
   const conflicts=owner.edits.filter(e=>(old.get(e.path)?.sha||null)!==(fresh.get(e.path)?.sha||null));
   if(conflicts.length)throw Error('Há alterações remotas nos arquivos editados: '+conflicts.map(x=>x.path).slice(0,5).join(', ')+'. Reverta ou copie suas alterações antes de atualizar.');
   Object.assign(owner,{baseSha:next.baseSha,tree:next.tree,canPush:next.canPush});cache.clear();dirty=true;
+  await bindLive(owner);
   await persist();renderFiles();actions();if(selected)await selectFile(selected);
   tell(editorDialog,'Branch atualizada. Alterações locais preservadas.')
  }
@@ -236,10 +240,12 @@
   if(!reviewData||reviewData!==JSON.stringify(data))throw Error('As alterações mudaram. Revise novamente.');
   if(!message)throw Error('Informe uma mensagem de commit.');
   if(!confirm('Publicar commit em '+active.repo+' / '+active.branch+'?'))return;
+  await live?.resetBase();
   const b=query(editorDialog,'[data-publish]');b.disabled=true;editorDialog.inert=true;
   try{
    const r=await api('repo-publish',{...data,message});
    active.baseSha=r.sha;active.tree=r.tree;active.edits=[];cache.clear();reviewData=null;
+   await bindLive(active);
    query(editorDialog,'[data-review]').hidden=true;dirty=true;const saved=await persist();renderFiles();actions();
    if(selected)await selectFile(selected);
    const notice=query(editorDialog,'[data-notice]');notice.replaceChildren(el('span',saved===false?'Commit publicado. Falha ao salvar o workspace local. ':'Commit publicado. '));
@@ -248,13 +254,32 @@
  }
  async function closeEditor(){
   const ok=await persist();if(ok===false||dirty){if(!confirm('Há alterações não salvas. Fechar mesmo assim?'))return}
+  await live?.dispose();live=null;
   clearTimeout(timer);++requestId;clearView();editorDialog.close();active=null;save=null;cache.clear();selected='';reviewData=null;onClose?.();onClose=null
+ }
+ async function bindLive(owner){
+  await live?.dispose();live=null;
+  if(active!==owner)return;
+  const base=owner.baseSha;
+  live=window.NolvyaLiveSync?.attach({repo:owner.repo,branch:owner.branch,baseSha:base,api,
+   codespaces:body=>api('codespaces',{repo:owner.repo,branch:owner.branch,...body}),
+   edits:()=>owner.edits.map(e=>({...e})),tree:()=>owner.tree,
+   notice:message=>{if(active===owner)tell(editorDialog,message)},
+   async original(path){
+    if(active!==owner||owner.baseSha!==base||!safePath(path)||protectedPath(path))throw Error('Arquivo indisponível.');
+    if(cache.has(path))return cache.get(path);
+    const r=await api('repo-file?repo='+encodeURIComponent(owner.repo)+'&commit='+encodeURIComponent(base)+'&path='+encodeURIComponent(path));
+    if(active!==owner||owner.baseSha!==base)throw Error('A cópia foi atualizada.');
+    cache.set(path,r.content);return r.content
+   }});
+  query(editorDialog,'[data-live]').disabled=!live;
  }
  function open(project,saveFn,closeFn){
   mount();active=project.repoWorkspace;save=saveFn;onClose=closeFn;selected='';fileLimit=300;cache=new Map();dirty=false;reviewData=null;saveChain=Promise.resolve(true);
   query(editorDialog,'[data-title]').textContent=active.repo+' / '+active.branch;
   query(editorDialog,'[data-github]').href='https://github.com/'+active.repo;
   query(editorDialog,'[data-file-search]').value='';query(editorDialog,'[data-review]').hidden=true;
+  bindLive(active).catch(e=>error(editorDialog,e));
   placeholder('Selecione um arquivo para editar.');renderFiles();actions();tell(editorDialog,active.canPush?'Cópia de trabalho pronta.':'Acesso somente leitura no GitHub. Você pode editar a cópia local.');
   editorDialog.showModal();
   const first=active.tree.find(e=>e.path==='README.md')||active.tree.find(e=>e.type==='blob'&&!protectedPath(e.path)&&['100644','100755'].includes(e.mode)&&e.size<=1048576);

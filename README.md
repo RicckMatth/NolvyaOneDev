@@ -42,7 +42,7 @@ O arquivo `.env.example` mostra os nomes das variáveis. Não publique nem confi
 - Cadastro, confirmação por e-mail, login, recuperação de senha e renovação de sessão.
 - Workspace com busca, presets e editor visual baseado em GrapesJS, editor HTML/CSS/JS, páginas, camadas, mídia e exportação.
 - Projetos gratuitos locais; armazenamento em nuvem por conta quando habilitado na tabela de permissões.
-- As abas de back-end e GitHub ainda são demonstrações de interface. Não executam servidores nem autorizam repositórios.
+- Integração GitHub para cópias de trabalho, revisão e commits. O painel Codespaces e a sincronização opcional estão descritos em [Cópias de trabalho](docs/github-workspaces.md) e [Sincronização ao vivo](docs/live-sync.md).
 - O armazenamento em nuvem e as telas de pagamento não estão conectados a um processador de cobrança.
 
 ## Licenças
