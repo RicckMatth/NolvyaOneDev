@@ -48,3 +48,5 @@ O arquivo `.env.example` mostra os nomes das variáveis. Não publique nem confi
 ## Licenças
 
 Avisos das bibliotecas incluídas em `licenses/` e `public/THIRD_PARTY_NOTICES.txt`.
+
+Teste de publicacao GitHub pelo Nolvya One.
