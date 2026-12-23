@@ -27,7 +27,9 @@ test('cadastro válido cobre confirmação, sessão e e-mail duplicado',async()=
  const duplicate=await signup(req(valid),{env,fetcher:async()=>json({id:'id',identities:[]})});
  assert.equal(duplicate.status,400);
  const weak=await signup(req(valid),{env,fetcher:async()=>json({code:'weak_password'},422)});
- assert.match(weak.body.error,/senha/i)
+ assert.match(weak.body.error,/senha/i);assert.ok(weak.body.fields.password);
+ const registered=await signup(req(valid),{env,fetcher:async()=>json({code:'user_already_exists'},422)});
+ assert.ok(registered.body.fields.email)
 });
 test('IA exige sessão e cota e valida resposta estruturada',async()=>{
  const calls=[];
