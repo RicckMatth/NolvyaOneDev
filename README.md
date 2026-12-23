@@ -48,3 +48,7 @@ O arquivo `.env.example` mostra os nomes das variáveis. Não publique nem confi
 ## Licenças
 
 Avisos das bibliotecas incluídas em `licenses/` e `public/THIRD_PARTY_NOTICES.txt`.
+
+## Geração, login social e publicação
+
+Consulte [Configuração dos fluxos de produto](docs/product-setup.md) para habilitar a IA, os provedores sociais e o SQL de publicação. Os textos jurídicos são minutas para revisão. A publicação por link exige armazenamento em nuvem habilitado e não integra cobrança automática.
