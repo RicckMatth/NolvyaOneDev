@@ -4,7 +4,7 @@
  const hash=async text=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(x=>x.toString(16).padStart(2,'0')).join('');
  const safe=p=>typeof p==='string'&&p.length>0&&!/[\x00-\x1f\x7f\\:]/.test(p)&&p.split('/').every(x=>x&&x!=='.'&&x!=='..'&&!/^\.(?:git|github|devcontainer|nolvya|env)(?:\.|$)/i.test(x)&&! /^(?:\.npmrc|\.pypirc|\.netrc|id_(?:rsa|ed25519|ecdsa|dsa)(?:\.pub)?)$/i.test(x))&&!/\.(?:pem|key|p12|pfx|keystore)$/i.test(p);
  function attach(opts){
-  let session=null,known=new Map(),originals=new Map(),pending=null,timer=null,busy=false,blocked=false,generation=0,disposed=false;
+  let session=null,known=new Map(),originals=new Map(),pending=null,timer=null,busy=false,blocked=false,generation=0,disposed=false,idle=0,urgent=false;
   const panel=node('dialog');panel.className='nv-repo-dialog nv-live-sync';panel.setAttribute('aria-label','Sincronização ao vivo');
   const wrap=node('div');wrap.className='stack';panel.append(wrap);document.body.append(panel);
   const title=node('h2','Sincronização ao vivo'),desc=node('p','Envie alterações de arquivos existentes para um Codespace ativo, sem criar commits. O código passa pelo servidor Nolvya e pelo Supabase. Use apenas ambientes de desenvolvimento confiáveis.');
@@ -25,7 +25,7 @@
   close.onclick=()=>panel.close();
   panel.addEventListener('cancel',()=>{});
   function reset(){
-   clearInterval(timer);timer=null;session=null;pending=null;known.clear();originals.clear();blocked=false;generation++;
+   clearTimeout(timer);timer=null;session=null;pending=null;known.clear();originals.clear();blocked=false;idle=0;urgent=false;generation++;
    token.value='';cmd.textContent='';setup.hidden=true;start.hidden=false;stop.hidden=true;resume.hidden=true;label.hidden=false;
   }
   async function end(){
@@ -33,7 +33,10 @@
    if(old){try{await call('close',{id:old.id});tell('Sessão encerrada.')}catch{tell('Sincronização local encerrada. A sessão remota expirará em até 2 horas.')}}
   }
   stop.onclick=()=>end();
-  resume.onclick=()=>{blocked=false;resume.hidden=true;tick()};
+  function schedule(delay){
+   clearTimeout(timer);timer=setTimeout(()=>{timer=null;tick()},delay)
+  }
+  resume.onclick=()=>{blocked=false;resume.hidden=true;idle=0;schedule(0)};
   async function list(){
    select.replaceChildren();start.disabled=true;
    try{
@@ -54,7 +57,7 @@
     session=s;generation++;token.value=s.token;
     cmd.textContent='d=$(mktemp -d) && curl --proto "=https" --tlsv1.2 -fsS '+origin+'/sync-agent.py -o "$d/agent.py" && python3 "$d/agent.py" '+origin;
     setup.hidden=false;start.hidden=true;stop.hidden=false;label.hidden=true;
-    tell('Aguardando o agente no Codespace.');timer=setInterval(tick,8000);tick();
+    tell('Aguardando o agente no Codespace.');schedule(0);
    }catch(e){tell(e.message);start.disabled=false}
   };
   async function original(p){
@@ -62,8 +65,9 @@
    return originals.get(p)
   }
   async function tick(){
-   if(!session||busy||blocked||disposed)return;
-   const g=generation;busy=true;
+   if(!session||blocked||disposed)return;
+   if(busy){urgent=true;return}
+   const g=generation;busy=true;let delay=8000;
    try{
     const state=await call('status',{id:session.id});if(g!==generation)return;
     if(pending){
@@ -76,7 +80,7 @@
      }
      tell('Alterações sincronizadas com o Codespace.');
     }
-    if(!state.lastSeen||Date.now()-Date.parse(state.lastSeen)>30000){tell('Aguardando conexão do agente no Codespace.');return}
+    if(!state.lastSeen||Date.now()-Date.parse(state.lastSeen)>90000){delay=30000;tell('Aguardando conexão do agente no Codespace.');return}
     const edits=new Map(opts.edits().map(e=>[e.path,e.content])),tree=new Map(opts.tree().map(e=>[e.path,e]));
     const paths=[...new Set([...edits.keys(),...known.keys()])],files=[];let bytes=0,skipped=0;
     for(const p of paths){
@@ -90,17 +94,28 @@
      if(files.length===10||bytes+size>524288)break;
      files.push({path:p,content:desired,expectedHash});bytes+=size;
     }
-    if(!files.length){if(skipped)tell('Arquivos novos, excluídos, protegidos ou grandes foram ignorados.');return}
+    if(!files.length){
+     delay=[15000,30000,60000,120000][Math.min(idle++,3)];
+     if(skipped)tell('Arquivos novos, excluídos, protegidos ou grandes foram ignorados.');
+     return
+    }
+    idle=0;
     const result=await call('enqueue',{id:session.id,files});if(g!==generation)return;
     pending={id:result.id};tell('Alterações enviadas. Aguardando o agente.');
    }catch(e){if(g===generation){blocked=true;resume.hidden=false;tell('Sincronização pausada. '+e.message)}}
-   finally{busy=false}
+   finally{
+    busy=false;
+    if(session&&!blocked&&!disposed){
+     if(g!==generation||urgent){urgent=false;schedule(1200)}
+     else schedule(delay)
+    }
+   }
   }
   return {
    async open(){if(!panel.open)panel.showModal();if(!session)await list()},
-   changed(){if(session&&!blocked){clearTimeout(this.changeTimer);this.changeTimer=setTimeout(tick,1200)}},
-   async dispose(){disposed=true;clearTimeout(this.changeTimer);await end();panel.remove()},
-   async resetBase(){clearTimeout(this.changeTimer);await end()}
+   changed(){if(session&&!blocked){idle=0;if(busy)urgent=true;else schedule(1200)}},
+   async dispose(){disposed=true;await end();panel.remove()},
+   async resetBase(){await end()}
   }
  }
  window.NolvyaLiveSync={attach,hash,safe};

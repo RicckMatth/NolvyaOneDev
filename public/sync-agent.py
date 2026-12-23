@@ -16,6 +16,7 @@ import urllib.request
 import warnings
 
 LIMIT = 131072
+IDLE_DELAYS = (8, 16, 30, 45)
 SECRET = re.compile(r"-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16})\b")
 PROTECTED = re.compile(r"^(?:\.env(?:\..*)?|\.npmrc|\.pypirc|\.netrc|id_(?:rsa|ed25519|ecdsa|dsa)(?:\.pub)?)$", re.I)
 
@@ -122,6 +123,10 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def idle_delay(rounds):
+    return IDLE_DELAYS[min(max(rounds, 0), len(IDLE_DELAYS) - 1)]
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit("Uso: python3 sync-agent.py https://SEU-DOMINIO")
@@ -150,7 +155,9 @@ def main():
 
     print("Sincronização iniciada. Use Ctrl+C para parar. Nenhum commit será criado.", flush=True)
     pending_ack = None
+    idle_rounds = 0
     while True:
+        delay = idle_delay(idle_rounds)
         try:
             if identity(root) != ident:
                 raise SystemExit("A branch ou revisão mudou. Encerre e crie uma nova sessão.")
@@ -165,13 +172,20 @@ def main():
                 request(pending_ack)
                 pending_ack = None
                 print("Lote processado. Confira o status no Nolvya.", flush=True)
+                idle_rounds = 0
+                delay = idle_delay(0)
+            else:
+                delay = idle_delay(idle_rounds)
+                idle_rounds = min(idle_rounds + 1, len(IDLE_DELAYS) - 1)
         except urllib.error.HTTPError as e:
             if e.code in (401, 403, 404, 409):
                 raise SystemExit("Sessão encerrada ou conflito de sessão. Confira o Nolvya.")
             print("Falha temporária no serviço. Tentando novamente.", flush=True)
+            delay = 30
         except (OSError, ValueError, subprocess.SubprocessError):
             print("Falha temporária de conexão. Tentando novamente.", flush=True)
-        time.sleep(8)
+            delay = 30
+        time.sleep(delay)
 
 
 if __name__ == "__main__":

@@ -17,6 +17,10 @@ A função envia alterações de arquivos existentes da cópia GitHub do Nolvya 
 4. Edite arquivos existentes no Nolvya. O agente verifica o conteúdo local antes de substituir o arquivo. Se houver conflito, confira e resolva no Codespace antes de retomar. Use o recarregamento ou o servidor de desenvolvimento do projeto para visualizar as mudanças.
 5. Ao terminar, clique em **Encerrar sessão** e pressione Ctrl+C no terminal. Revise e publique o commit pelo Nolvya ou pelo GitHub quando quiser. As alterações já aplicadas permanecem no Codespace.
 
+## Consultas e consumo
+
+Quando não há alterações, o editor espaça as consultas gradualmente até 120 segundos. Uma edição antecipa a próxima consulta. O agente do Codespace espaça suas consultas até 45 segundos durante a ociosidade, então a primeira alteração pode levar até esse intervalo para chegar. Durante o processamento de um lote, o editor volta a consultar a cada 8 segundos. Reinicie o agente com o comando da versão atualizada para usar o novo intervalo.
+
 ## Limites e segurança
 
 - A sincronização é do Nolvya para o Codespace. Alterações feitas no terminal não são importadas automaticamente.

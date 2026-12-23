@@ -52,6 +52,9 @@ class AgentTests(unittest.TestCase):
             self.assertEqual(agent.apply_file(self.root, {**self.item, "path": path}), "error")
         self.assertEqual(agent.apply_file(self.root, {**self.item, "content": "-----BEGIN PRIVATE KEY-----"}), "error")
 
+    def test_idle_delay_is_bounded(self):
+        self.assertEqual([agent.idle_delay(i) for i in range(6)], [8, 16, 30, 45, 45, 45])
+
     def test_identity(self):
         old = os.environ.get("CODESPACE_NAME")
         os.environ["CODESPACE_NAME"] = "test-space"
