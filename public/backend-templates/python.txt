@@ -1,0 +1,106 @@
+import hmac
+import json
+import math
+import os
+import sqlite3
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parent
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+TOKEN = os.environ.get("NOLVYA_API_TOKEN", "")
+if len(TOKEN.encode()) < 32:
+    raise SystemExit("Configure NOLVYA_API_TOKEN com pelo menos 32 bytes.")
+(ROOT / "var").mkdir(mode=0o700, exist_ok=True)
+db = sqlite3.connect(ROOT / "var" / "data.sqlite")
+db.row_factory = sqlite3.Row
+db.execute(CONFIG["queries"]["create"])
+db.commit()
+route = "/api/" + CONFIG["resource"]
+
+
+def valid(value):
+    if not isinstance(value, dict) or set(value) != {f["name"] for f in CONFIG["fields"]}:
+        return False
+    for field in CONFIG["fields"]:
+        v = value[field["name"]]
+        if field["type"] == "string" and not (isinstance(v, str) and len(v) <= 4096):
+            return False
+        if field["type"] == "number" and not (type(v) in (int, float) and math.isfinite(v)):
+            return False
+        if field["type"] == "boolean" and type(v) is not bool:
+            return False
+    return True
+
+
+def row(record):
+    if record is None:
+        return None
+    result = dict(record)
+    for f in CONFIG["fields"]:
+        if f["type"] == "boolean":
+            result[f["name"]] = bool(result[f["name"]])
+    return result
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send(self, status, data):
+        body = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def handle_api(self):
+        if self.path == "/health" and self.command == "GET":
+            return self.send(200, {"status": "ok"})
+        if not hmac.compare_digest(self.headers.get("Authorization", "").encode(), ("Bearer " + TOKEN).encode()):
+            return self.send(401, {"error": "Não autorizado."})
+        match = re.fullmatch(re.escape(route) + r"(?:/([1-9][0-9]{0,14}))?", self.path)
+        if not match:
+            return self.send(404, {"error": "Rota inexistente."})
+        ident = int(match[1]) if match[1] else None
+        q = CONFIG["queries"]
+        try:
+            if self.command == "GET":
+                if ident is None:
+                    return self.send(200, [row(r) for r in db.execute(q["list"]).fetchall()])
+                result = row(db.execute(q["get"], (ident,)).fetchone())
+                return self.send(200 if result else 404, result or {"error": "Registro não encontrado."})
+            if self.command == "DELETE" and ident:
+                changed = db.execute(q["delete"], (ident,)).rowcount
+                db.commit()
+                return self.send(200 if changed else 404, {"deleted": bool(changed)})
+            if not (self.command == "POST" and ident is None or self.command == "PUT" and ident):
+                return self.send(405, {"error": "Método indisponível."})
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if size < 1 or size > 65536:
+                    return self.send(413, {"error": "Tamanho inválido."})
+                value = json.loads(self.rfile.read(size))
+            except (ValueError, UnicodeError):
+                return self.send(400, {"error": "JSON inválido."})
+            if not valid(value):
+                return self.send(400, {"error": "Campos inválidos."})
+            args = tuple(value[f["name"]] for f in CONFIG["fields"])
+            if ident is None:
+                cur = db.execute(q["insert"], args)
+                db.commit()
+                return self.send(201, {"id": cur.lastrowid})
+            changed = db.execute(q["update"], args + (ident,)).rowcount
+            db.commit()
+            return self.send(200 if changed else 404, {"updated": bool(changed)})
+        except sqlite3.Error:
+            db.rollback()
+            return self.send(500, {"error": "Falha interna."})
+
+    do_GET = do_POST = do_PUT = do_DELETE = handle_api
+
+    def log_message(self, format, *args):
+        pass
+
+
+HTTPServer(("127.0.0.1", int(os.environ.get("PORT", "3000"))), Handler).serve_forever()

@@ -1,0 +1,44 @@
+"""Teste local da API gerada. Cria e remove um registro de teste."""
+import json
+import os
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+config = json.loads((Path(__file__).parent / "config.json").read_text(encoding="utf-8"))
+token = os.environ.get("NOLVYA_API_TOKEN", "")
+if len(token.encode()) < 32:
+    raise SystemExit("Configure NOLVYA_API_TOKEN no ambiente.")
+base = "http://127.0.0.1:" + os.environ.get("PORT", "3000")
+route = "/api/" + config["resource"]
+
+
+def request(method, path, data=None, authorized=True):
+    headers = {"Content-Type": "application/json"}
+    if authorized:
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(base + path, method=method, headers=headers,
+                                 data=json.dumps(data).encode() if data is not None else None)
+    with urllib.request.urlopen(req, timeout=10) as response:
+        return json.load(response)
+
+
+request("GET", "/health", authorized=False)
+try:
+    request("GET", route, authorized=False)
+    raise AssertionError("A rota deveria exigir autenticação.")
+except urllib.error.HTTPError as e:
+    if e.code != 401:
+        raise
+sample = {f["name"]: {"string": "Teste Nolvya", "number": 1, "boolean": True}[f["type"]]
+          for f in config["fields"]}
+ident = None
+try:
+    ident = request("POST", route, sample)["id"]
+    found = request("GET", route + "/" + str(ident))
+    assert all(found[k] == v for k, v in sample.items())
+    request("PUT", route + "/" + str(ident), sample)
+finally:
+    if ident is not None:
+        request("DELETE", route + "/" + str(ident))
+print("Verificações da API concluídas.")

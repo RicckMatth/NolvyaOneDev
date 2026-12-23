@@ -118,6 +118,65 @@ def apply_file(root, item):
             os.close(fd)
 
 
+def read_tracked(root, path):
+    """Read only tracked regular UTF-8 files without following symlinks."""
+    if not safe_path(path):
+        return None
+    fd = None
+    try:
+        tracked = git(root, "ls-files", "--stage", "--error-unmatch", "--", path)
+        if not re.match(r"^(100644|100755) [a-f0-9]{40} 0\t", tracked):
+            return None
+        fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        parts = path.split("/")
+        for part in parts[:-1]:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        f = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+        with os.fdopen(f, "rb") as stream:
+            st = os.fstat(stream.fileno())
+            if not stat.S_ISREG(st.st_mode) or st.st_size > LIMIT:
+                return None
+            data = stream.read(LIMIT + 1)
+        if len(data) > LIMIT or b"\0" in data:
+            return None
+        content = data.decode("utf-8")
+        return None if SECRET.search(content) else content
+    except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
+        return None
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+def head_hash(root, path):
+    if not safe_path(path):
+        return None
+    try:
+        spec = "HEAD:" + path
+        size = int(git(root, "cat-file", "-s", spec))
+        if size > LIMIT:
+            return None
+        data = subprocess.check_output(["git", "-C", str(root), "cat-file", "blob", spec],
+                                       stderr=subprocess.DEVNULL, timeout=10)
+        if len(data) > LIMIT or b"\0" in data or SECRET.search(data.decode("utf-8")):
+            return None
+        return digest(data)
+    except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
+        return None
+
+
+def changed_paths(root, seen):
+    try:
+        raw = subprocess.check_output(["git", "-C", str(root), "diff", "--name-only",
+                                       "--no-renames", "-z", "HEAD", "--"], timeout=10)
+        paths = {p.decode("utf-8") for p in raw.split(b"\0") if p}
+        return sorted(paths | set(seen))
+    except (OSError, UnicodeError, subprocess.SubprocessError):
+        return []
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -155,6 +214,7 @@ def main():
 
     print("Sincronização iniciada. Use Ctrl+C para parar. Nenhum commit será criado.", flush=True)
     pending_ack = None
+    seen = {}
     idle_rounds = 0
     while True:
         delay = idle_delay(idle_rounds)
@@ -168,6 +228,9 @@ def main():
             batch = data.get("batch")
             if batch:
                 results = [{"path": f["path"], "status": apply_file(root, f)} for f in batch["files"]]
+                for f, result in zip(batch["files"], results):
+                    if result["status"] == "applied":
+                        seen[f["path"]] = digest(f["content"].encode("utf-8"))
                 pending_ack = {"operation": "ack", "id": batch["id"], "results": results}
                 request(pending_ack)
                 pending_ack = None
@@ -175,7 +238,34 @@ def main():
                 idle_rounds = 0
                 delay = idle_delay(0)
             else:
-                delay = idle_delay(idle_rounds)
+                # Offer local changes for explicit review. Never send untracked files.
+                offered = False
+                for path in changed_paths(root, seen):
+                    content = read_tracked(root, path)
+                    if content is None:
+                        continue
+                    current = digest(content.encode("utf-8"))
+                    baseline = seen.get(path) or head_hash(root, path)
+                    if baseline is None or current == baseline:
+                        continue
+                    try:
+                        request({"operation": "offer", "identity": ident,
+                                 "file": {"path": path, "content": content, "baseHash": baseline}})
+                    except urllib.error.HTTPError as e:
+                        if e.code == 409:
+                            continue
+                        # Older servers do not support inbound sync.
+                        if e.code == 503:
+                            break
+                        raise
+                    seen[path] = current
+                    offered = True
+                    break
+                if offered:
+                    idle_rounds = 0
+                    delay = idle_delay(0)
+                else:
+                    delay = idle_delay(idle_rounds)
                 idle_rounds = min(idle_rounds + 1, len(IDLE_DELAYS) - 1)
         except urllib.error.HTTPError as e:
             if e.code in (401, 403, 404, 409):

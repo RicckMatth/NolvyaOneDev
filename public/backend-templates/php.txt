@@ -1,0 +1,75 @@
+<?php
+declare(strict_types=1);
+$config = json_decode(file_get_contents(__DIR__ . '/config.json'), true, 512, JSON_THROW_ON_ERROR);
+$token = getenv('NOLVYA_API_TOKEN') ?: '';
+if (strlen($token) < 32) {
+    http_response_code(503);
+    exit('Configure NOLVYA_API_TOKEN com pelo menos 32 bytes.');
+}
+function reply(int $status, mixed $data): never {
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    exit;
+}
+function valid(mixed $data, array $fields): bool {
+    if (!is_array($data) || count($data) !== count($fields)) return false;
+    foreach ($fields as $f) {
+        if (!array_key_exists($f['name'], $data)) return false;
+        $v = $data[$f['name']];
+        if ($f['type'] === 'string' && (!is_string($v) || strlen($v) > 4096)) return false;
+        if ($f['type'] === 'number' && ((!is_int($v) && !is_float($v)) || !is_finite((float)$v))) return false;
+        if ($f['type'] === 'boolean' && !is_bool($v)) return false;
+    }
+    return true;
+}
+function normalize(array $row, array $fields): array {
+    foreach ($fields as $f) if ($f['type'] === 'boolean') $row[$f['name']] = (bool)$row[$f['name']];
+    return $row;
+}
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$method = $_SERVER['REQUEST_METHOD'];
+if ($path === '/health' && $method === 'GET') reply(200, ['status' => 'ok']);
+$auth = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+if (!hash_equals('Bearer ' . $token, $auth)) reply(401, ['error' => 'Não autorizado.']);
+$route = '/api/' . $config['resource'];
+if (!preg_match('~^' . preg_quote($route, '~') . '(?:/([1-9][0-9]{0,14}))?$~D', (string)$path, $m))
+    reply(404, ['error' => 'Rota inexistente.']);
+$id = isset($m[1]) ? (int)$m[1] : null;
+try {
+    if (!is_dir(__DIR__ . '/var')) mkdir(__DIR__ . '/var', 0700, true);
+    $db = new PDO('sqlite:' . __DIR__ . '/var/data.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $db->exec($config['queries']['create']);
+    $q = $config['queries'];
+    if ($method === 'GET') {
+        if ($id === null) {
+            $rows = $db->query($q['list'])->fetchAll(PDO::FETCH_ASSOC);
+            reply(200, array_map(fn($r) => normalize($r, $config['fields']), $rows));
+        }
+        $stmt = $db->prepare($q['get']); $stmt->execute([$id]); $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        reply($row ? 200 : 404, $row ? normalize($row, $config['fields']) : ['error' => 'Registro não encontrado.']);
+    }
+    if ($method === 'DELETE' && $id !== null) {
+        $stmt = $db->prepare($q['delete']); $stmt->execute([$id]);
+        reply($stmt->rowCount() ? 200 : 404, ['deleted' => (bool)$stmt->rowCount()]);
+    }
+    if (!(($method === 'POST' && $id === null) || ($method === 'PUT' && $id !== null)))
+        reply(405, ['error' => 'Método indisponível.']);
+    $raw = file_get_contents('php://input', false, null, 0, 65537);
+    if ($raw === false || strlen($raw) > 65536) reply(413, ['error' => 'Corpo muito grande.']);
+    $data = json_decode($raw, true);
+    if (!valid($data, $config['fields'])) reply(400, ['error' => 'Campos inválidos.']);
+    $args = [];
+    foreach ($config['fields'] as $f) $args[] = $f['type'] === 'boolean' ? (int)$data[$f['name']] : $data[$f['name']];
+    if ($id === null) {
+        $stmt = $db->prepare($q['insert']); $stmt->execute($args);
+        reply(201, ['id' => (int)$db->lastInsertId()]);
+    }
+    $args[] = $id;
+    $stmt = $db->prepare($q['update']); $stmt->execute($args);
+    reply($stmt->rowCount() ? 200 : 404, ['updated' => (bool)$stmt->rowCount()]);
+} catch (Throwable $e) {
+    reply(500, ['error' => 'Falha interna.']);
+}

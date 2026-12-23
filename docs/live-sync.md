@@ -29,3 +29,9 @@ Quando não há alterações, o editor espaça as consultas gradualmente até 12
 - O detector bloqueia alguns padrões conhecidos de credenciais e não cobre todos os segredos. Revise o código antes de sincronizar.
 - O conteúdo de um lote é removido após a confirmação do agente. Sessões encerradas ou expiradas e seus lotes podem ser removidos depois de 24 horas executando `select public.nolvya_sync_prune();` como administrador. Configure uma rotina administrativa se precisar de limpeza automática.
 - A sincronização não instala dependências, inicia servidores ou reinicia processos. Use ambientes de desenvolvimento confiáveis.
+
+## Receber alterações do Codespace
+
+Execute também `supabase/sync-incoming.sql` no mesmo projeto Supabase e atualize o deploy. Encerre a sessão anterior e inicie uma nova com o agente atualizado. Em **Sincronização ao vivo**, use **Revisar alterações do Codespace** para comparar o conteúdo. Escolha a versão do Codespace ou mantenha a do Nolvya. A segunda opção envia a versão do Nolvya na próxima sincronização, após confirmação. A atualização da branch também oferece revisão dos arquivos em conflito.
+
+A recepção cobre arquivos de texto rastreados existentes na revisão base, de até 128 KB. Arquivos novos, excluídos, links e caminhos protegidos continuam fora do fluxo. A sincronização não cria commits. O conteúdo recebido passa pelo Supabase até a revisão ou a limpeza da sessão.

@@ -1,0 +1,4 @@
+.nv-tools-dialog{width:min(700px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:22px;background:#fff;color:#182235;border:1px solid #dce2ec;border-radius:18px;box-shadow:0 24px 70px #18223530;font:14px/1.5 system-ui,sans-serif}
+.nv-tools-dialog::backdrop{background:#1f293b61}
+.nv-tools-dialog .stack{display:grid;gap:12px}.nv-tools-dialog .row,.nv-tools-dialog .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.nv-tools-dialog .head{justify-content:space-between}
+.nv-tools-dialog h2,.nv-tools-dialog h3,.nv-tools-dialog p{margin:0}.nv-tools-dialog button{cursor:pointer;border:1px solid #d4dce8;border-radius:9px;background:#f4f7fc;color:#233451;padding:8px 12px;font:inherit}.nv-tools-dialog button:focus-visible{outline:2px solid #3862ff;outline-offset:2px}.nv-tools-dialog label{display:block}

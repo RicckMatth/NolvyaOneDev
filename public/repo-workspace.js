@@ -46,6 +46,8 @@
   const liveButton=el('button','Sincronização ao vivo');liveButton.type='button';liveButton.dataset.live='';
   query(editorDialog,'[data-run]').after(liveButton);
   liveButton.onclick=()=>live?.open().catch(e=>error(editorDialog,e));
+  const tools=el('button','Ferramentas');liveButton.after(tools);
+  tools.onclick=()=>window.NolvyaTools?.open(repoTools());
   query(editorDialog,'[data-exit]').onclick=()=>closeEditor();
   editorDialog.addEventListener('cancel',e=>{e.preventDefault();closeEditor()});
   query(editorDialog,'[data-file-search]').oninput=()=>{fileLimit=300;renderFiles()};
@@ -170,6 +172,31 @@
    if(wasChanged!==editMap().has(p))renderFiles();actions()
   },()=>persist());
  }
+ function repoTools(){
+  const owner=active,project=window.NolvyaBridge.get(),base=owner.baseSha;
+  return {
+   getProject:()=>active===owner?project:null,
+   stageBackend:async files=>{
+    if(active!==owner||owner.baseSha!==base)throw Error('A cópia mudou.');
+    const prefix='nolvya-backend/',tree=treeMap(),edits=editMap();
+    const list=Object.entries(files).map(([name,content])=>({path:prefix+name,content}));
+    if(list.some(f=>!safePath(f.path)||protectedPath(f.path)||tree.has(f.path)||edits.has(f.path)))throw Error('Já existem arquivos nessa pasta. Preserve-os e escolha outro local no editor.');
+    list.forEach(f=>setEdit(f.path,f.content));renderFiles();actions();
+    if(await persist()===false)throw Error('Não foi possível salvar o workspace.')
+   },
+   files:async()=>{
+    const result=Object.fromEntries([...cache,...editMap()].filter(([,v])=>typeof v==='string'));
+    return result
+   },
+   restore:async data=>{
+    if(active!==owner||owner.baseSha!==base||!data.repo||data.repo.baseSha!==base||data.repo.repo!==owner.repo||data.repo.branch!==owner.branch)throw Error('A versão pertence a outra revisão.');
+    if(!Array.isArray(data.repo.edits)||data.repo.edits.some(e=>!safePath(e.path)||protectedPath(e.path)||!(typeof e.content==='string'||e.content===null)))throw Error('Versão inválida.');
+    owner.edits=data.repo.edits.map(e=>({...e}));dirty=true;live?.changed();renderFiles();actions();
+    if(selected)await selectFile(selected);
+   },
+   save:()=>persist()
+  }
+ }
  async function openRunner(){
   const owner=active,base=owner.baseSha;await loadRunner();
   if(active!==owner||owner.baseSha!==base||!editorDialog.open)return;
@@ -206,13 +233,50 @@
   if(treeMap().has(p))selectFile(p).catch(e=>error(editorDialog,e));
   else{selected='';++requestId;clearView();placeholder('Selecione um arquivo.');renderFiles();actions()}
  }
+ async function resolveBranchConflicts(owner,next,conflicts){
+  const initial=JSON.stringify(owner.edits),fresh=new Map(next.tree.map(x=>[x.path,x]));
+  const d=el('dialog',undefined,'nv-repo-dialog nv-tools-dialog'),box=el('div',undefined,'stack');
+  d.setAttribute('aria-label','Revisar conflitos da branch');d.append(box);document.body.append(d);
+  box.append(el('h2','Revisar conflitos da branch'),el('p','Escolha a versão de cada arquivo antes de atualizar a cópia.'));
+  const decisions=new Map();
+  try{
+   for(const edit of conflicts){
+    const entry=fresh.get(edit.path);let remote=null;
+    if(entry){
+     const r=await api('repo-file?repo='+encodeURIComponent(owner.repo)+'&commit='+encodeURIComponent(next.baseSha)+'&path='+encodeURIComponent(edit.path));remote=r.content
+    }
+    const card=el('details'),summary=el('summary',edit.path);card.append(summary);
+    const diff=el('div',undefined,'diff');
+    for(const [label,value] of [['Nolvya',edit.content],['GitHub',remote]]){
+     const col=el('div');col.append(el('small',label),el('pre',value===null?'(excluído)':value));diff.append(col)
+    }
+    const choice=el('select');choice.setAttribute('aria-label','Versão de '+edit.path);
+    choice.append(option('','Escolha uma versão'),option('local','Manter Nolvya'),option('remote','Usar GitHub'));
+    choice.onchange=()=>decisions.set(edit.path,choice.value);
+    card.append(diff,choice);box.append(card)
+   }
+   const actions=el('div',undefined,'row'),cancel=el('button','Cancelar'),apply=el('button','Atualizar com escolhas','primary'),msg=el('p');
+   actions.append(cancel,apply);box.append(msg,actions);
+   return await new Promise(resolve=>{
+    let finished=false;const finish=v=>{if(finished)return;finished=true;d.close();d.remove();resolve(v)};
+    cancel.onclick=()=>finish(false);d.addEventListener('cancel',e=>{e.preventDefault();finish(false)});
+    apply.onclick=()=>{
+     if(conflicts.some(c=>!['local','remote'].includes(decisions.get(c.path)))){msg.textContent='Escolha uma versão para cada arquivo.';return}
+     if(active!==owner||JSON.stringify(owner.edits)!==initial){msg.textContent='A cópia mudou. Cancele e revise novamente.';return}
+     owner.edits=owner.edits.filter(e=>decisions.get(e.path)!=='remote'&&!(decisions.get(e.path)==='local'&&e.content===null&&!fresh.has(e.path)));
+     finish(true)
+    };d.showModal()
+   })
+  }catch(e){d.remove();throw e}
+ }
  async function syncBranch(){
   const owner=active;await live?.resetBase();await persist();
   const next=await api('clone?repo='+encodeURIComponent(owner.repo)+'&branch='+encodeURIComponent(owner.branch));
   if(active!==owner)return;
   const old=treeMap(),fresh=new Map(next.tree.map(x=>[x.path,x]));
   const conflicts=owner.edits.filter(e=>(old.get(e.path)?.sha||null)!==(fresh.get(e.path)?.sha||null));
-  if(conflicts.length)throw Error('Há alterações remotas nos arquivos editados: '+conflicts.map(x=>x.path).slice(0,5).join(', ')+'. Reverta ou copie suas alterações antes de atualizar.');
+  if(conflicts.length&&!await resolveBranchConflicts(owner,next,conflicts))return;
+  if(active!==owner)return;
   Object.assign(owner,{baseSha:next.baseSha,tree:next.tree,canPush:next.canPush});cache.clear();dirty=true;
   await bindLive(owner);
   await persist();renderFiles();actions();if(selected)await selectFile(selected);
@@ -265,6 +329,15 @@
    codespaces:body=>api('codespaces',{repo:owner.repo,branch:owner.branch,...body}),
    edits:()=>owner.edits.map(e=>({...e})),tree:()=>owner.tree,
    notice:message=>{if(active===owner)tell(editorDialog,message)},
+   async current(path){
+    const edits=editMap();return edits.has(path)?edits.get(path):this.original(path)
+   },
+   async applyIncoming(path,content){
+    if(active!==owner||owner.baseSha!==base||!treeMap().has(path)||protectedPath(path))throw Error('Arquivo indisponível.');
+    setEdit(path,content);renderFiles();actions();
+    if(selected===path)await selectFile(path);
+    if(await persist()===false)throw Error('Não foi possível salvar a versão recebida.')
+   },
    async original(path){
     if(active!==owner||owner.baseSha!==base||!safePath(path)||protectedPath(path))throw Error('Arquivo indisponível.');
     if(cache.has(path))return cache.get(path);
@@ -282,6 +355,7 @@
   bindLive(active).catch(e=>error(editorDialog,e));
   placeholder('Selecione um arquivo para editar.');renderFiles();actions();tell(editorDialog,active.canPush?'Cópia de trabalho pronta.':'Acesso somente leitura no GitHub. Você pode editar a cópia local.');
   editorDialog.showModal();
+  window.NolvyaTools?.recover(repoTools());
   const first=active.tree.find(e=>e.path==='README.md')||active.tree.find(e=>e.type==='blob'&&!protectedPath(e.path)&&['100644','100755'].includes(e.mode)&&e.size<=1048576);
   if(first)selectFile(first.path).catch(e=>error(editorDialog,e))
  }

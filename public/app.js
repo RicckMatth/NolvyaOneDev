@@ -19,11 +19,13 @@ async function start(){
  }catch(e){console.error('Falha ao conferir armazenamento Nolvya',e);storageMode='local';projects=localProjects;window.nolvyaStorageNotice=e.code==='PGRST205'||e.code==='42P01'?'Banco do Nolvya ainda não configurado. Seus projetos continuam neste dispositivo.':'Não foi possível confirmar o armazenamento em nuvem. Seus projetos permanecem neste dispositivo.'}
  presets=await (await fetch('/presets.json')).json()
  const name=activeUser.user_metadata?.full_name||activeUser.email?.split('@')[0]||'Minha conta';$('#accountName').textContent=name;$('#accountMeta').textContent=activeUser.email||'Conta Nolvya';$('#userInitial').textContent=(name.trim()[0]||'N').toUpperCase();$('#workspaceInitial').textContent=(name.trim()[0]||'N').toUpperCase();$('#welcomeInitial').textContent=(name.trim()[0]||'N').toUpperCase()
+ window.NolvyaTools?.configure({userId:activeUser.id,cloud:storageMode==='cloud'});
  updateStorageUi();init();document.body.inert=false;if(window.nolvyaStorageNotice)toast(window.nolvyaStorageNotice)
  }catch(e){console.error(e);window.NolvyaAuth?.clear();location.replace('/login.html')}
 }
 function updateStorageUi(){const cloud=storageMode==='cloud';$('#storageLabel').textContent=cloud?'Armazenamento em nuvem':'Armazenamento neste dispositivo';$('#storageState').textContent=cloud?'Sincronizado':'Ativo';$('#storageInfo').textContent=cloud?'Seus projetos sincronizam com sua conta.':'Seus projetos gratuitos ficam neste navegador.';$('#saveLabel').textContent=cloud?'Sincronizado na nuvem':'Salvo neste dispositivo';$('#editorStorageStatus').textContent=cloud?'sincronizado na nuvem':'salvo neste dispositivo';$('#welcomeStorage').textContent=cloud?'sincronizado na nuvem':'privado neste dispositivo';$('#userDataNote').innerHTML=cloud?'<b>Como seus dados funcionam:</b> este workspace tem armazenamento em nuvem habilitado. Seus projetos são privados e isolados por conta.':'<b>Como seus dados funcionam:</b> sua conta protege o acesso ao workspace. Na modalidade gratuita, os projetos ficam neste navegador e neste dispositivo. O armazenamento em nuvem é habilitado apenas para contas com esse benefício.'}
 function saveProjects(){
+ if(currentProject)window.NolvyaTools?.later(currentProject);
  if(storageMode==='cloud'){const snapshot=JSON.parse(JSON.stringify(projects));$('#saveLabel').textContent='Sincronizando…';cloudQueue=cloudQueue.catch(()=>false).then(()=>saveCloudProjects(snapshot));return cloudQueue}
  $('#saveLabel').textContent='Salvando…';try{localStorage.setItem(storageKey,JSON.stringify(projects));$('#saveLabel').textContent='Salvo neste dispositivo';return Promise.resolve(true)}
  catch(e){$('#saveLabel').textContent='Não salvo';toast('O navegador ficou sem espaço. Exporte seus projetos e remova arquivos de mídia grandes.');return Promise.resolve(false)}
@@ -133,6 +135,7 @@ function openProject(id){
  $('#editorStack').textContent=$('#backendStackLabel').textContent=p.tech
  $('#editorPresetLabel').textContent=p.preset
  currentFile=keys[0];setView('editor');setEditorTab('visual')
+ window.NolvyaTools?.recover(toolContext())
 }
 function html(p=currentProject,visual=false){
  const doc=new DOMParser().parseFromString(p.code,'text/html')
@@ -258,7 +261,7 @@ function showIntegrationGuide(i,global){
  actions.append(link,close);d.append(title,intro,list,actions);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()
 }
 let confirmAction=null;function showConfirm(title,text,button,action){$('#confirmTitle').textContent=title;$('#confirmText').textContent=text;$('#confirmOkay').textContent=button;confirmAction=action;$('#confirmOverlay').classList.add('open')}
-function askDelete(id){const p=projects.find(x=>x.id===id);showConfirm('Excluir este projeto?',`“${p?.name||'Projeto'}” será removido ${storageMode==='cloud'?'da nuvem':'deste dispositivo'}. Esta ação não pode ser desfeita.`,'Excluir',()=>{projects=projects.filter(x=>x.id!==id);saveProjects();renderProjects();toast('Projeto removido.')})}
+function askDelete(id){const p=projects.find(x=>x.id===id);showConfirm('Excluir este projeto?',`“${p?.name||'Projeto'}” será removido ${storageMode==='cloud'?'da nuvem':'deste dispositivo'}. Esta ação não pode ser desfeita.`,'Excluir',()=>{window.NolvyaTools?.forget(p);projects=projects.filter(x=>x.id!==id);saveProjects();renderProjects();toast('Projeto removido.')})}
 const favoriteKey=()=>storageKey+'.presetFavorites'
 function favorites(){try{return new Set(JSON.parse(localStorage.getItem(favoriteKey())||'[]'))}catch{return new Set()}}
 function choosePreset(id){const p=presets.find(x=>x.id===id);if(!p)return;openCreate();wizard.origin='preset';wizard.preset=p.id;wizard.tech=p.tech;$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x.dataset.origin==='preset'));$('#wizardPresetGrid').classList.remove('hidden');renderPresetOptions();$('#presetHelp').textContent=`Preset “${p.name}” selecionado. Você terá uma cópia editável.`;$('#projectNameInput').value=p.name;showStep(1)}
@@ -406,6 +409,17 @@ $('#undoVisual').onclick=()=>restoreFrom(undoStack,redoStack)
 $('#redoVisual').onclick=()=>restoreFrom(redoStack,undoStack)
 $('#device').onchange=e=>{$('#visualFrame').style.width=e.target.value;$('#visualFrame').style.margin='0 auto'}
 
+function toolContext(){return {
+ stageBackend:async files=>{if(currentProject.backendFiles&&!confirm('Substituir o back-end gerado salvo?'))throw Error('Operação cancelada.');currentProject.backendFiles=files;if(await syncProject()===false)throw Error('Não foi possível salvar.')},
+
+ getProject:()=>currentProject,
+ files:async()=>({'index.html':currentProject.code,'styles.css':currentProject.css,'app.js':currentProject.js}),
+ restore:async data=>{if(data.repo)throw Error('Versão incompatível.');for(const k of ['code','css','js','gjs','visualPages','activeVisualPage','backendFiles']){if(k in data)currentProject[k]=data[k];else delete currentProject[k]}window.NolvyaNative?.unmount();window.NolvyaPro?.leave(false);setEditorTab('visual')},
+ save:()=>syncProject()
+}}
+$('#createBackend').onclick=()=>window.NolvyaBackend?.open({stage:toolContext().stageBackend,existing:currentProject.backendFiles});
+$('#projectTools').onclick=()=>window.NolvyaTools?.open(toolContext());
+document.addEventListener('input',()=>{if(currentProject)window.NolvyaTools?.later(currentProject)},true);
 window.NolvyaBridge={
  get:()=>currentProject,
  importRepository:async data=>{
@@ -419,5 +433,3 @@ window.NolvyaBridge={
 };
 start();
 })();
-
-

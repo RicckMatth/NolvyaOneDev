@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {createSyncStore,validateFiles,sha,syncPath}=require('../lib/live-sync');
 
 function fixture(){
- const tables={nolvya_sync_sessions:[],nolvya_sync_batches:[]};
+ const tables={nolvya_sync_sessions:[],nolvya_sync_batches:[],nolvya_sync_incoming:[]};
  let time=Date.now();
  const fetcher=async(url,opts)=>{
   const u=new URL(url),table=u.pathname.split('/').pop(),rows=tables[table];
@@ -70,4 +70,19 @@ test('sessão expira e arquivos sensíveis são bloqueados',async()=>{
 test('configuração ausente falha sem enviar dados',async()=>{
  const store=createSyncStore({env:{},fetcher:()=>{throw Error('unexpected')}});
  await assert.rejects(store.create('user1','owner/repo','main',base,'test-space'),{status:503});
+});
+
+test('alterações do Codespace exigem revisão e isolam a sessão',async()=>{
+ const {store,tables}=fixture();const s=await store.create('user1','owner/repo','main',base,'test-space');
+ const file={path:'src/index.html',content:'remoto',baseHash:sha('antigo')};
+ await assert.rejects(store.offer(s.token,{...identity,branch:'other'},file),{status:403});
+ const offered=await store.offer(s.token,identity,file);
+ assert.equal((await store.offer(s.token,identity,file)).id,offered.id);
+ await assert.rejects(store.offer(s.token,identity,{...file,content:'outro'}),{status:409});
+ await assert.rejects(store.incoming(s.id,'other'),{status:404});
+ assert.equal((await store.incoming(s.id,'user1')).items[0].content,'remoto');
+ await store.resolve(s.id,'user1',offered.id,'accepted');
+ assert.equal(tables.nolvya_sync_incoming[0].content,null);
+ assert.equal((await store.incoming(s.id,'user1')).items.length,0);
+ await assert.rejects(store.offer(s.token,identity,{...file,content:'-----BEGIN PRIVATE KEY-----'}),{status:400});
 });

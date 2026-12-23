@@ -52,6 +52,17 @@ class AgentTests(unittest.TestCase):
             self.assertEqual(agent.apply_file(self.root, {**self.item, "path": path}), "error")
         self.assertEqual(agent.apply_file(self.root, {**self.item, "content": "-----BEGIN PRIVATE KEY-----"}), "error")
 
+    def test_incoming_only_tracked_safe_text(self):
+        self.assertEqual(agent.read_tracked(self.root, "src/index.html"), "old")
+        self.assertEqual(agent.head_hash(self.root, "src/index.html"), agent.digest(b"old"))
+        (self.root / "src/index.html").write_text("novo")
+        self.assertIn("src/index.html", agent.changed_paths(self.root, {}))
+        self.assertEqual(agent.read_tracked(self.root, "src/index.html"), "novo")
+        (self.root / "secret.txt").write_text("not tracked")
+        self.assertIsNone(agent.read_tracked(self.root, "secret.txt"))
+        (self.root / "src/index.html").write_text("-----BEGIN PRIVATE KEY-----")
+        self.assertIsNone(agent.read_tracked(self.root, "src/index.html"))
+
     def test_idle_delay_is_bounded(self):
         self.assertEqual([agent.idle_delay(i) for i in range(6)], [8, 16, 30, 45, 45, 45])
 
