@@ -63,3 +63,8 @@ button:disabled.nv-guide-button{opacity:.55;cursor:wait}
 @media(max-width:600px){.nv-home-hero{grid-template-columns:1fr;gap:12px;padding:18px}.nv-home-art{max-width:260px}.nv-home-actions>*{flex:1 1 100%}.nv-home-shortcuts{gap:7px;margin-bottom:16px}#homeView .toolbar-right{width:100%;flex-wrap:wrap}#homeView .search{flex:1}.nv-guide-panel{right:8px;bottom:8px;width:calc(100vw - 16px);max-height:70dvh}.nv-guide-dialog{max-height:92dvh}.nv-guide-actions>*{flex:1}.nv-guide-body{padding:14px}}
 @media(prefers-reduced-motion:reduce){#homeView *, .nv-guide-panel *, .nv-guide-dialog *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .nv-no-results{color:#526178;background:#f7f9fc;border:1px solid #dce3ed;border-radius:10px;padding:16px;margin:0;grid-column:1/-1}
+/* Keep the guide beside the canvas on wide screens and below it on phones. */
+.nv-native .nv-native-grid .nv-guide-panel{position:static;width:auto;max-height:var(--nv-canvas-height,65dvh);min-width:0;box-shadow:none;z-index:auto;border-radius:12px}
+.nv-native .nv-guide-question{font-weight:700;color:#263853;margin:8px 0}
+@media(min-width:1100px){.nv-native-guide-open .nv-native-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,310px);gap:12px;align-items:start}}
+@media(max-width:1099px){.nv-native .nv-native-grid .nv-guide-panel{margin-top:10px;max-height:420px}}

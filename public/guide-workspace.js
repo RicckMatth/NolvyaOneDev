@@ -79,8 +79,11 @@
  function refresh(){
   if(!panel?.isConnected)return;
   const ctx=context();options.replaceChildren();
-  const label=el('p',ctx.tag&&ctx.tag!=='body'?'Selecionado · '+ctx.tag:'Página atual · selecione um elemento para opções específicas.','nv-guide-context');options.append(label);
-  const all=core.suggestions(ctx),suggested=all.filter(x=>x.id==='page'||!x.id.startsWith('section:')||['section:catalogo','section:servicos','section:sobre','section:contato'].includes(x.id));
+  const label=el('p',ctx.tag&&ctx.tag!=='body'?'Selecionado · '+ctx.tag:'Página atual','nv-guide-context');options.append(label);
+  const goal=core.infer(ctx.text||'')[0];
+  const question=ctx.tag&&ctx.tag!=='body'?'Quer ajustar o elemento selecionado?':goal?.id==='vender'?'Quer adicionar uma categoria, seção ou página à loja?':'Quer acrescentar uma seção ou página ao projeto?';
+  options.append(el('p',question,'nv-guide-question'));
+  const all=core.suggestions(ctx),suggested=all.filter(x=>x.id==='page'||x.id==='section:custom'||!x.id.startsWith('section:')||['section:catalogo','section:servicos','section:sobre','section:contato'].includes(x.id));
   const details=el('details');details.append(el('summary','Mais ações disponíveis'));
   const extra=el('div',undefined,'nv-guide-options');
   const list=el('div',undefined,'nv-guide-options');
@@ -91,11 +94,12 @@
  }
  function mount(){
   const root=document.querySelector('#nvNativeCanvas');if(!root||root.querySelector('#nvGuideToggle'))return;
-  toggle=button('Guia do editor',()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){refresh();input.focus()}},'nv-guide-toggle');
+  function setOpen(open){panel.hidden=!open;root.classList.toggle('nv-native-guide-open',open);toggle.setAttribute('aria-expanded',String(open));if(open)refresh()}
+  toggle=button('Guia do editor',()=>{setOpen(panel.hidden);if(!panel.hidden)input.focus()},'nv-guide-toggle');
   toggle.id='nvGuideToggle';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','nvGuidePanel');
   root.querySelector('.nv-toolbar-actions').append(toggle);
   panel=el('aside',undefined,'nv-guide-panel');panel.id='nvGuidePanel';panel.hidden=true;panel.setAttribute('aria-label','Guia do editor');
-  const head=el('header',undefined,'nv-guide-head');head.append(el('strong','Guia do editor'),button('Fechar',()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus()},'nv-guide-plain'));
+  const head=el('header',undefined,'nv-guide-head');head.append(el('strong','Guia do editor'),button('Fechar',()=>{setOpen(false);toggle.focus()},'nv-guide-plain'));
   const content=el('div',undefined,'nv-guide-panel-content');log=el('div',undefined,'nv-guide-log');log.setAttribute('aria-live','polite');
   log.append(el('p','Posso orientar você com ações disponíveis para a página ou o elemento selecionado.','nv-guide-message'));
   options=el('div');proposalBox=el('div');
@@ -109,10 +113,10 @@
    else appendMessage('Guia','Não encontrei uma ação compatível. Selecione um elemento ou escolha uma das sugestões acima.')
   };
   const undo=button('Desfazer última alteração',()=>{if(window.NolvyaNative?.guideUndo?.()){appendMessage('Guia','Última alteração desfeita.');refresh()}else appendMessage('Guia','Não há alterações para desfazer.')},'nv-guide-plain');
-  content.append(log,options,proposalBox,form,undo);panel.append(head,content);root.append(panel);refresh();
+  content.append(log,options,proposalBox,form,undo);panel.append(head,content);root.querySelector('.nv-native-grid').append(panel);setOpen(true);
  }
  document.addEventListener('nv-guide-mounted',mount);
  document.addEventListener('nv-guide-context',refresh);
  document.addEventListener('click',e=>{if(e.target.closest('#openGuided,#openExplore'))openWizard()});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!panel.hidden){panel.hidden=true;toggle?.setAttribute('aria-expanded','false');toggle?.focus()}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel?.isConnected&&!panel.hidden){panel.hidden=true;panel.closest('#nvNativeCanvas')?.classList.remove('nv-native-guide-open');toggle?.setAttribute('aria-expanded','false');toggle?.focus()}});
 })();

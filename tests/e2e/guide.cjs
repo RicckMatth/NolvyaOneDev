@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'Criar e abrir editor'}).click();
    await page.locator('#nvGuideToggle').waitFor();
    await page.waitForFunction(()=>window.NolvyaNative?.guideContext().available);
-   await page.locator('#nvGuideToggle').click();
+   await page.locator('#nvGuidePanel').waitFor({state:'visible'});
    await page.getByRole('button',{name:'Criar página',exact:true}).click();
    await page.getByLabel('Nome da página').fill('Bolos personalizados');
    await page.getByRole('button',{name:'Aplicar no projeto'}).click();
