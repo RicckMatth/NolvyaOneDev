@@ -1,6 +1,7 @@
 
 (()=>{
 'use strict';
+let aiGenerating=false;
 let presets=[],storageKey='',activeUser=null,storageMode='local',cloudProjectUpdated=new Map(),cloudQueue=Promise.resolve();
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];let projects=[], filter='all', wizard={step:1,kind:'site',origin:'blank',preset:null,tech:'HTML, CSS e JavaScript'}, currentProject=null,currentTab='visual',currentFile='index.html',toastTimer;
 async function start(){
@@ -98,10 +99,14 @@ function renderProjects(){const q=$('#projectSearch').value.trim().toLowerCase()
 function shortTech(t=''){return t.includes('Next')?'Next.js':t.includes('Python')?'FastAPI':t.includes('Node')?'Node.js':t.includes('PHP')?'PHP / MySQL':'HTML/CSS'}
 function setView(id){if(id!=='editor'){window.NolvyaPro?.leave(false);window.NolvyaNative?.unmount()}$$('.dash-view').forEach(v=>v.classList.add('hidden'));$('#editorView').classList.remove('active');if(id==='editor'){$('#editorView').classList.add('active');$('#crumbCurrent').textContent=currentProject?.name||'Projeto'}else{$(`#${id}View`)?.classList.remove('hidden');$('#crumbCurrent').textContent=({home:'Projetos',presets:'Biblioteca de presets',integrations:'Integrações',guide:'Guia do workspace',roadmap:'Próximas etapas'})[id]||'Projetos'}$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===id||(id==='editor'&&b.dataset.view==='home')));$('#sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'})}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
-function openCreate(){wizard={step:1,kind:'site',origin:'blank',preset:null,tech:'HTML, CSS e JavaScript'};$$('[data-kind]').forEach(x=>x.classList.toggle('selected',x.dataset.kind==='site'));$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x.dataset.origin==='blank'));$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech));$('#projectNameInput').value='Meu primeiro site';$('#wizardPresetGrid').classList.add('hidden');$('#presetHelp').textContent='Nenhum preset selecionado. Você começará com uma página em branco.';showStep(1);$('#createOverlay').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>$('#projectNameInput').focus(),80)}
-function closeCreate(){$('#createOverlay').classList.remove('open');document.body.style.overflow=''}
+function openCreate(){wizard={step:1,kind:'site',origin:'ai',preset:null,tech:'HTML, CSS e JavaScript'};$$('[data-kind]').forEach(x=>x.classList.toggle('selected',x.dataset.kind==='site'));$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x.dataset.origin==='blank'));$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech));$('#projectNameInput').value='';$('#aiPrompt').value='';$('#aiStatus').textContent='';$('#storageNotice').hidden=storageMode==='cloud';$('#wizardPresetGrid').classList.add('hidden');$('#presetHelp').textContent='Nenhum preset selecionado. Você começará com uma página em branco.';showStep(1);$('#createOverlay').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>$('#aiPrompt').focus(),80)}
+function closeCreate(force=false){if(aiGenerating&&!force)return;$('#createOverlay').classList.remove('open');document.body.style.overflow=''}
 function updateWizardSource(){
  const clone=wizard.step===1&&wizard.kind==='github';
+ const ai=wizard.origin==='ai'&&!clone;
+ $('#startOptions').hidden=clone;$('#aiPromptArea').hidden=!ai;
+ $$('[data-start]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.start===wizard.origin)));
+ if(wizard.step===1&&!clone)$('#wizardNext').textContent=ai?'Gerar com IA →':'Continuar →';
  $('#projectNameField').classList.toggle('hidden',clone);$('#cloneWizardHelp').classList.toggle('hidden',!clone);
  $$('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===wizard.kind)));
  if(clone){$('#stepHint').textContent='GitHub · Seleção de branch';$('#wizardNext').textContent='Escolher repositório →'}
@@ -111,13 +116,28 @@ function presetCover(p){return p.thumbnail?`<img class="preset-thumb" src="${esc
 function renderPresetOptions(){const g=$('#wizardPresetGrid');g.innerHTML=presets.map(p=>`<button class="preset-option ${wizard.preset===p.id?'selected':''}" data-preset="${esc(p.id)}"><div class="preset-art">${presetCover(p)}</div><strong>${esc(p.name)}</strong><small>${esc(p.type)}</small></button>`).join('');g.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{wizard.preset=b.dataset.preset;g.querySelectorAll('.preset-option').forEach(x=>x.classList.toggle('selected',x===b));$('#presetHelp').textContent=`Preset “${presets.find(p=>p.id===wizard.preset).name}” será copiado para seu projeto.`})}
 const presetCache=new Map()
 async function loadPreset(id){const preset=presets.find(p=>p.id===id);if(!preset)throw Error('Preset inválido.');if(!presetCache.has(id))presetCache.set(id,fetch('/preset-data/'+encodeURIComponent(id)+'.json').then(r=>{if(!r.ok)throw Error('Não foi possível carregar o preset.');return r.json()}).catch(e=>{presetCache.delete(id);throw e}));return presetCache.get(id)}
-function nextStep(){if(wizard.step===1){if(wizard.kind==='github'){if(!window.NolvyaRepo){toast('O seletor do GitHub não carregou. Atualize a página.');return}closeCreate();window.NolvyaRepo.openClone();return}if(!$('#projectNameInput').value.trim()){toast('Dê um nome ao projeto para continuar.');$('#projectNameInput').focus();return}showStep(2);return}if(wizard.step===2){if(wizard.origin==='preset'&&!wizard.preset){toast('Escolha um preset para continuar.');return}if(wizard.origin==='preset'){const p=presets.find(x=>x.id===wizard.preset);if(p)wizard.tech=p.tech;$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech))}$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech));showStep(3);return}createProject()}
+function nextStep(){if(wizard.step===1){if(wizard.kind!=='github'&&wizard.origin==='ai'){createAIProject();return}if(wizard.kind==='github'){if(!window.NolvyaRepo){toast('O seletor do GitHub não carregou. Atualize a página.');return}closeCreate();window.NolvyaRepo.openClone();return}if(!$('#projectNameInput').value.trim()){toast('Dê um nome ao projeto para continuar.');$('#projectNameInput').focus();return}showStep(2);if(wizard.origin==='preset'){renderPresetOptions();$('#presetHelp').textContent='Escolha um preset para continuar.'}return}if(wizard.step===2){if(wizard.origin==='preset'&&!wizard.preset){toast('Escolha um preset para continuar.');return}if(wizard.origin==='preset'){const p=presets.find(x=>x.id===wizard.preset);if(p)wizard.tech=p.tech;$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech))}$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech));showStep(3);return}createProject()}
+async function createAIProject(){
+ const prompt=$('#aiPrompt').value.trim(),status=$('#aiStatus'),button=$('#wizardNext');
+ if(prompt.length<10){status.textContent='Descreva sua ideia com pelo menos 10 caracteres.';$('#aiPrompt').focus();return}
+ if(button.disabled)return;
+ const controls=[...$('#createOverlay .modal').querySelectorAll('button,input,textarea')].map(n=>[n,n.disabled]);controls.forEach(([n])=>n.disabled=true);aiGenerating=true;status.textContent='Gerando seu projeto. Isso pode levar até um minuto…';
+ try{
+  const result=await window.NolvyaAI.generate(prompt);
+  const name=$('#projectNameInput').value.trim()||result.title;
+  const project={id:'p-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name:name.slice(0,60),type:wizard.kind,preset:'Gerado com IA',presetId:null,tech:'HTML, CSS e JavaScript',theme:'cool',title:result.title,updated:Date.now(),code:result.html,css:result.css,js:result.javascript,connected:false};
+  projects.unshift(project);
+  if(await saveProjects()===false){projects=projects.filter(p=>p!==project);throw Error('Não foi possível salvar. Verifique o armazenamento e tente novamente.')}
+  renderProjects();closeCreate(true);openProject(project.id);toast('Projeto gerado e salvo.')
+ }catch(e){status.textContent=e.message||'Não foi possível gerar o projeto.'}
+ finally{controls.forEach(([n,disabled])=>n.disabled=disabled);aiGenerating=false}
+}
 async function createProject(){const p=wizard.origin==='preset'?presets.find(x=>x.id===wizard.preset):null;const button=$('#wizardNext');button.disabled=true;try{
  const source=p?await loadPreset(p.id):null
  const title=p?.title||$('#projectNameInput').value.trim()
  let project={id:'p-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),name:$('#projectNameInput').value.trim(),type:wizard.kind,preset:p?.name||'Projeto em branco',presetId:p?.id||null,tech:wizard.tech,theme:p?.theme||'cool',title,updated:Date.now(),code:defaultCode(title),connected:false}
  seed(project);if(source){project.code=source.code;project.css=source.css;project.js=source.js||''}
- projects.unshift(project);await saveProjects();renderProjects();closeCreate();openProject(project.id);toast('Projeto criado.')
+ projects.unshift(project);if(await saveProjects()===false){projects=projects.filter(p=>p!==project);throw Error('Não foi possível salvar o projeto.')}renderProjects();closeCreate();openProject(project.id);toast('Projeto criado.')
  }catch(e){toast(e.message||'Falha ao criar projeto.')}finally{button.disabled=false}}
 function openProject(id){
  window.NolvyaEngine?.flush()
@@ -132,6 +152,7 @@ function openProject(id){
  $('#editorProjectName').textContent=p.name
  $('#editorStack').textContent=$('#backendStackLabel').textContent=p.tech
  $('#editorPresetLabel').textContent=p.preset
+ $('#editorStorageStatus').textContent=storageMode==='cloud'?'Salvo na nuvem':'Salvo neste dispositivo'
  currentFile=keys[0];setView('editor');setEditorTab('visual')
 }
 function html(p=currentProject,visual=false){
@@ -227,7 +248,10 @@ function setFile(f){if(f==='server')return setEditorTab('backend');currentFile=f
 function syncProject(){
  currentProject.updated=Date.now()
  currentProject.title=new DOMParser().parseFromString(currentProject.code,'text/html').querySelector('h1')?.textContent||currentProject.name
- renderProjects();return saveProjects()
+ renderProjects();const p=currentProject;return saveProjects().then(ok=>{
+  if(currentProject===p)$('#editorStorageStatus').textContent=ok?(storageMode==='cloud'?'Salvo na nuvem':'Salvo neste dispositivo'):'Não salvo';
+  return ok
+ })
 }
 
 function renderIntegrationCards(){const cards=[['GH','GitHub','Repositórios, branches e revisão de alterações','Gerenciar GitHub'],['DB','Banco de dados','Dados e autenticação do seu projeto','Conectar serviço'],['DEP','Hospedagem','Publicação e prévia do seu site','Ver opções'],['KEY','Chaves e APIs','Segredos guardados no servidor do projeto','Configurar']];const html=cards.map((x,i)=>`<article class="integration-card"><span class="integration-logo">${x[0]}</span><div><h3>${x[1]}</h3><p>${x[2]}</p></div><button class="btn ${'btn-quiet'} btn-sm" data-integration="${i}">${x[3]}</button></article>`).join('');$('#projectIntegrations').innerHTML=html;$('#globalIntegrations').innerHTML=html;$$('[data-integration]').forEach(b=>b.onclick=()=>handleIntegration(Number(b.dataset.integration),!!b.closest('#globalIntegrations')))}
@@ -258,7 +282,10 @@ function showIntegrationGuide(i,global){
  actions.append(link,close);d.append(title,intro,list,actions);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()
 }
 let confirmAction=null;function showConfirm(title,text,button,action){$('#confirmTitle').textContent=title;$('#confirmText').textContent=text;$('#confirmOkay').textContent=button;confirmAction=action;$('#confirmOverlay').classList.add('open')}
-function askDelete(id){const p=projects.find(x=>x.id===id);showConfirm('Excluir este projeto?',`“${p?.name||'Projeto'}” será removido ${storageMode==='cloud'?'da nuvem':'deste dispositivo'}. Esta ação não pode ser desfeita.`,'Excluir',()=>{projects=projects.filter(x=>x.id!==id);saveProjects();renderProjects();toast('Projeto removido.')})}
+function askDelete(id){const p=projects.find(x=>x.id===id);showConfirm('Excluir este projeto?',`“${p?.name||'Projeto'}” será removido ${storageMode==='cloud'?'da nuvem':'deste dispositivo'}. Esta ação não pode ser desfeita.`,'Excluir',async()=>{
+ if(p?.publicSlug){try{await NolvyaAuth.db('rpc/nolvya_unpublish',{method:'POST',body:{p_id:id}})}catch{toast('Não foi possível despublicar. O projeto foi mantido.');return}}
+ const before=projects;projects=projects.filter(x=>x.id!==id);if(await saveProjects()===false){projects=before;renderProjects();return}renderProjects();toast('Projeto removido.')
+ })}
 const favoriteKey=()=>storageKey+'.presetFavorites'
 function favorites(){try{return new Set(JSON.parse(localStorage.getItem(favoriteKey())||'[]'))}catch{return new Set()}}
 function choosePreset(id){const p=presets.find(x=>x.id===id);if(!p)return;openCreate();wizard.origin='preset';wizard.preset=p.id;wizard.tech=p.tech;$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x.dataset.origin==='preset'));$('#wizardPresetGrid').classList.remove('hidden');renderPresetOptions();$('#presetHelp').textContent=`Preset “${p.name}” selecionado. Você terá uma cópia editável.`;$('#projectNameInput').value=p.name;showStep(1)}
@@ -279,6 +306,32 @@ function init(){renderProjects();renderPresetOptions()
  $('#presetSearch').oninput=renderLibrary;$('#presetCategory').onchange=renderLibrary
  $('#presetGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.previewPreset)openPresetPreview(b.dataset.previewPreset);else if(b.dataset.usePreset)choosePreset(b.dataset.usePreset);else if(b.dataset.favorite){const f=favorites();f.has(b.dataset.favorite)?f.delete(b.dataset.favorite):f.add(b.dataset.favorite);try{localStorage.setItem(favoriteKey(),JSON.stringify([...f]))}catch{toast('Não foi possível salvar favoritos.')}renderLibrary()}}
  renderLibrary();renderIntegrationCards()}
+$$('[data-start]').forEach(b=>b.onclick=()=>{
+ wizard.origin=b.dataset.start;wizard.preset=null;updateWizardSource();
+ $('#wizardNext').textContent=wizard.origin==='ai'?'Gerar com IA →':'Continuar →';
+ if(wizard.origin==='ai')$('#aiPrompt').focus();
+});
+$$('[data-example]').forEach(b=>b.onclick=()=>{$('#aiPrompt').value=b.dataset.example;$('#aiPrompt').focus()});
+$('#aiAdjust').onclick=()=>{
+ const p=currentProject;if(!p)return;
+ const read=()=>{
+  window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush();
+  if(p.visualPages?.length)throw Error('Ajustes por IA estão disponíveis para projetos de uma página.');
+  if(currentProject!==p)throw Error('O projeto mudou.');
+  return {html:p.code,css:p.css||'',javascript:p.js||''}
+ };
+ try{read();window.NolvyaAI.chat({read,apply:async r=>{
+  const old={code:p.code,css:p.css,js:p.js,gjs:p.gjs,title:p.title};
+  Object.assign(p,{code:r.html,css:r.css,js:r.javascript,title:r.title});delete p.gjs;
+  if(await syncProject()===false){Object.assign(p,old);throw Error('Não foi possível salvar. A versão anterior foi mantida.')}
+  window.NolvyaNative?.unmount();window.NolvyaPro?.leave(false);setEditorTab('visual')
+ }})}catch(e){toast(e.message)}
+};
+$('#publishProject').onclick=()=>{
+ const p=currentProject;if(!p)return;
+ window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush();
+ window.NolvyaPublish.open({project:p,cloud:storageMode==='cloud',render:()=>html(p),save:()=>syncProject()})
+};
 $('#newProject').onclick=$('#topCreate').onclick=()=>openCreate();$('#emptyStart').onclick=()=>openCreate();$('#emptyPreset').onclick=()=>{setView('presets')};$('#browsePresets').onclick=()=>setView('presets');$('#presetCreateBlank').onclick=()=>openCreate();$('#closeCreate').onclick=closeCreate;$('#createOverlay').addEventListener('click',e=>{if(e.target===$('#createOverlay'))closeCreate()});$('#wizardBack').onclick=()=>{if(wizard.step>1)showStep(wizard.step-1)};$('#wizardNext').onclick=nextStep;$$('[data-kind]').forEach(b=>b.onclick=()=>{wizard.kind=b.dataset.kind;$$('[data-kind]').forEach(x=>x.classList.toggle('selected',x===b));if(wizard.kind==='app'&&wizard.tech==='HTML, CSS e JavaScript')wizard.tech='Next.js + TypeScript';showStep(1)});$$('[data-origin]').forEach(b=>b.onclick=()=>{wizard.origin=b.dataset.origin;$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x===b));let grid=$('#wizardPresetGrid');grid.classList.toggle('hidden',wizard.origin!=='preset');if(wizard.origin==='preset'){renderPresetOptions();$('#presetHelp').textContent=wizard.preset?`Preset “${presets.find(p=>p.id===wizard.preset)?.name}” selecionado.`:'Escolha um dos presets abaixo.'}else{wizard.preset=null;$('#presetHelp').textContent='Nenhum preset selecionado. Você começará com uma página em branco.'}});$$('[data-tech]').forEach(b=>b.onclick=()=>{wizard.tech=b.dataset.tech;$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x===b))});
 $('#cloneProject').onclick=()=>window.NolvyaRepo?.openClone();
 $$('.nav-item').forEach(b=>b.onclick=()=>setView(b.dataset.view==='home'?'home':b.dataset.view));$('#menuToggle').onclick=()=>$('#sidebar').classList.toggle('open');$('#backProjects').onclick=()=>{setView('home');renderProjects()};$('#projectSearch').addEventListener('input',renderProjects);$('#sortSelect').onchange=renderProjects;$$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderProjects()});$$('.editor-tab').forEach(b=>b.onclick=()=>setEditorTab(b.dataset.editorTab));$$('[data-file]').forEach(b=>b.onclick=()=>setFile(b.dataset.file));$('#files').onchange=e=>setFile(e.target.value)
