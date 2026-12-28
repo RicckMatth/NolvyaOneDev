@@ -47,10 +47,20 @@
  function showStatic(frame,id,status){
   if(!/^[a-z0-9-]+$/.test(id||'')){status('Modelo inválido.','error');return}
   stop(frame);const controller=new AbortController(),entry={controller};active.set(frame,entry);status('Carregando modelo…','loading');
-  fetch('/previews/'+encodeURIComponent(id)+'.html',{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(code=>{
-   if(active.get(frame)!==entry)return;
-   show(frame,{code,css:'',js:''},status);
-  }).catch(e=>{if(e.name!=='AbortError'&&active.get(frame)===entry)status('Não foi possível carregar o modelo.','error')});
+  (async()=>{
+   let project=null;
+   const response=await fetch('/preset-data/'+encodeURIComponent(id)+'.json',{signal:controller.signal});
+   if(response.ok){const data=await response.json();if(data.previewMode==='source')project=data}
+   if(!project){
+    const legacy=await fetch('/previews/'+encodeURIComponent(id)+'.html',{signal:controller.signal});
+    if(!legacy.ok)throw Error();
+    project={code:await legacy.text(),css:'',js:''};
+   }
+   if(active.get(frame)===entry)show(frame,project,status);
+  })().catch(e=>{
+   if(e.name!=='AbortError'&&active.get(frame)===entry)status('Não foi possível carregar o modelo.','error')
+  });
  }
  window.NolvyaPreview={show,showStatic,stop,documentFor};
 })();
+

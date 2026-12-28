@@ -1,0 +1,39 @@
+body{background-image:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 46%)}
+.cafe-wrap{max-width:1180px;margin:auto;padding:0 clamp(16px,4vw,48px)}
+.cafe-nav{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:18px 0;border-bottom:1px solid var(--line)}
+.cafe-brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:800;letter-spacing:-.055em}
+.cafe-brand b{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:var(--accent);color:var(--button-ink,#fff);font-size:21px}
+.cafe-nav nav{display:flex;gap:14px;align-items:center}.cafe-nav a{text-decoration:none;font-weight:650;font-size:13px}
+.cafe-hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(12px,4vw,50px);padding:clamp(24px,6vw,80px) 0;animation:rise .55s both}
+.cafe-hero h1{font-family:Georgia,serif;font-size:clamp(40px,6.4vw,80px);line-height:.99;letter-spacing:-.065em;margin:12px 0 18px;font-weight:500}
+.cafe-hero p{font-size:clamp(15px,2vw,19px);color:var(--muted);max-width:48ch}
+.cafe-hero .primary{margin-top:8px}
+.coffee-stage{position:relative;display:grid;place-items:center;min-height:clamp(210px,35vw,400px);isolation:isolate}
+.coffee-stage:before{content:"";position:absolute;inset:3% 8%;border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--second) 60%,transparent),color-mix(in srgb,var(--accent) 15%,transparent) 55%,transparent 72%);z-index:-1}
+.coffee-stage:after{content:"";position:absolute;inset:7% 12%;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:50%;z-index:-1;transform:rotate(-20deg)}
+.coffee-stage>svg{width:100%;max-width:480px;overflow:visible;filter:drop-shadow(0 15px 20px #311b141c)}
+.steam{transform-origin:center bottom;animation:steam 4s ease-in-out infinite}
+@keyframes steam{0%,100%{opacity:.4;transform:translateY(3px) skewX(-2deg)}50%{opacity:.9;transform:translateY(-4px) skewX(3deg)}}
+.cafe-hero.reverse .coffee-stage{order:-1}
+.menu-heading{display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 15px}
+.menu-heading h2,.about h2{font-family:Georgia,serif;font-weight:500;font-size:clamp(26px,4vw,42px);letter-spacing:-.05em;margin:2px 0}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px}
+.menu-card{overflow:hidden;border-radius:20px;border:1px solid var(--line);background:var(--panel);animation:rise .45s both;transition:transform .25s,box-shadow .25s}
+.menu-card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.menu-art{height:clamp(120px,18vw,185px);display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 20%,var(--panel)),color-mix(in srgb,var(--second) 35%,var(--panel)));overflow:hidden}
+.menu-art svg{width:90%;height:100%;max-width:220px}.art-1{filter:hue-rotate(8deg)}.art-2{filter:hue-rotate(-10deg)}
+.menu-body{padding:15px}.menu-index{font-size:10px;letter-spacing:.15em;color:var(--accent);font-weight:800}
+.menu-body h3{margin:3px 0;font-size:20px;letter-spacing:-.04em}.menu-body p{color:var(--muted);font-size:13px;margin:0 0 12px}
+.menu-foot{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.menu-foot button,.bag-row button{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 10px;font-size:12px;font-weight:700}
+.about{margin:28px 0 18px;padding:22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap}
+.bag-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);gap:8px}.bag-row small{display:block}
+.cafe-grao .coffee-stage:after{border-radius:28%;transform:rotate(12deg)}
+.cafe-mesa .coffee-stage:before{background:radial-gradient(ellipse,color-mix(in srgb,var(--second) 45%,transparent),transparent 70%)}
+.cafe-lento .coffee-stage:after{border-style:dashed;animation:orbit 32s linear infinite}
+.cafe-espresso .coffee-stage:after{border-radius:28%;transform:rotate(-12deg)}
+.cafe-grao .cafe-hero h1{font-family:ui-sans-serif,system-ui,sans-serif;font-weight:800}
+.cafe-mesa .menu-card{border-radius:28px 28px 16px 16px}
+.cafe-espresso .menu-card{border-radius:12px}
+@keyframes orbit{to{transform:rotate(340deg)}}
+@media(max-width:650px){.cafe-hero{grid-template-columns:1fr;gap:6px}.cafe-hero.reverse .coffee-stage{order:0}.cafe-nav nav a{display:none}.coffee-stage{min-height:180px}.coffee-stage svg{max-height:240px}.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.menu-body{padding:10px}.menu-art{height:100px}.menu-body h3{font-size:16px}.menu-foot{align-items:start;flex-direction:column}}
