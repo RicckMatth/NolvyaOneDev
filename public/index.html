@@ -4116,6 +4116,19 @@ body.layout-staging #build-overlay.active{opacity:1;visibility:visible;transitio
 body.layout-particles-on #layout-particles{display:block}
 body.layout-particles-on #cv{visibility:hidden!important}
 body.layout-particles-on:has(#build-overlay.active) #layout-particles{z-index:46}
+/* O painel acompanha as partículas e permanece na posição que elas desenham. */
+body.layout-particles-on #build-overlay .build-hud{
+  transform:translate(-50%,0) scale(1);
+  opacity:0;
+  transition:opacity .25s ease;
+}
+body.layout-particles-on #build-overlay.hud-materialized .build-hud{
+  opacity:1;
+}
+body.layout-particles-on #build-overlay.hud-dissolving .build-hud{
+  opacity:0;
+  transition:opacity .38s ease;
+}
 body.layout-particles-on #build-overlay.active::before{
   content:"";
   position:absolute;
@@ -7458,7 +7471,7 @@ async function startConstructionSequence(siteName, niche) {
   overlay.style.setProperty('--bp-accent', niche.particleColors[1]);
   overlay.style.setProperty('--bp-accent2', niche.particleColors[2]);
   overlay.style.setProperty('--bp-bg-dark', niche.theme['--pre-bg'] || '#0b071e');
-  overlay.classList.remove('phase-grid', 'phase-name', 'phase-shutter', 'phase-reveal');
+  overlay.classList.remove('phase-grid', 'phase-name', 'phase-shutter', 'phase-reveal', 'hud-materialized', 'hud-dissolving');
   overlay.classList.add('active', 'phase-grid');
   overlay.dataset.wf = niche.layout;
   hudName.textContent = `Construindo ${siteName}...`;
@@ -7493,6 +7506,10 @@ async function startConstructionSequence(siteName, niche) {
     return;
   }
   buildTimers.push(setTimeout(() => {
+    // O painel assume a geometria desenhada pelas partículas.
+    overlay.classList.add('hud-materialized');
+  }, 480));
+  buildTimers.push(setTimeout(() => {
     overlay.classList.remove('phase-grid');
     overlay.classList.add('phase-name');
     setHud(45, 'Formando os componentes nas posições finais...', 2);
@@ -7505,6 +7522,7 @@ async function startConstructionSequence(siteName, niche) {
   buildTimers.push(setTimeout(() => {
     // Nenhum elemento muda de posição nesta troca de visibilidade.
     window.NolvyaLayoutParticles.reveal();
+    overlay.classList.add('hud-dissolving');
     document.body.classList.remove('layout-staging');
     document.body.classList.add('layout-revealing');
     overlay.classList.remove('phase-shutter');
@@ -7516,7 +7534,7 @@ async function startConstructionSequence(siteName, niche) {
     setHud(100, `Layout ${niche.layoutLabel} concluído.`, 4, true);
   }, 2700));
   buildTimers.push(setTimeout(() => {
-    overlay.classList.remove('active', 'phase-grid', 'phase-name', 'phase-shutter', 'phase-reveal');
+    overlay.classList.remove('active', 'phase-grid', 'phase-name', 'phase-shutter', 'phase-reveal', 'hud-materialized', 'hud-dissolving');
     delete overlay.dataset.wf;
     document.body.classList.remove('layout-revealing');
     isBuilding = false;
