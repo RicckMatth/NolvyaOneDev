@@ -3336,6 +3336,35 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
   font-size:.98rem;
   color:var(--tx-muted);
 }
+.modal-name-field{
+  display:grid;
+  gap:7px;
+  margin:0 0 22px;
+}
+.modal-name-field label{
+  font-weight:800;
+  font-size:.88rem;
+}
+.modal-name-field input{
+  width:100%;
+  max-width:420px;
+  min-width:0;
+  box-sizing:border-box;
+  padding:12px 15px;
+  border:2px solid var(--btn-bd);
+  border-radius:14px;
+  background:var(--surface-soft);
+  color:var(--tx);
+  font:inherit;
+}
+.modal-name-field input:focus-visible{
+  outline:3px solid var(--v);
+  outline-offset:3px;
+}
+.modal-name-field small{
+  color:var(--tx-muted);
+  font-size:.8rem;
+}
 .niche-grid{
   display:grid;
   grid-template-columns:repeat(4,1fr);
@@ -4334,6 +4363,11 @@ body.layout-particles-on #build-overlay.phase-reveal .theme-wave{
       <span class="modal-pill" id="modal-site-pill">✦ Meu Site</span>
       <h3 id="niche-title">Qual vai ser o ramo do seu site?</h3>
       <p>Escolha uma opção e veja as partículas, o guia de arquitetura e todo o layout se reconstruírem ao vivo.</p>
+    </div>
+    <div class="modal-name-field">
+      <label for="modal-site-name">Nome do site</label>
+      <input id="modal-site-name" type="text" maxlength="18" autocomplete="off" aria-describedby="modal-name-hint" required>
+      <small id="modal-name-hint">Você pode alterar o nome antes de escolher o ramo.</small>
     </div>
     <div class="niche-grid" id="niche-grid"></div>
   </div>
@@ -5436,6 +5470,7 @@ const wordInput = $('word');
 const formHint = $('form-hint');
 const nicheModal = $('niche-modal');
 const nicheGrid = $('niche-grid');
+const modalSiteName = $('modal-site-name');
 
 /* Monta os 8 cards de nicho dentro do popup */
 nicheGrid.innerHTML = NICHES.map((item, idx) => `
@@ -5527,16 +5562,28 @@ wordInput.addEventListener('input', () => {
   if (formHint.classList.contains('show')) formHint.classList.remove('show');
 });
 
+const updateModalName = () => {
+  const name = modalSiteName.value.trim();
+  modalSiteName.setCustomValidity(name ? '' : 'Digite o nome do site.');
+  $('modal-site-pill').textContent = `✦ ${name || 'Meu Site'}`;
+  $('niche-title').textContent = name ? `Qual vai ser o ramo de "${name}"?` : 'Qual vai ser o ramo do seu site?';
+};
+modalSiteName.addEventListener('input', updateModalName);
+modalSiteName.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (modalSiteName.reportValidity()) nicheGrid.querySelector('.niche-card')?.focus();
+  }
+});
+
 const openNicheModal = siteName => {
-  customSiteName = siteName;
-  $('modal-site-pill').textContent = `✦ ${siteName}`;
-  $('niche-title').textContent = `Qual vai ser o ramo de "${siteName}"?`;
+  modalSiteName.value = siteName;
+  updateModalName();
   nicheModal.classList.remove('closing');
   nicheModal.classList.add('open');
   document.body.style.overflow = 'hidden';
   setTimeout(() => {
-    const first = nicheGrid.querySelector('.niche-card');
-    if (first) first.focus();
+    if (nicheModal.classList.contains('open')) modalSiteName.focus();
   }, 80);
 };
 
@@ -5586,6 +5633,10 @@ nicheGrid.addEventListener('click', e => {
   if (!btn || isBuilding) return;
   const niche = NICHES.find(x => x.id === btn.dataset.niche);
   if (!niche) return;
+  updateModalName();
+  if (!modalSiteName.reportValidity()) return;
+  customSiteName = modalSiteName.value.trim();
+  wordInput.value = customSiteName;
   closeNicheModal(true);
   startConstructionSequence(customSiteName, niche);
 });
