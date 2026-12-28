@@ -4078,7 +4078,43 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
   transform:translate(3px,3px);
   box-shadow:2px 2px 0 #1b1145;
 }
-/* O canvas de layout fica acima das superfícies e recorta textos e controles. */
+/* O layout final é medido com a página invisível e revelado sem deslocamento. */
+html{scrollbar-gutter:stable}
+body.layout-staging,body.layout-revealing{overflow:hidden}
+body.layout-font-fallback{
+  --font-display:system-ui,-apple-system,sans-serif;
+  --font-body:system-ui,-apple-system,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+body.layout-font-fallback #hdr-cta{font-family:system-ui,sans-serif!important}
+body.layout-staging > :not(#build-overlay):not(#layout-particles),
+body.layout-staging > :not(#build-overlay):not(#layout-particles) *{visibility:hidden!important}
+body.layout-materialized > header{transform:none!important}
+body.layout-materialized:not(.layout-revealing) > header{animation:none!important}
+body.layout-staging .hero-showcase *,
+body.layout-revealing .hero-showcase *{animation-play-state:paused!important;transition:none!important}
+body.layout-materialized .hero-main,
+body.layout-materialized .hero-showcase,
+body.layout-materialized .hero-badge,
+body.layout-materialized .hero-sub,
+body.layout-materialized .hero-actions,
+body.layout-materialized .hero-stats,
+body.layout-materialized #hero-title,
+body.layout-materialized .hero-line > span{animation:none!important}
+body.layout-staging .hero-main,
+body.layout-staging .hero-main *,
+body.layout-staging .hero-showcase,
+body.layout-revealing .hero-main,
+body.layout-revealing .hero-main *,
+body.layout-revealing .hero-showcase{transform:none!important;opacity:1!important}
+body.layout-revealing > header,
+body.layout-revealing > nav,
+body.layout-revealing > section,
+body.layout-revealing > #studio-marquee,
+body.layout-revealing > #site-dock{animation:layoutMaterialize .8s ease both}
+@keyframes layoutMaterialize{from{opacity:0}to{opacity:1}}
+body.layout-staging #build-overlay.active{opacity:1;visibility:visible;transition:none}
+/* O canvas acompanha a geometria real durante a montagem. */
 #layout-particles{
   display:none;
   position:fixed;
@@ -7155,7 +7191,7 @@ function resetHeroInlineStyles() {
   });
 }
 
-function applySiteContent(siteName, niche) {
+function applySiteContent(siteName, niche, staged = false) {
   NolvyaThemes.save(niche.id, siteName);
   $('hdr-cta').setAttribute('href', '/login.html?theme=' + encodeURIComponent(niche.id));
   const upperName = siteName.toUpperCase();
@@ -7185,9 +7221,15 @@ function applySiteContent(siteName, niche) {
   iconEl.innerHTML = niche.svg;
   starEl = null;
   iconEl.classList.remove('morph-spin');
-  void iconEl.offsetWidth;
-  iconEl.classList.add('morph-spin');
-  scrambleText($('brand-name'), upperName);
+  if (staged) {
+    if (scrambleInterval) clearInterval(scrambleInterval);
+    $('brand-name').classList.remove('scrambling');
+    $('brand-name').textContent = upperName;
+  } else {
+    void iconEl.offsetWidth;
+    iconEl.classList.add('morph-spin');
+    scrambleText($('brand-name'), upperName);
+  }
 
   $('hdr-meta').textContent = niche.hdrMeta || '';
 
@@ -7271,7 +7313,7 @@ function applySiteContent(siteName, niche) {
   $('dock-label').textContent = `${siteName} · ${niche.layoutLabel}`;
   $('site-dock').classList.add('show');
 
-  window.NolvyaLayoutParticles?.arrive(niche.id, niche.particleColors);
+  if (!staged) window.NolvyaLayoutParticles?.arrive();
 
   // Sincronização para prefers-reduced-motion
   if (calm) {
@@ -7285,7 +7327,10 @@ function applySiteContent(siteName, niche) {
   }
 }
 
+let constructionRun = 0;
 function revertToNolvya() {
+  constructionRun++;
+  document.body.classList.remove('layout-staging', 'layout-revealing', 'layout-materialized', 'layout-font-fallback');
   window.NolvyaLayoutParticles?.reset();
   const overlay = $('build-overlay');
   overlay.classList.remove('active', 'phase-grid', 'phase-name', 'phase-shutter', 'phase-reveal');
@@ -7364,12 +7409,12 @@ function revertToNolvya() {
   }
 }
 
-/* Coreografia cinematográfica de construção com cortinas e troca total de layout */
-function startConstructionSequence(siteName, niche) {
+/* A mesma árvore de elementos serve à medição e à revelação. */
+async function startConstructionSequence(siteName, niche) {
+  const run = ++constructionRun;
   buildTimers.forEach(clearTimeout);
   buildTimers = [];
   stopCycle();
-
   const overlay = $('build-overlay');
   const hudName = $('hud-name');
   const hudPct = $('hud-pct');
@@ -7377,86 +7422,92 @@ function startConstructionSequence(siteName, niche) {
   const hudMsg = $('hud-msg');
   const hudSpin = $('hud-spin');
   const hudPips = [...$('hud-pips').children];
-
   const setHud = (pct, msg, pipCount, done = false) => {
-    hudPct.textContent = `${pct}%`;
-    hudFill.style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
+    hudPct.textContent = pct + '%';
+    hudFill.style.transform = `scaleX(${pct / 100})`;
     hudMsg.textContent = msg;
     hudPips.forEach((pip, i) => pip.classList.toggle('on', i < pipCount));
     hudSpin.classList.toggle('done', done);
   };
-
-  /* Fallback imediato para prefers-reduced-motion */
-  if (calm) {
+  if (calm || !window.NolvyaLayoutParticles) {
     setParticlePalette(niche.particleColors);
     applySiteContent(siteName, niche);
-    say(siteName.toUpperCase(), true, true);
-    window.scrollTo(0, 0);
+    window.scrollTo({top:0, behavior:'instant'});
     return;
   }
-
   isBuilding = true;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  // Configura cores e rótulos técnicos do blueprint conforme o ramo escolhido
+  window.scrollTo({top:0, behavior:'instant'});
+  st.heroExit = 0;
+  st.scrollY = 0;
+  document.body.classList.remove('layout-font-fallback');
+  document.body.classList.add('layout-staging', 'layout-materialized', 'layout-particles-on');
+  document.body.classList.remove('layout-revealing', 'layout-entering');
   overlay.style.setProperty('--bp-accent', niche.particleColors[1]);
   overlay.style.setProperty('--bp-accent2', niche.particleColors[2]);
-  overlay.style.setProperty('--bp-line', `${niche.particleColors[0]}33`);
   overlay.style.setProperty('--bp-bg-dark', niche.theme['--pre-bg'] || '#0b071e');
-  $('wf-hdr').setAttribute('data-tag', `HEADER · ${niche.layoutLabel.toUpperCase()}`);
-  $('wf-hero').setAttribute('data-tag', `HERO · ${niche.name.toUpperCase()}`);
-  $('bp-layout-stamp').textContent = `APLICANDO LAYOUT · ${niche.layoutLabel.toUpperCase()}`;
-  overlay.dataset.wf = niche.layout;
-
   overlay.classList.remove('phase-grid', 'phase-name', 'phase-shutter', 'phase-reveal');
-  overlay.classList.add('active');
+  overlay.classList.add('active', 'phase-grid');
+  overlay.dataset.wf = niche.layout;
   hudName.textContent = `Construindo ${siteName}...`;
-  setHud(10, `Traçando planta ${niche.layoutLabel}...`, 1, false);
-
-  // Fase 1: Partículas formam a planta arquitetônica (blueprint) nas cores do ramo
+  setHud(10, `Preparando ${niche.layoutLabel}...`, 1);
   setParticlePalette(niche.particleColors);
-  window.NolvyaLayoutParticles?.begin(niche.id, niche.particleColors);
-  requestAnimationFrame(() => overlay.classList.add('phase-grid'));
-
-  // Fase 2: Partículas esculpem o NOME do site em 3D
+  // O conteúdo definitivo já existe no fluxo, com visibility:hidden.
+  applySiteContent(siteName, niche, true);
+  window.scrollTo({top:0, behavior:'instant'});
+  // Aguarda as fontes do tema para medir as quebras de linha finais.
+  const fonts = document.fonts;
+  if (fonts) {
+    const requests = [heroTitle, heroSub].map(el => {
+      const css = getComputedStyle(el);
+      return fonts.load(`${css.fontWeight} ${css.fontSize} ${css.fontFamily}`);
+    });
+    const loaded = await Promise.race([
+      Promise.all(requests).then(() => fonts.ready).then(() => true).catch(() => false),
+      new Promise(resolve => setTimeout(() => resolve(false), 1600))
+    ]);
+    if (!loaded) document.body.classList.add('layout-font-fallback');
+  }
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  if (run !== constructionRun) return;
+  try {
+    window.NolvyaLayoutParticles.begin(niche.id, niche.particleColors);
+  } catch (error) {
+    // Se o navegador não conseguir medir o canvas, libera o layout já pronto.
+    document.body.classList.remove('layout-staging');
+    overlay.classList.remove('active', 'phase-grid', 'phase-name', 'phase-shutter', 'phase-reveal');
+    window.NolvyaLayoutParticles.arrive();
+    isBuilding = false;
+    return;
+  }
   buildTimers.push(setTimeout(() => {
     overlay.classList.remove('phase-grid');
     overlay.classList.add('phase-name');
-    setHud(40, `Conectando os componentes de ${niche.layoutLabel}...`, 2, false);
-    // Os pontos convergem para a planta do layout escolhido.
-  }, 940));
-
-  // Fase 3: Cortinas fecham completamente sobre o layout antigo
+    setHud(45, 'Formando os componentes nas posições finais...', 2);
+  }, 700));
   buildTimers.push(setTimeout(() => {
     overlay.classList.remove('phase-name');
     overlay.classList.add('phase-shutter');
-    setHud(72, `Reorganizando todo o layout em ${niche.layoutLabel}...`, 3, false);
-  }, 1980));
-
-  // Fase 4: Troca integral do sistema atrás da cortina e abertura dramática
+    setHud(78, 'Alinhando os componentes do layout...', 3);
+  }, 1450));
   buildTimers.push(setTimeout(() => {
-    applySiteContent(siteName, niche);
-    document.body.classList.remove('layout-entering');
-    void document.body.offsetWidth;
-    document.body.classList.add('layout-entering');
+    // Nenhum elemento muda de posição nesta troca de visibilidade.
+    window.NolvyaLayoutParticles.reveal();
+    document.body.classList.remove('layout-staging');
+    document.body.classList.add('layout-revealing');
     overlay.classList.remove('phase-shutter');
     overlay.classList.add('phase-reveal');
-    setHud(92, 'Revelando seu novo site...', 3, false);
-  }, 2440));
-
-  // Fase 5: Confirmação e liberação do site pronto
+    setHud(94, 'Revelando o layout nas mesmas posições...', 3);
+  }, 1950));
   buildTimers.push(setTimeout(() => {
     hudName.textContent = `${siteName} está no ar!`;
-    setHud(100, `Layout ${niche.layoutLabel} construído com sucesso.`, 4, true);
-  }, 3120));
-
-  // Fecha overlay suavemente e mantém o dock de exploração
+    setHud(100, `Layout ${niche.layoutLabel} concluído.`, 4, true);
+  }, 2700));
   buildTimers.push(setTimeout(() => {
     overlay.classList.remove('active', 'phase-grid', 'phase-name', 'phase-shutter', 'phase-reveal');
     delete overlay.dataset.wf;
-    document.body.classList.remove('layout-entering');
+    document.body.classList.remove('layout-revealing');
     isBuilding = false;
-  }, 3860));
+  }, 3100));
 }
 
 /* Botões do dock flutuante e do guia de arquitetura */
@@ -7544,7 +7595,7 @@ function render(now) {
 
   /* 1. HERO: saída suave em parallax diferenciado entre texto e vitrine */
   const he = st.heroExit;
-  if (he < 1.05 && !document.body.classList.contains('layout-entering')) {
+  if (he < 1.05 && !document.body.classList.contains('layout-entering') && !document.body.classList.contains('layout-staging') && !document.body.classList.contains('layout-revealing')) {
     heroTitle.style.transform = `translate3d(0, ${(-he * 76).toFixed(1)}px, 0) scale(${(1 - he * 0.08).toFixed(3)})`;
     heroTitle.style.opacity = clamp(1 - he * 1.25).toFixed(3);
     if (isTransformed) {
