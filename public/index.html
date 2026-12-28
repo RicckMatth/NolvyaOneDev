@@ -4275,7 +4275,7 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
         <span class="hole-badge" id="hole-badge">✳ Nolvya One</span>
         <h2 id="hole-h2">Seu próximo projeto começa agora.</h2>
         <div class="cta-wrap">
-          <a class="btn" id="hole-cta" href="https://nolvyaonedev.vercel.app/login.html?mode=signup">Criar minha conta</a>
+          <a class="btn" id="hole-cta" href="/login.html?mode=signup">Criar minha conta</a>
         </div>
       </div>
     </div>
@@ -4347,9 +4347,10 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
 <!-- Toast de feedback (substitui alert) -->
 <div id="live-toast" role="status" aria-live="polite">
   <p id="toast-msg"></p>
-  <a class="btn" href="https://nolvyaonedev.vercel.app/login.html?mode=signup">Criar conta grátis</a>
+  <a class="btn" href="/login.html?mode=signup">Criar conta grátis</a>
 </div>
 
+<script src="/nolvya-themes.js"></script>
 <script>
 /* ==========================================================================
    UTILITÁRIOS E VALORES PADRÃO DA NOLVYA ONE
@@ -4384,22 +4385,7 @@ const DEFAULT_BG_PALETTE = [
   [239, 231, 255]  // #efe7ff
 ];
 const DEFAULT_PARTICLE_COLORS = ['#5b2bff', '#00c2b2', '#ff2e7e', '#ff9d00'];
-const DEFAULT_THEME_VARS = {
-  '--tx': '#1b1145', '--v': '#5b2bff', '--v-deep': '#28107a', '--r': '#ff2e7e', '--c': '#00c2b2', '--a': '#ff9d00',
-  '--bg': '#fff8e6', '--surface': '#ffffff', '--surface-soft': '#f4effc',
-  '--surface-glass': 'rgba(255,255,255,.76)', '--surface-glass-border': 'rgba(27,17,69,.16)',
-  '--tx-muted': 'rgba(27,17,69,.82)', '--tx-soft': 'rgba(27,17,69,.48)',
-  '--sh1': '#ff2e7e66', '--sh2': '#00c2b266',
-  '--hole-bg': 'radial-gradient(circle at 50% 48%,#6d3dff 0%,#491ad9 44%,#1b1145 100%)',
-  '--site-bg': 'radial-gradient(circle at 90% 10%,rgba(255,157,0,.14),transparent 45%),radial-gradient(circle at 10% 95%,rgba(0,194,178,.14),transparent 45%),#fff',
-  '--pre-bg': '#1b1145', '--pre-tx': '#e8e3ff', '--btn-tx': '#ffffff', '--btn-sh': '#1b1145', '--btn-bd': '#1b1145',
-  '--ink-dark': '#1b1145', '--chip-bg': 'rgba(255,255,255,.55)', '--chip-bd': 'rgba(27,17,69,.28)',
-  '--orb1': 'rgba(91,43,255,.38)', '--orb2': 'rgba(255,46,126,.42)',
-  '--card-bd': '#1b1145', '--shadow-c': '#1b1145', '--meter-bg': 'rgba(27,17,69,.14)',
-  '--font-display': "'Bricolage Grotesque',system-ui,-apple-system,sans-serif",
-  '--font-body': "'Bricolage Grotesque',system-ui,-apple-system,sans-serif",
-  '--font-mono': "'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace"
-};
+const DEFAULT_THEME_VARS = NolvyaThemes.get('default').variables;
 const DEFAULT_CARDS = [
   { bg: 'var(--v)', title: 'Editor visual', desc: 'Arraste componentes e ajuste estilos no canvas.' },
   { bg: 'var(--r)', title: 'Código real', desc: 'HTML, CSS e JavaScript para editar e exportar.' },
@@ -4862,8 +4848,8 @@ const NICHES = [
     layoutLabel:'Menu Central',
     hdrMeta:'Menu · Reserva · Casa',
     portalShape:'circle',
-    fontDisplay:"'Playfair Display',Georgia,serif",
-    fontBody:"'Bricolage Grotesque',system-ui,sans-serif",
+    fontDisplay:NolvyaThemes.get('food').variables['--font-display'],
+    fontBody:NolvyaThemes.get('food').variables['--font-body'],
     name:'Restaurante & Café',
     desc:'Cardápio vivo em 3 colunas, reservas e sabor.',
     cta:'Reservar mesa',
@@ -4876,18 +4862,7 @@ const NICHES = [
     particleColors:['#c2410c','#f59e0b','#e11d48','#0f766e'],
     svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h18a9 9 0 0 1-18 0Z"/><path d="M12 5V3M8 6c0 1.5 1 2 1 3M16 6c0 1.5-1 2-1 3M2 18h20"/></svg>',
     bgPalette:[[255,246,232],[255,235,214],[232,248,243],[255,239,224]],
-    theme:{
-      '--tx':'#2d1609','--v':'#c2410c','--r':'#e11d48','--c':'#0f766e','--a':'#f59e0b','--bg':'#fff6e8',
-      '--surface':'#ffffff','--surface-soft':'#ffeed8','--surface-glass':'rgba(255,248,236,.86)',
-      '--surface-glass-border':'rgba(45,22,9,.16)','--tx-muted':'rgba(45,22,9,.8)','--tx-soft':'rgba(45,22,9,.48)',
-      '--sh1':'#f59e0b77','--sh2':'#e11d4855',
-      '--hole-bg':'radial-gradient(circle at 50% 48%,#c2410c 0%,#7c2d12 50%,#2d1609 100%)',
-      '--site-bg':'radial-gradient(circle at 90% 10%,rgba(245,158,11,.2),transparent 45%),radial-gradient(circle at 10% 95%,rgba(15,118,110,.14),transparent 45%),#fffdf9',
-      '--pre-bg':'#231108','--pre-tx':'#ffedd5','--btn-tx':'#ffffff','--btn-sh':'#2d1609','--btn-bd':'#2d1609',
-      '--ink-dark':'#2d1609','--chip-bg':'rgba(255,255,255,.65)','--chip-bd':'rgba(45,22,9,.28)',
-      '--orb1':'rgba(194,65,12,.38)','--orb2':'rgba(245,158,11,.48)','--card-bd':'#2d1609','--shadow-c':'#2d1609',
-      '--meter-bg':'rgba(45,22,9,.16)'
-    },
+    theme:NolvyaThemes.get('food').variables,
     archHeadline:'Como construir um site gastronômico que abre o apetite.',
     archSummary:'Sites de restaurantes convertem melhor quando combinam tipografia quente e serifada, cardápio aberto em colunas fáceis de escanear no celular e reserva visível logo no topo centralizado.',
     archSteps:[
@@ -4949,8 +4924,8 @@ const NICHES = [
     layoutLabel:'Dashboard Bento',
     hdrMeta:'STATUS ● 99.99%',
     portalShape:'shutter',
-    fontDisplay:"'Space Grotesk',system-ui,sans-serif",
-    fontBody:"'Space Grotesk',system-ui,sans-serif",
+    fontDisplay:NolvyaThemes.get('tech').variables['--font-display'],
+    fontBody:NolvyaThemes.get('tech').variables['--font-body'],
     name:'Tecnologia & SaaS',
     desc:'Janela de dashboard, CLI e Bento assimétrico.',
     cta:'Começar grátis',
@@ -4963,18 +4938,7 @@ const NICHES = [
     particleColors:['#6366f1','#06b6d4','#2dd4bf','#a78bfa'],
     svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>',
     bgPalette:[[8,12,26],[10,18,38],[14,14,42],[6,10,24]],
-    theme:{
-      '--tx':'#e8f0ff','--v':'#6366f1','--r':'#06b6d4','--c':'#2dd4bf','--a':'#a78bfa','--bg':'#080c1a',
-      '--surface':'#111932','--surface-soft':'#192345','--surface-glass':'rgba(12,18,38,.82)',
-      '--surface-glass-border':'rgba(148,179,255,.22)','--tx-muted':'rgba(226,236,255,.8)','--tx-soft':'rgba(176,198,255,.52)',
-      '--sh1':'#6366f188','--sh2':'#2dd4bf66',
-      '--hole-bg':'radial-gradient(circle at 50% 48%,#4f46e5 0%,#1e1b4b 52%,#050814 100%)',
-      '--site-bg':'radial-gradient(circle at 90% 10%,rgba(6,182,212,.22),transparent 45%),radial-gradient(circle at 10% 95%,rgba(99,102,241,.22),transparent 45%),#0f172e',
-      '--pre-bg':'#050814','--pre-tx':'#a5f3fc','--btn-tx':'#ffffff','--btn-sh':'#2dd4bf','--btn-bd':'#2dd4bf',
-      '--ink-dark':'#080c1a','--chip-bg':'rgba(25,35,69,.7)','--chip-bd':'rgba(148,179,255,.32)',
-      '--orb1':'rgba(99,102,241,.55)','--orb2':'rgba(45,212,191,.48)','--card-bd':'#3b4f94','--shadow-c':'#2dd4bf',
-      '--meter-bg':'rgba(255,255,255,.16)'
-    },
+    theme:NolvyaThemes.get('tech').variables,
     archHeadline:'Como construir um site SaaS que prova valor em 5 segundos.',
     archSummary:'Produtos digitais exigem clareza técnica imediata: modo escuro de alto contraste, janela de app real logo abaixo da promessa, métricas objetivas e uma grade Bento 12 colunas.',
     archSteps:[
@@ -5038,8 +5002,8 @@ const NICHES = [
     layoutLabel:'Capa Editorial',
     hdrMeta:'ISSUE 01 / 2026',
     portalShape:'shutter',
-    fontDisplay:"'Playfair Display',Georgia,serif",
-    fontBody:"'Space Grotesk',system-ui,sans-serif",
+    fontDisplay:NolvyaThemes.get('fashion').variables['--font-display'],
+    fontBody:NolvyaThemes.get('fashion').variables['--font-body'],
     name:'Moda & Estilo',
     desc:'Capa à esquerda, capítulos de revista e cards altos.',
     cta:'Ver coleção',
@@ -5052,18 +5016,7 @@ const NICHES = [
     particleColors:['#be185d','#e11d48','#d97706','#701a75'],
     svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2 12 5 8 2 3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z"/></svg>',
     bgPalette:[[252,244,247],[249,235,241],[255,242,235],[245,232,242]],
-    theme:{
-      '--tx':'#1f1018','--v':'#be185d','--r':'#e11d48','--c':'#9d174d','--a':'#d97706','--bg':'#fcf4f7',
-      '--surface':'#ffffff','--surface-soft':'#f7e6ee','--surface-glass':'rgba(255,248,251,.84)',
-      '--surface-glass-border':'rgba(31,16,24,.16)','--tx-muted':'rgba(31,16,24,.78)','--tx-soft':'rgba(31,16,24,.48)',
-      '--sh1':'#e11d4855','--sh2':'#d9770655',
-      '--hole-bg':'radial-gradient(circle at 50% 48%,#9d174d 0%,#4a0d2e 55%,#1f1018 100%)',
-      '--site-bg':'radial-gradient(circle at 90% 10%,rgba(217,119,6,.16),transparent 45%),radial-gradient(circle at 10% 95%,rgba(190,24,93,.14),transparent 45%),#fffcfd',
-      '--pre-bg':'#1a0d14','--pre-tx':'#fbcfe8','--btn-tx':'#ffffff','--btn-sh':'#1f1018','--btn-bd':'#1f1018',
-      '--ink-dark':'#1f1018','--chip-bg':'rgba(255,255,255,.65)','--chip-bd':'rgba(31,16,24,.28)',
-      '--orb1':'rgba(190,24,93,.35)','--orb2':'rgba(217,119,6,.38)','--card-bd':'#1f1018','--shadow-c':'#1f1018',
-      '--meter-bg':'rgba(31,16,24,.15)'
-    },
+    theme:NolvyaThemes.get('fashion').variables,
     archHeadline:'Como construir uma vitrine de moda com alma de revista.',
     archSummary:'Em moda e design, o respiro é tão importante quanto a peça: capa invertida à esquerda, linhas horizontais de capítulo sem caixas pesadas, cantos retos e galeria em proporção vertical de revista.',
     archSteps:[
@@ -5112,8 +5065,8 @@ const NICHES = [
     layoutLabel:'Placar Cinético',
     hdrMeta:'⚡ TREINO AO VIVO',
     portalShape:'diamond',
-    fontDisplay:"'Space Grotesk',system-ui,sans-serif",
-    fontBody:"'Bricolage Grotesque',system-ui,sans-serif",
+    fontDisplay:NolvyaThemes.get('fitness').variables['--font-display'],
+    fontBody:NolvyaThemes.get('fitness').variables['--font-body'],
     name:'Fitness & Saúde',
     desc:'Placar largo horizontal, grade 2×2 e energia pura.',
     cta:'Agendar treino',
@@ -5126,18 +5079,7 @@ const NICHES = [
     particleColors:['#84cc16','#f97316','#10b981','#facc15'],
     svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 17.5 17.5M2 12h4M18 12h4M5 9v6M19 9v6M9 5v14M15 5v14"/></svg>',
     bgPalette:[[11,16,20],[16,26,22],[22,18,12],[8,14,18]],
-    theme:{
-      '--tx':'#f2f7f5','--v':'#ea580c','--r':'#65a30d','--c':'#10b981','--a':'#facc15','--bg':'#0b1014',
-      '--surface':'#141d24','--surface-soft':'#1d2932','--surface-glass':'rgba(15,24,28,.82)',
-      '--surface-glass-border':'rgba(163,230,53,.24)','--tx-muted':'rgba(232,245,238,.8)','--tx-soft':'rgba(190,214,202,.52)',
-      '--sh1':'#ea580c88','--sh2':'#84cc1666',
-      '--hole-bg':'radial-gradient(circle at 50% 48%,#c2410c 0%,#3f2a0d 54%,#0a0f12 100%)',
-      '--site-bg':'radial-gradient(circle at 90% 10%,rgba(132,204,22,.22),transparent 45%),radial-gradient(circle at 10% 95%,rgba(234,88,12,.22),transparent 45%),#111a20',
-      '--pre-bg':'#070b0e','--pre-tx':'#bef264','--btn-tx':'#ffffff','--btn-sh':'#84cc16','--btn-bd':'#84cc16',
-      '--ink-dark':'#0b1014','--chip-bg':'rgba(29,41,50,.7)','--chip-bd':'rgba(163,230,53,.32)',
-      '--orb1':'rgba(132,204,22,.48)','--orb2':'rgba(234,88,12,.52)','--card-bd':'#4d6658','--shadow-c':'#84cc16',
-      '--meter-bg':'rgba(255,255,255,.16)'
-    },
+    theme:NolvyaThemes.get('fitness').variables,
     archHeadline:'Como construir um site fitness que coloca o visitante em ação.',
     archSummary:'A energia vem da tipografia inclinada em caixa alta, placar horizontal de ponta a ponta e blocos 2×2 com números gigantes de marca d’água empurrando direto para a aula experimental.',
     archSteps:[
@@ -5191,8 +5133,8 @@ const NICHES = [
     layoutLabel:'Colagem Poster',
     hdrMeta:'STUDIO · LAB 26',
     portalShape:'circle',
-    fontDisplay:"'Bricolage Grotesque',system-ui,sans-serif",
-    fontBody:"'Bricolage Grotesque',system-ui,sans-serif",
+    fontDisplay:NolvyaThemes.get('studio').variables['--font-display'],
+    fontBody:NolvyaThemes.get('studio').variables['--font-body'],
     name:'Agência & Portfólio',
     desc:'Colagem assimétrica, masonry colorida e stickers.',
     cta:'Fale conosco',
@@ -5205,18 +5147,7 @@ const NICHES = [
     particleColors:['#4f46e5','#f43f5e','#0891b2','#f59e0b'],
     svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2Z"/></svg>',
     bgPalette:[[246,244,255],[255,238,242],[232,248,255],[255,247,228]],
-    theme:{
-      '--tx':'#141038','--v':'#4f46e5','--r':'#f43f5e','--c':'#0891b2','--a':'#f59e0b','--bg':'#f6f4ff',
-      '--surface':'#ffffff','--surface-soft':'#ece9ff','--surface-glass':'rgba(255,255,255,.84)',
-      '--surface-glass-border':'rgba(20,16,56,.2)','--tx-muted':'rgba(20,16,56,.8)','--tx-soft':'rgba(20,16,56,.48)',
-      '--sh1':'#f43f5e66','--sh2':'#0891b266',
-      '--hole-bg':'radial-gradient(circle at 50% 48%,#4f46e5 0%,#312e81 52%,#141038 100%)',
-      '--site-bg':'radial-gradient(circle at 90% 10%,rgba(244,63,94,.16),transparent 45%),radial-gradient(circle at 10% 95%,rgba(8,145,178,.16),transparent 45%),#ffffff',
-      '--pre-bg':'#141038','--pre-tx':'#fde68a','--btn-tx':'#ffffff','--btn-sh':'#141038','--btn-bd':'#141038',
-      '--ink-dark':'#141038','--chip-bg':'rgba(255,255,255,.65)','--chip-bd':'rgba(20,16,56,.28)',
-      '--orb1':'rgba(79,70,229,.4)','--orb2':'rgba(244,63,94,.42)','--card-bd':'#141038','--shadow-c':'#141038',
-      '--meter-bg':'rgba(20,16,56,.15)'
-    },
+    theme:NolvyaThemes.get('studio').variables,
     archHeadline:'Como construir um portfólio criativo impossível de ignorar.',
     archSummary:'Para estúdios e criativos, o próprio site é a primeira entrega. Colunas masonry desalinhadas em cores sólidas, colagem brutalista e formatos alternados na galeria mostram domínio estético na hora.',
     archSteps:[
@@ -5260,8 +5191,8 @@ const NICHES = [
     layoutLabel:'Agenda Bolha',
     hdrMeta:'♥ VET 24H ABERTO',
     portalShape:'circle',
-    fontDisplay:"'Bricolage Grotesque',system-ui,sans-serif",
-    fontBody:"'Bricolage Grotesque',system-ui,sans-serif",
+    fontDisplay:NolvyaThemes.get('pet').variables['--font-display'],
+    fontBody:NolvyaThemes.get('pet').variables['--font-body'],
     name:'Pet Shop & Vet',
     desc:'Card orgânico à esquerda e linha do tempo zig-zag.',
     cta:'Agendar banho',
@@ -5274,18 +5205,7 @@ const NICHES = [
     particleColors:['#0d9488','#f97316','#0284c7','#eab308'],
     svg:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg>',
     bgPalette:[[239,252,249],[255,244,230],[230,247,255],[235,253,245]],
-    theme:{
-      '--tx':'#0d2f2b','--v':'#0d9488','--r':'#f97316','--c':'#0284c7','--a':'#eab308','--bg':'#effcf9',
-      '--surface':'#ffffff','--surface-soft':'#d8f5ee','--surface-glass':'rgba(240,253,250,.86)',
-      '--surface-glass-border':'rgba(13,47,43,.16)','--tx-muted':'rgba(13,47,43,.8)','--tx-soft':'rgba(13,47,43,.48)',
-      '--sh1':'#f9731666','--sh2':'#0284c755',
-      '--hole-bg':'radial-gradient(circle at 50% 48%,#0d9488 0%,#115e59 54%,#0d2f2b 100%)',
-      '--site-bg':'radial-gradient(circle at 90% 10%,rgba(249,115,22,.16),transparent 45%),radial-gradient(circle at 10% 95%,rgba(2,132,199,.15),transparent 45%),#ffffff',
-      '--pre-bg':'#0a2623','--pre-tx':'#99f6e4','--btn-tx':'#ffffff','--btn-sh':'#0d2f2b','--btn-bd':'#0d2f2b',
-      '--ink-dark':'#0d2f2b','--chip-bg':'rgba(255,255,255,.65)','--chip-bd':'rgba(13,47,43,.28)',
-      '--orb1':'rgba(13,148,136,.4)','--orb2':'rgba(249,115,22,.42)','--card-bd':'#0d2f2b','--shadow-c':'#0d2f2b',
-      '--meter-bg':'rgba(13,47,43,.15)'
-    },
+    theme:NolvyaThemes.get('pet').variables,
     archHeadline:'Como construir um site pet acolhedor e prático para tutores.',
     archSummary:'Tutores buscam confiança emocional e agilidade na agenda. O card de horários abre à esquerda em forma de bolha macia, seguido por uma linha do tempo em zig-zag suave e cards orgânicos.',
     archSteps:[
@@ -5334,8 +5254,8 @@ const NICHES = [
     layoutLabel:'Lobby HUD',
     hdrMeta:'● LIVE 12.4K',
     portalShape:'diamond',
-    fontDisplay:"'Space Grotesk',system-ui,sans-serif",
-    fontBody:"'Space Grotesk',system-ui,sans-serif",
+    fontDisplay:NolvyaThemes.get('games').variables['--font-display'],
+    fontBody:NolvyaThemes.get('games').variables['--font-body'],
     name:'Games & Stream',
     desc:'Cockpit HUD chanfrado, ticker neon e terminal largo.',
     cta:'Entrar na squad',
@@ -5348,18 +5268,7 @@ const NICHES = [
     particleColors:['#a855f7','#ec4899','#00f5ff','#facc15'],
     svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><circle cx="15" cy="13" r="1" fill="currentColor"/><circle cx="18" cy="11" r="1" fill="currentColor"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>',
     bgPalette:[[13,4,32],[24,6,48],[8,20,44],[18,4,36]],
-    theme:{
-      '--tx':'#f5efff','--v':'#9333ea','--r':'#ec4899','--c':'#06b6d4','--a':'#f59e0b','--bg':'#0d0420',
-      '--surface':'#180a36','--surface-soft':'#24104e','--surface-glass':'rgba(20,8,44,.82)',
-      '--surface-glass-border':'rgba(236,72,153,.32)','--tx-muted':'rgba(240,232,255,.84)','--tx-soft':'rgba(216,198,255,.55)',
-      '--sh1':'#ec489988','--sh2':'#00f5ff77',
-      '--hole-bg':'radial-gradient(circle at 50% 48%,#9333ea 0%,#3b0764 52%,#090218 100%)',
-      '--site-bg':'radial-gradient(circle at 90% 10%,rgba(236,72,153,.26),transparent 45%),radial-gradient(circle at 10% 95%,rgba(6,182,212,.25),transparent 45%),#14072e',
-      '--pre-bg':'#080214','--pre-tx':'#67e8f9','--btn-tx':'#ffffff','--btn-sh':'#ec4899','--btn-bd':'#06b6d4',
-      '--ink-dark':'#0d0420','--chip-bg':'rgba(36,16,78,.7)','--chip-bd':'rgba(236,72,153,.42)',
-      '--orb1':'rgba(168,85,247,.55)','--orb2':'rgba(0,245,255,.5)','--card-bd':'#a855f7','--shadow-c':'#ec4899',
-      '--meter-bg':'rgba(255,255,255,.18)'
-    },
+    theme:NolvyaThemes.get('games').variables,
     archHeadline:'Como construir uma plataforma gamer com cara de lobby de jogo.',
     archSummary:'A experiência precisa parecer viva desde o primeiro frame: cantos chanfrados estilo HUD via CSS clip-path, scanlines sutis, barra de live correndo em ticker e terminal full-width acima do monitor.',
     archSteps:[
@@ -5410,8 +5319,8 @@ const NICHES = [
     layoutLabel:'Trilha Modular',
     hdrMeta:'CERTIFICADO ✓',
     portalShape:'circle',
-    fontDisplay:"'Bricolage Grotesque',system-ui,sans-serif",
-    fontBody:"'Bricolage Grotesque',system-ui,sans-serif",
+    fontDisplay:NolvyaThemes.get('edu').variables['--font-display'],
+    fontBody:NolvyaThemes.get('edu').variables['--font-body'],
     name:'Educação & Cursos',
     desc:'Roadmap horizontal no Hero e trilha vertical sticky.',
     cta:'Matricular-se',
@@ -5424,18 +5333,7 @@ const NICHES = [
     particleColors:['#1d4ed8','#059669','#0284c7','#d97706'],
     svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
     bgPalette:[[240,247,255],[232,251,245],[255,248,229],[236,242,255]],
-    theme:{
-      '--tx':'#0f2347','--v':'#1d4ed8','--r':'#059669','--c':'#0284c7','--a':'#d97706','--bg':'#f0f7ff',
-      '--surface':'#ffffff','--surface-soft':'#e0ecff','--surface-glass':'rgba(244,249,255,.86)',
-      '--surface-glass-border':'rgba(15,35,71,.16)','--tx-muted':'rgba(15,35,71,.8)','--tx-soft':'rgba(15,35,71,.48)',
-      '--sh1':'#05966955','--sh2':'#d9770655',
-      '--hole-bg':'radial-gradient(circle at 50% 48%,#1d4ed8 0%,#1e3a8a 52%,#0f2347 100%)',
-      '--site-bg':'radial-gradient(circle at 90% 10%,rgba(5,150,105,.16),transparent 45%),radial-gradient(circle at 10% 95%,rgba(29,78,216,.14),transparent 45%),#ffffff',
-      '--pre-bg':'#0d1e3c','--pre-tx':'#a7f3d0','--btn-tx':'#ffffff','--btn-sh':'#0f2347','--btn-bd':'#0f2347',
-      '--ink-dark':'#0f2347','--chip-bg':'rgba(255,255,255,.65)','--chip-bd':'rgba(15,35,71,.28)',
-      '--orb1':'rgba(29,78,216,.38)','--orb2':'rgba(5,150,105,.42)','--card-bd':'#0f2347','--shadow-c':'#0f2347',
-      '--meter-bg':'rgba(15,35,71,.15)'
-    },
+    theme:NolvyaThemes.get('edu').variables,
     archHeadline:'Como construir um portal de cursos que transmite autoridade.',
     archSummary:'Quem busca aprender precisa enxergar o caminho com nitidez. Um stepper horizontal de módulos no Hero e uma trilha vertical conectada com resumo sticky à esquerda deixam a jornada super clara.',
     archSteps:[
@@ -7219,6 +7117,8 @@ function resetHeroInlineStyles() {
 }
 
 function applySiteContent(siteName, niche) {
+  NolvyaThemes.save(niche.id, siteName);
+  $('hdr-cta').setAttribute('href', '/login.html?theme=' + encodeURIComponent(niche.id));
   const upperName = siteName.toUpperCase();
   const slug = slugify(siteName);
   const sub = niche.heroSub.replace(/\{name\}/g, siteName);
@@ -7345,6 +7245,8 @@ function applySiteContent(siteName, niche) {
 }
 
 function revertToNolvya() {
+  NolvyaThemes.reset();
+  $('hdr-cta').setAttribute('href', '/login.html');
   clearLiveLab();
   setHdrPill('');
   studioMarquee.innerHTML = '';
@@ -7400,7 +7302,7 @@ function revertToNolvya() {
   $('hole-badge').textContent = '✳ Nolvya One';
   $('hole-h2').textContent = 'Seu próximo projeto começa agora.';
   $('hole-cta').textContent = 'Criar minha conta';
-  $('hole-cta').setAttribute('href', 'https://nolvyaonedev.vercel.app/login.html?mode=signup');
+  $('hole-cta').setAttribute('href', '/login.html?mode=signup');
 
   window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
   n = 0;
@@ -7747,7 +7649,16 @@ if (calm) {
 }
 
 const boot = () => {
-  say(currentWord, true, true);
+  const savedTheme = NolvyaThemes.read();
+  const savedNiche = NICHES.find(niche => niche.id === savedTheme);
+  if (savedNiche) {
+    customSiteName = NolvyaThemes.readName(savedTheme) || savedNiche.name;
+    setParticlePalette(savedNiche.particleColors);
+    applySiteContent(customSiteName, savedNiche);
+    say(customSiteName.toUpperCase(), true, true);
+  } else {
+    say(currentWord, true, true);
+  }
   if (calm) {
     renderReducedMotion();
     addEventListener('scroll', renderReducedMotion, { passive: true });
