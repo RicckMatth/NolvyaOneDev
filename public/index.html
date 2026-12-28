@@ -3805,76 +3805,7 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
   transform:scaleY(1.3);
 }
 
-/* ==========================================================================
-   DOCK FLUTUANTE PÓS-TRANSFORMAÇÃO + TOAST
-   ========================================================================== */
-#site-dock{
-  position:fixed;
-  left:50%;
-  bottom:18px;
-  z-index:25;
-  transform:translate(-50%,130%);
-  opacity:0;
-  pointer-events:none;
-  display:flex;
-  align-items:center;
-  gap:8px;
-  padding:8px 10px 8px 14px;
-  max-width:94vw;
-  border-radius:99px;
-  background:rgba(16,12,34,.88);
-  color:#fff;
-  border:2px solid rgba(255,255,255,.22);
-  box-shadow:0 16px 36px rgba(0,0,0,.35);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-  transition:transform .52s var(--ease-spring),opacity .35s ease;
-}
-#site-dock.show{
-  transform:translate(-50%,0);
-  opacity:1;
-  pointer-events:auto;
-}
-.dock-info{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  font-size:13px;
-  font-weight:800;
-  padding-right:6px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  max-width:190px;
-}
-.dock-dot{
-  flex:none;
-  width:8px;height:8px;
-  border-radius:50%;
-  background:var(--c);
-  box-shadow:0 0 10px var(--c);
-  animation:livePulse 1.6s ease-in-out infinite;
-}
-#site-dock button{
-  padding:7px 13px;
-  font-size:12.5px;
-  border-radius:99px;
-  background:rgba(255,255,255,.12);
-  color:#fff;
-  border:1.5px solid rgba(255,255,255,.24);
-  box-shadow:none;
-  white-space:nowrap;
-}
-#site-dock button:hover{
-  background:rgba(255,255,255,.22);
-  transform:translateY(-2px);
-  box-shadow:none;
-}
-#site-dock button.dock-accent{
-  background:var(--v);
-  border-color:var(--c);
-}
-
+/* Feedback flutuante de ações. */
 #live-toast{
   position:fixed;
   top:82px;
@@ -4027,9 +3958,6 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
   .sc-tile.wide{flex-direction:column;align-items:flex-start;border-radius:16px}
   .sc-metrics,.sc-fit-grid{grid-template-columns:repeat(3,1fr);gap:6px}
   .sc-metric strong,.sc-fit-stat strong{font-size:1rem}
-  #site-dock{padding:7px 8px;gap:5px}
-  .dock-info{display:none}
-  #site-dock button{padding:7px 11px;font-size:11.5px}
   #live-toast{flex-direction:column;align-items:flex-start;gap:10px;top:74px}
   .hdr-live-pill{padding:6px 10px;font-size:10.5px}
   .hdr-right{gap:6px}
@@ -4050,7 +3978,42 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
   #hole{position:static;visibility:visible;clip-path:none;display:flex;padding:10vh 5vw;border-radius:28px;margin:20px auto;max-width:960px}
   .hole-content{opacity:1!important;transform:none!important}
   .portal-pre,.scroll-cue{display:none}
-  #site-dock{position:static;transform:none;opacity:1;pointer-events:auto;margin:16px auto;width:fit-content}
+}
+/* O seletor fica junto ao acesso, sem controles flutuantes sobre a página. */
+#hdr #hdr-niche{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  padding:10px 16px;
+  min-height:42px;
+  border:2px solid var(--btn-bd);
+  border-radius:99px;
+  background:var(--surface);
+  color:var(--tx);
+  box-shadow:3px 3px 0 var(--btn-sh);
+  font:800 14px 'Bricolage Grotesque',system-ui,sans-serif;
+  text-transform:none;
+  letter-spacing:normal;
+  white-space:nowrap;
+}
+#hdr #hdr-niche[hidden],.portal-actions[hidden]{display:none!important}
+#hdr #hdr-niche:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--btn-sh)}
+.portal-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.portal-actions button{
+  background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.42);
+  border-radius:99px;box-shadow:none;padding:9px 16px;font-size:14px;
+}
+.portal-actions button:hover{background:rgba(255,255,255,.14);box-shadow:none}
+@media(max-width:700px){
+  #hdr{display:flex!important;justify-content:space-between!important;gap:6px;padding:8px 10px!important}
+  #hdr .brand{min-width:0;flex:1;gap:5px}
+  #hdr #brand-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #hdr .hdr-right{flex:none;gap:6px}
+  #hdr #hdr-niche,#hdr #hdr-cta{min-height:42px;padding:8px 11px;font-size:13px}
+  #hdr .hdr-live-pill:not([hidden]){
+    position:absolute;top:calc(100% + 5px);right:0;z-index:2;
+  }
 }
 /* O acesso ao Nolvya One permanece disponível em todos os temas. */
 #hdr #hdr-cta{
@@ -4110,8 +4073,7 @@ body.layout-revealing .hero-showcase{transform:none!important;opacity:1!importan
 body.layout-revealing > header,
 body.layout-revealing > nav,
 body.layout-revealing > section,
-body.layout-revealing > #studio-marquee,
-body.layout-revealing > #site-dock{animation:layoutMaterialize .8s ease both}
+body.layout-revealing > #studio-marquee{animation:layoutMaterialize .8s ease both}
 @keyframes layoutMaterialize{from{opacity:0}to{opacity:1}}
 body.layout-staging #build-overlay.active{opacity:1;visibility:visible;transition:none}
 /* O canvas acompanha a geometria real durante a montagem. */
@@ -4152,6 +4114,9 @@ body.layout-particles-on #build-overlay.phase-reveal .theme-wave{
 @media(prefers-reduced-motion:reduce),(forced-colors:active){
   #layout-particles{display:none!important}
 }
+@media(max-width:700px){
+  #hdr .hdr-right #hdr-cta{min-height:42px;padding:8px 11px;font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -4171,6 +4136,7 @@ body.layout-particles-on #build-overlay.phase-reveal .theme-wave{
   </a>
   <div class="hdr-right">
     <button type="button" id="hdr-live-pill" class="hdr-live-pill" hidden></button>
+    <button type="button" id="hdr-niche" class="hdr-niche" aria-haspopup="dialog" aria-controls="niche-modal" hidden>Trocar ramo</button>
     <a class="btn" id="hdr-cta" href="/login.html">Entrar</a>
   </div>
 </header>
@@ -4351,6 +4317,10 @@ body.layout-particles-on #build-overlay.phase-reveal .theme-wave{
         <div class="cta-wrap">
           <a class="btn" id="hole-cta" href="/login.html?mode=signup">Criar minha conta</a>
         </div>
+        <div class="portal-actions" id="portal-actions" role="group" aria-label="Controles da apresentação" hidden>
+          <button type="button" id="portal-replay">Rever animação</button>
+          <button type="button" id="portal-reset">Voltar à Nolvya</button>
+        </div>
       </div>
     </div>
   </div>
@@ -4408,14 +4378,6 @@ body.layout-particles-on #build-overlay.phase-reveal .theme-wave{
       <span class="hud-pips" id="hud-pips"><i></i><i></i><i></i><i></i></span>
     </div>
   </div>
-</div>
-
-<!-- Dock flutuante pós-transformação -->
-<div id="site-dock" role="toolbar" aria-label="Controles do site gerado">
-  <span class="dock-info"><i class="dock-dot" aria-hidden="true"></i><span id="dock-label">Meu Site</span></span>
-  <button type="button" id="dock-niche" class="dock-accent">Trocar ramo</button>
-  <button type="button" id="dock-replay">Rever animação</button>
-  <button type="button" id="dock-reset">Voltar à Nolvya</button>
 </div>
 
 <!-- Toast de feedback (substitui alert) -->
@@ -7309,9 +7271,8 @@ function applySiteContent(siteName, niche, staged = false) {
   $('hole-cta').textContent = niche.portalCta;
   $('hole-cta').setAttribute('href', '#hero');
 
-  // Dock inferior
-  $('dock-label').textContent = `${siteName} · ${niche.layoutLabel}`;
-  $('site-dock').classList.add('show');
+  $('hdr-niche').hidden = false;
+  $('portal-actions').hidden = false;
 
   if (!staged) window.NolvyaLayoutParticles?.arrive();
 
@@ -7355,7 +7316,8 @@ function revertToNolvya() {
   archSec.classList.remove('in-view');
   heroShowcase.innerHTML = '';
   buildTip.textContent = '';
-  $('site-dock').classList.remove('show');
+  $('hdr-niche').hidden = true;
+  $('portal-actions').hidden = true;
   $('live-toast').classList.remove('show');
   resetHeroInlineStyles();
 
@@ -7510,19 +7472,19 @@ async function startConstructionSequence(siteName, niche) {
   }, 3100));
 }
 
-/* Botões do dock flutuante e do guia de arquitetura */
+/* Controles do cabeçalho, do portal e do guia de arquitetura */
 $('arch-switch-btn').addEventListener('click', () => {
   if (!isBuilding) openNicheModal(customSiteName || wordInput.value.trim() || 'Meu Site');
 });
-$('dock-niche').addEventListener('click', () => {
+$('hdr-niche').addEventListener('click', () => {
   if (!isBuilding) openNicheModal(customSiteName || wordInput.value.trim() || 'Meu Site');
 });
-$('dock-replay').addEventListener('click', () => {
+$('portal-replay').addEventListener('click', () => {
   if (!isBuilding && activeNiche && customSiteName) {
     startConstructionSequence(customSiteName, activeNiche);
   }
 });
-$('dock-reset').addEventListener('click', revertToNolvya);
+$('portal-reset').addEventListener('click', revertToNolvya);
 
 /* CTAs simulados do site transformado */
 $('hole-cta').addEventListener('click', e => {
