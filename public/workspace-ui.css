@@ -1,0 +1,319 @@
+/* Identidade do workspace, compartilhada com a apresentação. */
+body.nv-workspace {
+  --nv-base:#fff8e6; --nv-ink:#1b1145; --nv-accent:#5b2bff;
+  --nv-accent2:#00c2b2; --nv-accent3:#ff2e7e; --nv-action:#5126df;
+  --nv-surface:#fff; --nv-raised:#fff; --nv-muted:#514b70; --nv-line:#dcd8e9;
+  --nv-deep:#171329; --nv-soft:#f2effa;
+  --bg:var(--nv-base); --paper:var(--nv-surface); --ink:var(--nv-ink);
+  --muted:var(--nv-muted); --line:var(--nv-line); --navy:var(--nv-deep);
+  --blue:var(--nv-action); --blue2:var(--nv-action);
+  --ws-ink:var(--nv-ink);--ws-muted:var(--nv-muted);--ws-line:var(--nv-line);
+  --ws-surface:var(--nv-surface);--ws-raised:var(--nv-raised);--ws-soft:var(--nv-soft);
+  --ws-accent:var(--nv-accent);--ws-action:var(--nv-action);
+  background:var(--nv-base); color:var(--nv-ink);
+  font-family:var(--nv-font,ui-sans-serif,system-ui,sans-serif);
+}
+body.nv-workspace .app {grid-template-columns:230px minmax(0,1fr);min-height:100dvh}
+body.nv-workspace .main {
+  background:
+    radial-gradient(ellipse at 92% 0%,color-mix(in srgb,var(--nv-accent2) 12%,transparent),transparent 34%),
+    linear-gradient(90deg,color-mix(in srgb,var(--nv-ink) 3%,transparent) 1px,transparent 1px),
+    linear-gradient(color-mix(in srgb,var(--nv-ink) 3%,transparent) 1px,transparent 1px),
+    var(--nv-base);
+  background-size:auto,32px 32px,32px 32px,auto;
+}
+body.nv-workspace .sidebar {
+  background:linear-gradient(170deg,color-mix(in srgb,var(--nv-accent) 19%,var(--nv-deep)),var(--nv-deep) 46%);
+  border-right:1px solid #ffffff19;color:#f1f3ff;overflow-y:auto;
+}
+body.nv-workspace .brand {padding:0 8px 24px;letter-spacing:-.04em}
+body.nv-workspace .brand-mark {
+  width:38px;height:38px;border-radius:12px;color:white;
+  background:linear-gradient(135deg,var(--nv-action),var(--nv-accent2));
+  box-shadow:0 4px 18px color-mix(in srgb,var(--nv-accent) 35%,transparent),inset 0 1px #ffffff55;
+}
+body.nv-workspace .brand small {color:#c0c8df;letter-spacing:.11em}
+body.nv-workspace .workspace-select,body.nv-workspace .storage-card {
+  background:#ffffff0b;border:1px solid #ffffff21;color:#f3f5ff;border-radius:13px;
+}
+body.nv-workspace .workspace-select small,body.nv-workspace .storage-card p {color:#bbc4d9}
+body.nv-workspace .workspace-avatar,body.nv-workspace .user-avatar {
+  background:color-mix(in srgb,var(--nv-accent) 36%,#242d48);color:white;
+}
+body.nv-workspace .nav-label {color:#aab5ce}
+body.nv-workspace .nav-item {color:#c6cde0;min-height:42px;border:1px solid transparent}
+body.nv-workspace .nav-item:hover {background:#ffffff0e;color:#fff}
+body.nv-workspace .nav-item.active {
+  color:#fff;border-color:color-mix(in srgb,var(--nv-accent2) 45%,transparent);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--nv-accent) 38%,#21283e),#ffffff0c);
+  box-shadow:inset 3px 0 var(--nv-accent2);
+}
+body.nv-workspace .nav-item svg {width:19px;height:19px}
+body.nv-workspace .nav-count {background:#ffffff19;color:#e3e9ff}
+body.nv-workspace .topbar {
+  height:62px;background:color-mix(in srgb,var(--nv-surface) 90%,transparent);
+  border-bottom:1px solid var(--nv-line);backdrop-filter:blur(18px);
+  padding:0 clamp(18px,2.4vw,42px);
+}
+body.nv-workspace .crumbs,body.nv-workspace .save-state {color:var(--nv-muted)}
+body.nv-workspace .crumbs b {color:var(--nv-ink)}
+body.nv-workspace .page {width:100%;max-width:none;margin:0;padding:clamp(20px,2.5vw,42px) clamp(18px,2.4vw,42px) 34px}
+body.nv-workspace .page-head {margin-bottom:19px;align-items:flex-end}
+body.nv-workspace .page-head h1,body.nv-workspace .editor-title h1 {
+  color:var(--nv-ink);font-size:clamp(27px,2.6vw,43px);line-height:1.1;
+  letter-spacing:-.055em;margin:5px 0 5px;font-weight:760;
+}
+body.nv-workspace :is(.page-head h1,.workspace-hero h2) {font-family:var(--nv-display,system-ui,sans-serif)}
+body.nv-workspace :is(.page-head p,.editor-title p,.eyebrow,.section-line span,.project-info p,.project-foot,.project-type,.small-note,.backend-card p,.backend-card small,.integration-notice,.choice-card small,.tech-option small,.wizard-foot small,.modal-head p,.preset-option small) {
+  color:var(--nv-muted);
+}
+body.nv-workspace .eyebrow {font-size:10px;letter-spacing:.14em}
+body.nv-workspace .btn {border-radius:10px;min-height:40px;font-weight:680}
+body.nv-workspace .btn-primary {
+  color:#fff;background:var(--nv-action);border-color:color-mix(in srgb,var(--nv-action) 75%,#151923);
+  box-shadow:0 4px 14px color-mix(in srgb,var(--nv-action) 28%,transparent);
+}
+body.nv-workspace .btn-primary:hover {background:color-mix(in srgb,var(--nv-action) 86%,#101528);transform:translateY(-1px)}
+body.nv-workspace :is(.btn-quiet,.icon-btn,.select,.search,.nv-main-rail-toggle,.nv-files-rail-toggle,.nv-pro-rail-toggle) {
+  background:var(--nv-surface);color:var(--nv-ink);border-color:var(--nv-line);
+}
+body.nv-workspace .workspace-theme-picker {
+  display:flex;align-items:center;gap:6px;padding:0 9px;height:36px;
+  color:var(--nv-ink);border:1px solid var(--nv-line);border-radius:10px;background:var(--nv-surface);
+}
+.workspace-theme-picker svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.workspace-theme-picker select {max-width:132px;border:0;background:transparent;color:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.workspace-theme-picker .theme-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body.nv-workspace .workspace-hero {
+  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;
+  min-height:204px;padding:clamp(22px,2.8vw,42px);gap:22px;margin-bottom:22px;
+  border:1px solid color-mix(in srgb,var(--nv-accent2) 40%,#ffffff20);border-radius:22px;
+  color:#fff;background:
+    radial-gradient(ellipse at 78% 6%,color-mix(in srgb,var(--nv-accent) 55%,transparent),transparent 46%),
+    radial-gradient(ellipse at 95% 100%,color-mix(in srgb,var(--nv-accent2) 28%,transparent),transparent 42%),
+    linear-gradient(112deg,#12182a,var(--nv-deep));
+  box-shadow:0 12px 32px color-mix(in srgb,var(--nv-deep) 16%,transparent),inset 0 1px #ffffff20;
+}
+.workspace-hero canvas {position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+body[data-workspace-theme=tech] .workspace-hero,
+body[data-workspace-theme=games] .workspace-hero {
+  background-image:radial-gradient(ellipse at 82% 10%,color-mix(in srgb,var(--nv-accent) 48%,transparent),transparent 47%),
+    linear-gradient(120deg,#0c1428,#101329 65%,#152440);
+}
+body[data-workspace-theme=food] .workspace-hero,
+body[data-workspace-theme=pet] .workspace-hero {
+  background-image:radial-gradient(ellipse at 85% 30%,color-mix(in srgb,var(--nv-accent2) 35%,transparent),transparent 44%),
+    linear-gradient(115deg,#171a24,var(--nv-deep) 50%,color-mix(in srgb,var(--nv-accent) 35%,#18202b));
+}
+body[data-workspace-theme=fashion] .workspace-hero h2,
+body[data-workspace-theme=studio] .workspace-hero h2 {letter-spacing:-.07em}
+body[data-workspace-theme=pet] .workspace-hero,
+body[data-workspace-theme=food] .workspace-hero {border-radius:28px}
+body[data-workspace-theme=tech] .workspace-hero,
+body[data-workspace-theme=games] .workspace-hero {border-radius:14px}
+.workspace-hero-copy {position:relative;max-width:650px}
+.workspace-kicker {display:flex;align-items:center;gap:8px;color:#e4eaff;font:700 10px/1.3 ui-monospace,monospace;letter-spacing:.15em}
+.workspace-live-dot,.save-dot {
+  display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--nv-accent2);
+  box-shadow:0 0 12px color-mix(in srgb,var(--nv-accent2) 70%,transparent);
+}
+.workspace-hero h2 {margin:10px 0 5px;font-size:clamp(25px,2.5vw,40px);line-height:1.1;letter-spacing:-.055em;color:#fff}
+.workspace-hero p {margin:0;color:#d0d8eb;font-size:clamp(13px,1.1vw,16px)}
+.workspace-hero-status {display:flex;align-items:center;gap:8px;margin-top:17px;color:#e4eaff;font-size:11px}
+.workspace-hero-status b {font-weight:600;color:#c6d3e8}
+.workspace-hero-status i {width:3px;height:3px;border-radius:50%;background:#b7c2db}
+.workspace-mini-avatar {width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:#ffffff20;color:white;font-size:10px;font-weight:750}
+.workspace-metrics {display:flex;align-self:flex-end;gap:8px;flex:none}
+.workspace-metrics>div {
+  display:flex;flex-direction:column;justify-content:center;min-width:80px;min-height:72px;padding:10px 13px;
+  border:1px solid #ffffff28;border-radius:13px;background:#151c31b8;backdrop-filter:blur(12px);
+}
+.workspace-metrics strong {font-size:25px;line-height:1.1;letter-spacing:-.05em;color:#fff;font-variant-numeric:tabular-nums}
+.workspace-metrics span {color:#d2dbed;font-size:10px;margin-top:3px}
+.workspace-content {display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:clamp(14px,1.6vw,26px);align-items:start}
+.workspace-projects,.workspace-insights {min-width:0}
+.workspace-insights {display:grid;gap:12px}
+.workspace-panel {
+  padding:16px;border:1px solid var(--nv-line);border-radius:16px;background:var(--nv-surface);
+  box-shadow:0 4px 18px color-mix(in srgb,var(--nv-ink) 5%,transparent);
+}
+.workspace-panel-head {display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.workspace-panel-head h2 {margin:0;font-size:15px;letter-spacing:-.035em;color:var(--nv-ink)}
+.workspace-panel-icon {
+  display:grid;place-items:center;width:30px;height:30px;border-radius:9px;
+  color:var(--nv-accent);background:var(--nv-soft);border:1px solid var(--nv-line);
+}
+.workspace-activity,.workspace-shortcuts {display:grid;gap:4px}
+.workspace-activity button,.workspace-shortcuts button {
+  display:flex;align-items:center;gap:9px;width:100%;padding:9px 7px;border:0;border-radius:9px;
+  background:transparent;color:var(--nv-ink);text-align:left;font-size:12px;
+}
+.workspace-activity button:hover,.workspace-shortcuts button:hover {background:var(--nv-soft)}
+.workspace-activity button span:first-child,.workspace-shortcuts button span {
+  display:grid;place-items:center;flex:none;width:30px;height:30px;border:1px solid var(--nv-line);
+  border-radius:8px;background:var(--nv-soft);color:var(--nv-accent);font-weight:750;
+}
+.workspace-activity button div {min-width:0}
+.workspace-activity strong,.workspace-activity small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-activity small,.workspace-activity-empty {color:var(--nv-muted);font-size:11px}
+.workspace-shortcuts b {margin-left:auto;color:var(--nv-muted);font-weight:500}
+.workspace-hidden-action[hidden] {display:none!important}
+body.nv-workspace .toolbar {flex-wrap:wrap;gap:8px;margin-bottom:12px}
+body.nv-workspace .toolbar-right {flex:1 1 260px}
+body.nv-workspace .search {width:min(260px,100%);height:40px}
+body.nv-workspace .select {height:40px}
+body.nv-workspace .tabs {min-width:0}
+body.nv-workspace .tab {color:var(--nv-muted);font-size:12px}
+body.nv-workspace .tab.active,body.nv-workspace .editor-tab.active {color:var(--nv-accent)}
+body.nv-workspace :is(.tab.active,.editor-tab.active)::after {background:var(--nv-accent)}
+body.nv-workspace .section-line h3 {font-size:16px;letter-spacing:-.035em}
+body.nv-workspace .project-grid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr));gap:14px;
+}
+body.nv-workspace .project-card {
+  background:var(--nv-surface);border:1px solid var(--nv-line);border-radius:16px;
+  box-shadow:0 3px 12px color-mix(in srgb,var(--nv-ink) 5%,transparent);
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+}
+body.nv-workspace .project-card:hover,body.nv-workspace .project-card:focus-visible {
+  transform:translateY(-3px);border-color:color-mix(in srgb,var(--nv-accent) 55%,var(--nv-line));
+  box-shadow:0 10px 26px color-mix(in srgb,var(--nv-accent) 14%,transparent);
+}
+body.nv-workspace .project-cover {
+  height:auto;aspect-ratio:16/9;padding:12px;overflow:hidden;
+  background:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--nv-accent2) 30%,transparent),transparent 55%),
+    linear-gradient(135deg,var(--nv-soft),color-mix(in srgb,var(--nv-accent) 17%,var(--nv-surface)));
+}
+body.nv-workspace .project-cover::before {display:none}
+body.nv-workspace .project-badge,body.nv-workspace .more-btn {z-index:2}
+body.nv-workspace .project-info {padding:14px}
+body.nv-workspace .project-info h4 {color:var(--nv-ink);font-size:15px;letter-spacing:-.03em}
+body.nv-workspace .project-info p {font-size:11px;margin:5px 0 10px}
+body.nv-workspace .project-foot {border-color:var(--nv-line);font-size:10px}
+.workspace-preview {position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.workspace-preview iframe {
+  display:block;position:absolute;top:0;left:0;width:960px;height:540px;border:0;
+  transform-origin:top left;pointer-events:none;background:white;
+}
+body.nv-workspace .project-cover.has-workspace-preview {padding:0}
+body.nv-workspace .has-workspace-preview .cover-window {visibility:hidden}
+body.nv-workspace .project-badge,body.nv-workspace .more-btn {
+  background:color-mix(in srgb,var(--nv-surface) 94%,transparent);color:var(--nv-ink);
+  border:1px solid var(--nv-line);backdrop-filter:blur(8px);
+}
+body.nv-workspace .more-btn {width:32px;height:32px;line-height:1;font-weight:800}
+body.nv-workspace .workspace-project-menu {
+  width:min(460px,calc(100vw - 28px));padding:22px;border:1px solid var(--ws-line);
+  border-radius:18px;background:var(--ws-surface);color:var(--ws-ink);
+  box-shadow:0 20px 70px #10152640;
+}
+.workspace-project-menu::backdrop {background:#10152670;backdrop-filter:blur(5px)}
+.workspace-menu-head,.workspace-menu-actions,.workspace-project-menu form>div {display:flex;align-items:center;gap:9px}
+.workspace-menu-head {justify-content:space-between;margin-bottom:18px}
+.workspace-menu-head h2 {margin:0;font-size:21px;letter-spacing:-.04em}
+#workspaceCloseMenu {border:0;background:var(--ws-soft);color:var(--ws-ink);border-radius:9px;width:34px;height:34px;font-size:21px}
+.workspace-project-menu label {display:block;margin-bottom:6px;font-size:12px;font-weight:700}
+.workspace-project-menu input {min-width:0;flex:1;padding:10px;border:1px solid var(--ws-line);border-radius:9px;background:var(--ws-raised);color:var(--ws-ink)}
+.workspace-menu-actions {margin-top:18px;padding-top:15px;border-top:1px solid var(--ws-line);flex-wrap:wrap}
+#workspaceDeleteProject {color:#b83245}
+body[data-scheme=dark] #workspaceDeleteProject {color:#ff9ba8}
+body.nv-workspace .stack-tag {background:var(--nv-soft);color:var(--nv-ink);border-color:var(--nv-line)}
+body.nv-workspace :is(.empty-state,.empty-library,.small-note,.backend-card,.integration-card,.integration-notice,.preset-option,.choice-card,.tech-option,.modal,.confirm-box,.modal-head,.wizard-foot,.engine-panel,.editor-layout,.file-panel,.editor-toolbar,.studio-inspector,.nv-integration-guide) {
+  background-color:var(--nv-surface);color:var(--nv-ink);border-color:var(--nv-line);
+}
+body.nv-workspace :is(.choice-card.selected,.tech-option.selected,.preset-option.selected,.file-item.active) {
+  background:var(--nv-soft);border-color:var(--nv-accent);color:var(--nv-ink);
+}
+body.nv-workspace :is(.editor-tab,.file-item,.panel-label,.editor-toolbar,.backend-card h3,.integration-card h3,.modal h2,.modal h3) {color:var(--nv-ink)}
+body.nv-workspace .editor-layout {box-shadow:0 6px 24px color-mix(in srgb,var(--nv-ink) 6%,transparent)}
+body.nv-workspace .editor-tabs {border-color:var(--nv-line)}
+body.nv-workspace :is(.modal input:not([type=color]),.modal select,.preset-filters input,.preset-filters select,.engine-panel input:not([type=color]),.engine-panel textarea) {
+  background:var(--nv-raised);color:var(--nv-ink);border-color:var(--nv-line);
+}
+body.nv-workspace .nv-main-rail-toggle:hover,body.nv-workspace .btn-quiet:hover {background:var(--nv-soft)}
+body.nv-workspace :is(button,input,select,textarea,[tabindex]):focus-visible {
+  outline:3px solid var(--nv-accent2);outline-offset:2px;
+}
+@media(min-width:901px) {
+  body.nv-workspace.nv-main-compact .app {grid-template-columns:64px minmax(0,1fr)!important}
+}
+@media(max-width:1250px) {
+  .workspace-content {grid-template-columns:minmax(0,1fr) 220px}
+  .workspace-panel {padding:12px}
+  .workspace-metrics>div {min-width:68px;padding:9px}
+}
+@media(max-width:1050px) {
+  .workspace-content {grid-template-columns:1fr}
+  .workspace-insights {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px) {
+  body.nv-workspace .app {display:block}
+  body.nv-workspace .topbar {height:58px;padding:0 14px}
+  body.nv-workspace .page {padding:18px 14px 28px}
+  .workspace-hero {min-height:180px!important}
+}
+@media(max-width:600px) {
+  body.nv-workspace .page-head {align-items:flex-start;flex-direction:column;gap:10px}
+  body.nv-workspace .page-head .top-actions {width:100%;flex-wrap:wrap}
+  body.nv-workspace .page-head .top-actions .btn {flex:1}
+  .workspace-hero {flex-direction:column;align-items:stretch!important;padding:20px!important;gap:16px!important;border-radius:16px!important}
+  .workspace-metrics {align-self:stretch}
+  .workspace-metrics>div {flex:1;min-width:0;min-height:58px}
+  .workspace-metrics strong {font-size:21px}
+  .workspace-insights {grid-template-columns:1fr}
+  .workspace-theme-picker {padding:0 6px!important}
+  .workspace-theme-picker select {max-width:82px}
+  body.nv-workspace .top-actions {gap:5px}
+  body.nv-workspace .topbar .save-state,body.nv-workspace .topbar #helpBtn {display:none}
+  body.nv-workspace .project-grid {grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
+  .workspace-hero-status {flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce) {
+  body.nv-workspace *,body.nv-workspace *::before,body.nv-workspace *::after {scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+
+/* A identidade também acompanha os editores e os diálogos auxiliares. */
+body.nv-workspace .workspace-projects {container-type:inline-size}
+@container (min-width:700px) {
+  body.nv-workspace #homeView .project-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container (min-width:1200px) {
+  body.nv-workspace #homeView .project-grid:has(> :nth-child(8)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+body.nv-workspace .nv-native {
+  --nv-ink:var(--ws-ink);--nv-muted:var(--ws-muted);--nv-line:var(--ws-line);
+  --nv-soft:var(--ws-soft);--nv-blue:var(--ws-accent);
+}
+body.nv-workspace .nv-native-stage {
+  background:linear-gradient(135deg,var(--ws-soft),var(--ws-surface));
+}
+body.nv-workspace :is(.nv-native-panel,.nv-native button,.nv-native select,.nv-native input,.nv-native textarea) {
+  background-color:var(--ws-surface);border-color:var(--ws-line);color:var(--ws-ink);
+}
+body.nv-workspace :is(.nv-native button.selected,.nv-native .nv-apply) {
+  background:var(--ws-action);border-color:var(--ws-action);color:white;
+}
+body.nv-workspace .nv-repo-dialog {
+  --ink:var(--ws-ink);--muted:var(--ws-muted);--line:var(--ws-line);
+  --blue:var(--ws-action);--blue-hover:var(--ws-action);
+  background:var(--ws-surface);color:var(--ws-ink);color-scheme:inherit;
+}
+body.nv-workspace .nv-repo-dialog :is(button:not(.primary),input,select,textarea,aside,.editor-pane,.file-head,.review) {
+  background-color:var(--ws-surface);color:var(--ws-ink);border-color:var(--ws-line);
+}
+body.nv-workspace .nv-repo-dialog button.primary {background:var(--ws-action);color:white}
+body.nv-workspace .nv-repo-dialog :is(label,.intro,.clone-note,.placeholder) {color:var(--ws-muted)}
+body.nv-workspace .nv-pro[data-theme] {
+  --p-bg:var(--ws-surface);--p-panel:var(--ws-surface);--p-bar:var(--ws-soft);
+  --p-control:var(--ws-raised);--p-hover:var(--ws-soft);--p-border:var(--ws-line);
+  --p-text:var(--ws-ink);--p-muted:var(--ws-muted);--p-accent:var(--ws-accent);
+  --p-accent-ink:var(--ws-on-accent,#fff);
+  color-scheme:inherit;
+}
+body.nv-workspace[data-scheme=dark] {--ws-on-accent:#101526}
+body.nv-workspace[data-scheme=light] {--ws-on-accent:#fff}
+/* A área de código mantém a paleta de sintaxe escolhida no editor. */
+body.nv-workspace .nv-pro .cm-editor {background:var(--ed-bg);color:var(--ed-fg)}
+body.nv-workspace .nv-pro .cm-gutters {background:var(--ed-bg);color:var(--ed-gutter)}
+body.nv-workspace .dash-view:not(.hidden) {animation:workspace-enter .25s ease-out}
+@keyframes workspace-enter {from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
