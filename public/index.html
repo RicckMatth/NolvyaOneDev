@@ -4052,6 +4052,32 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
   .portal-pre,.scroll-cue{display:none}
   #site-dock{position:static;transform:none;opacity:1;pointer-events:auto;margin:16px auto;width:fit-content}
 }
+/* O acesso ao Nolvya One permanece disponível em todos os temas. */
+#hdr #hdr-cta{
+  display:inline-flex;
+  visibility:visible;
+  opacity:1;
+  flex-shrink:0;
+  position:relative;
+  z-index:1;
+  font:800 15.5px 'Bricolage Grotesque',system-ui,-apple-system,sans-serif;
+  letter-spacing:normal;
+  text-transform:none;
+  color:#fff;
+  background:#5b2bff;
+  border:2px solid #1b1145;
+  border-radius:99px;
+  box-shadow:5px 5px 0 #1b1145;
+  padding:12px 24px;
+}
+#hdr #hdr-cta:hover{
+  transform:translate(-2px,-3px);
+  box-shadow:7px 8px 0 #1b1145;
+}
+#hdr #hdr-cta:active{
+  transform:translate(3px,3px);
+  box-shadow:2px 2px 0 #1b1145;
+}
 </style>
 </head>
 <body>
@@ -4071,7 +4097,7 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
   </a>
   <div class="hdr-right">
     <button type="button" id="hdr-live-pill" class="hdr-live-pill" hidden></button>
-    <a class="btn" id="hdr-cta" href="https://nolvyaonedev.vercel.app/login.html">Entrar</a>
+    <a class="btn" id="hdr-cta" href="/login.html">Entrar</a>
   </div>
 </header>
 
@@ -7224,9 +7250,6 @@ function applySiteContent(siteName, niche) {
   iconEl.classList.add('morph-spin');
   scrambleText($('brand-name'), upperName);
 
-  const hdrCta = $('hdr-cta');
-  hdrCta.textContent = niche.cta;
-  hdrCta.setAttribute('href', '#end');
   $('hdr-meta').textContent = niche.hdrMeta || '';
 
   // Hero transformado em 2 colunas com vitrine viva exclusiva
@@ -7353,9 +7376,6 @@ function revertToNolvya() {
   starEl = $('star');
   scrambleText($('brand-name'), 'NOLVYA ONE');
 
-  const hdrCta = $('hdr-cta');
-  hdrCta.textContent = 'Entrar';
-  hdrCta.setAttribute('href', 'https://nolvyaonedev.vercel.app/login.html');
   $('hdr-meta').textContent = '';
   delete $('build-overlay').dataset.wf;
 
@@ -7506,14 +7526,7 @@ $('dock-replay').addEventListener('click', () => {
 });
 $('dock-reset').addEventListener('click', revertToNolvya);
 
-/* Impede saída acidental nos CTAs simulados do site transformado */
-$('hdr-cta').addEventListener('click', e => {
-  if (isTransformed) {
-    e.preventDefault();
-    const target = $('end');
-    if (target) target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
-  }
-});
+/* CTAs simulados do site transformado */
 $('hole-cta').addEventListener('click', e => {
   if (isTransformed && activeNiche) {
     e.preventDefault();
