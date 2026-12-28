@@ -16,7 +16,8 @@
   const clamp=x=>Math.max(0,Math.min(1,x));
   const ease=x=>x*x*x*(x*(x*6-15)+10);
   const protectedSelector='h1,h2,h3,h4,h5,h6,p,a,button,input,textarea,select,pre,code,svg,img,video,header,nav,.hero-badge,.hero-stats,.hero-actions,.form-wrap,.word-chips,#site-dock,.modal-card';
-  let active=false,mode='intro',started=0,duration=0,raf=0,dirty=true;
+  let active=false,mode='intro',raf=0,dirty=true,clock=0,lastFrame=0,hooks=null;
+  const timing={hudFormed:850,hudVisible:1100,progressEnd:2700,dissolve:3100,merge:3900,revealEnd:4700};
   let width=0,height=0,ratio=1,palette=[],sprites=[],paths=[],maskKey='',lastMask=0,refreshUntil=0;
   const defaults=['#5b2bff','#00c2b2','#ff2e7e','#ff9d00'];
   function resize(){
@@ -219,91 +220,140 @@
       return;
     }
     if(reduced.matches||mode==='settled'){ctx.clearRect(0,0,width,height);return}
-    const t=duration?clamp((now-started)/duration):1;
-    const fade=mode==='revealing'?1-ease(t):1;
-    const elapsed=now-started;
+    if(mode==='preparing'){
+      ctx.clearRect(0,0,width,height);
+      for(let i=0;i<count;i++){
+        const j=i*2,x=from[j]+Math.sin(now*.001+seed[i]*15)*5,y=from[j+1]+Math.cos(now*.0012+seed[i]*19)*5;
+        pos[j]=x;pos[j+1]=y;ctx.globalAlpha=.65;
+        if(i%6===0)ctx.drawImage(sprites[i%palette.length],x-5,y-5,10,10);
+        else{ctx.fillStyle=palette[i%palette.length];ctx.fillRect(x,y,2,2)}
+      }
+      ctx.globalAlpha=1;schedule();return;
+    }
+    // O relógio avança junto com os quadros exibidos, inclusive em dispositivos lentos.
+    if(lastFrame)clock+=Math.min(40,Math.max(0,now-lastFrame));
+    lastFrame=now;
+    const smooth=(a,b)=>ease(clamp((clock-a)/(b-a)));
+    const hudIn=smooth(timing.hudFormed,timing.hudVisible);
+    const hudOut=smooth(timing.dissolve,timing.dissolve+220);
+    const hudOpacity=hudIn*(1-hudOut);
+    const revealProgress=smooth(timing.merge,timing.revealEnd);
+    const progress=Math.round(100*clamp((clock-timing.hudVisible)/(timing.progressEnd-timing.hudVisible)));
+    let stage=clock<timing.hudVisible?'assembling':clock<timing.progressEnd?'working':clock<timing.dissolve?'complete':clock<timing.merge?'dissolving':'revealing';
+    if(clock>=timing.dissolve&&!hudSnapshotReady){
+      // O texto de 100% já foi exibido antes de medir o painel para a saída.
+      try{captureHud()}catch(error){/* conserva a geometria anterior */}
+      hudSnapshotReady=true;
+    }
+    if(clock>=timing.merge&&mode==='building'){
+      mode='revealing';
+      hooks?.onReveal?.();
+    }
+    hooks?.onFrame?.({stage,progress,hudOpacity,revealProgress});
     ctx.clearRect(0,0,width,height);
     function paint(i,x,y,alpha){
       const j=i*2;
       pos[j]=x;pos[j+1]=y;
       const color=i%palette.length;
       ctx.globalAlpha=alpha*(.66+.30*Math.sin(now*.002+seed[i]*19)**2);
-      if(i%6===0){const size=mode==='forming'&&t<1?12:8;ctx.drawImage(sprites[color],pos[j]-size/2,pos[j+1]-size/2,size,size)}
+      if(i%6===0){const size=clock<timing.hudFormed?12:8;ctx.drawImage(sprites[color],pos[j]-size/2,pos[j+1]-size/2,size,size)}
       else{ctx.fillStyle=palette[color];const size=1.15+seed[i]*1.45;ctx.fillRect(pos[j],pos[j+1],size,size)}
     }
-    // As partículas do painel têm um percurso próprio até a geometria real do layout.
+    const layoutT=clamp(clock/timing.merge),fade=1-revealProgress;
     for(let i=0;i<count;i++){
       if(i%5===0)continue;
-      const j=i*2,k=mode==='forming'?ease(clamp((t-seed[i]*.18)/.82)):1;
+      const j=i*2,k=ease(clamp((layoutT-seed[i]*.18)/.82));
       const dx=to[j]-from[j],dy=to[j+1]-from[j+1],len=Math.hypot(dx,dy)||1;
       const bend=Math.sin(k*Math.PI)*(rand(i,5)-.5)*Math.min(150,len*.32);
       paint(i,from[j]+dx*k-dy/len*bend,from[j+1]+dy*k+dx/len*bend,fade);
     }
-    ctx.globalAlpha=1;
-    // Mantém o painel legível enquanto o restante do layout se forma.
-    ctx.globalCompositeOperation='destination-out';
-    if(mode==='forming')document.querySelectorAll('#build-overlay.active .build-hud,#build-overlay.active .bp-layout-stamp').forEach(el=>{
-      const r=el.getBoundingClientRect();ctx.beginPath();
-      if(ctx.roundRect)ctx.roundRect(r.left-5,r.top-5,r.width+10,r.height+10,24);
-      else ctx.rect(r.left-5,r.top-5,r.width+10,r.height+10);
-      ctx.fill();
-    });
-    ctx.globalCompositeOperation='source-over';
+    // O painel real fica livre das partículas do restante do layout.
+    if(hudOpacity>0){
+      const r=document.querySelector('.build-hud')?.getBoundingClientRect();
+      if(r){
+        ctx.globalAlpha=1;ctx.globalCompositeOperation='destination-out';ctx.beginPath();
+        if(ctx.roundRect)ctx.roundRect(r.left-4,r.top-4,r.width+8,r.height+8,24);
+        else ctx.rect(r.left-4,r.top-4,r.width+8,r.height+8);
+        ctx.fill();ctx.globalCompositeOperation='source-over';
+      }
+    }
     for(let i=0;i<count;i+=5){
       const j=i*2;
-      if(mode==='forming'){
-        const k=ease(clamp((elapsed-35*seed[i])/620));
-        const alpha=1-clamp((elapsed-480)/300);
+      if(clock<timing.dissolve){
+        const k=ease(clamp((clock-35*seed[i])/(timing.hudFormed-35)));
+        const alpha=1-hudIn;
         if(alpha<=0)continue;
         const dx=hudTargets[j]-from[j],dy=hudTargets[j+1]-from[j+1];
         const arc=Math.sin(k*Math.PI)*(rand(i,13)-.5)*100;
         paint(i,from[j]+dx*k+arc,from[j+1]+dy*k,alpha);
-      }else if(mode==='revealing'){
-        const k=ease(clamp((t-seed[i]*.16)/.84));
+      }else{
+        const k=ease(clamp((clock-timing.dissolve-seed[i]*60)/(timing.merge-timing.dissolve-60)));
         const dx=to[j]-hudTargets[j],dy=to[j+1]-hudTargets[j+1],len=Math.hypot(dx,dy)||1;
         const arc=Math.sin(k*Math.PI)*(rand(i,14)-.5)*Math.min(120,len*.3);
-        paint(i,hudTargets[j]+dx*k-dy/len*arc,hudTargets[j+1]+dy*k+dx/len*arc,fade);
+        const alpha=ease(clamp((clock-timing.dissolve)/120))*fade;
+        paint(i,hudTargets[j]+dx*k-dy/len*arc,hudTargets[j+1]+dy*k+dx/len*arc,alpha);
       }
     }
     ctx.globalAlpha=1;
-    if(mode==='revealing'&&t>=1){mode='settled';ctx.clearRect(0,0,width,height);return}
+    if(clock>=timing.revealEnd){
+      mode='settled';ctx.clearRect(0,0,width,height);
+      const complete=hooks?.onComplete;hooks=null;complete?.();return;
+    }
     schedule();
   }
-  function begin(id,colors){
+  let hudSnapshotReady=false;
+  function prepare(colors){
     document.body.classList.add('layout-particles-on');
-    active=true;
+    active=true;hooks=null;
     if(reduced.matches){mode='settled';return}
-    spritesFor(colors);halo();from.set(pos);capture();captureHud();
-    mode='forming';started=performance.now();duration=1800;schedule();
+    spritesFor(colors);halo();from.set(pos);mode='preparing';schedule();
   }
-  function reveal(){
-    if(!active||reduced.matches){mode='settled';return}
-    // O conteúdo aparece nas posições já ocupadas pelos pontos.
-    captureHud();
-    mode='revealing';started=performance.now();duration=800;schedule();
+  function begin(id,colors,callbacks={}){
+    document.body.classList.add('layout-particles-on');
+    active=true;hooks=callbacks;clock=0;lastFrame=0;hudSnapshotReady=false;
+    if(reduced.matches){
+      mode='settled';hooks.onReveal?.();
+      hooks.onFrame?.({stage:'revealing',progress:100,hudOpacity:0,revealProgress:1});
+      const complete=hooks.onComplete;hooks=null;complete?.();return;
+    }
+    if(mode!=='preparing'){spritesFor(colors);halo()}
+    from.set(pos);capture();captureHud();
+    mode='building';schedule();
   }
   function arrive(){
-    active=true;mode='settled';document.body.classList.add('layout-particles-on');
+    active=true;mode='settled';hooks=null;document.body.classList.add('layout-particles-on');
     ctx.clearRect(0,0,width,height);
   }
   function reset(){
-    active=false;mode='intro';paths=[];
+    active=false;mode='intro';paths=[];hooks=null;clock=0;lastFrame=0;
     document.body.classList.remove('layout-particles-on');
     ctx.clearRect(0,0,width,height);dirty=true;refreshUntil=performance.now()+1800;schedule();
   }
   function onResize(){
+    const oldWidth=width,oldHeight=height;
     resize();
-    if(active&&mode==='forming'){
-      from.set(pos);capture();captureHud();started=performance.now();duration=650;schedule();
-    }else if(active&&mode==='revealing'){
-      mode='settled';ctx.clearRect(0,0,width,height);
+    if(active&&mode==='preparing'){
+      halo();from.set(pos);schedule();
+    }else if(active&&(mode==='building'||mode==='revealing')){
+      for(let i=0;i<count;i++){
+        const j=i*2;
+        from[j]*=width/oldWidth;from[j+1]*=height/oldHeight;
+      }
+      capture();captureHud();schedule();
     }else if(!active)schedule();
   }
   resize();
   addEventListener('resize',onResize,{passive:true});
   addEventListener('scroll',()=>{if(!active){dirty=true;schedule()}},{passive:true});
   addEventListener('load',()=>{refreshUntil=performance.now()+1500;dirty=true;schedule()},{once:true});
-  reduced.addEventListener?.('change',()=>{if(reduced.matches&&active){mode='settled';ctx.clearRect(0,0,width,height)}});
+  reduced.addEventListener?.('change',()=>{
+    if(reduced.matches&&active&&hooks){
+      hooks.onReveal?.();
+      hooks.onFrame?.({stage:'revealing',progress:100,hudOpacity:0,revealProgress:1});
+      const complete=hooks.onComplete;hooks=null;mode='settled';
+      ctx.clearRect(0,0,width,height);complete?.();
+    }
+  });
   refreshUntil=performance.now()+1800;schedule();
-  window.NolvyaLayoutParticles=Object.freeze({begin,reveal,arrive,reset,get active(){return active}});
+  window.NolvyaLayoutParticles=Object.freeze({prepare,begin,arrive,reset,get active(){return active}});
 })();
