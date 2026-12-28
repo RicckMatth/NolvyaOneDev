@@ -4078,6 +4078,44 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
   transform:translate(3px,3px);
   box-shadow:2px 2px 0 #1b1145;
 }
+/* O canvas de layout fica acima das superfícies e recorta textos e controles. */
+#layout-particles{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+}
+body.layout-particles-on #layout-particles{display:block}
+body.layout-particles-on #cv{visibility:hidden!important}
+body.layout-particles-on:has(#build-overlay.active) #layout-particles{z-index:46}
+body.layout-particles-on #build-overlay.active::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--bp-accent,#00c2b2) 22%,#0b1020),#0b1020 75%);
+  opacity:1;
+  transition:opacity .72s ease;
+}
+body.layout-particles-on #build-overlay.phase-reveal::before{opacity:0}
+body.layout-particles-on #build-overlay .bp-wireframe,
+body.layout-particles-on #build-overlay .bp-grid,
+body.layout-particles-on #build-overlay .bp-scan,
+body.layout-particles-on #build-overlay .bp-corner,
+body.layout-particles-on #build-overlay .shutter-wipe{display:none}
+body.layout-particles-on #build-overlay .theme-wave{
+  background:radial-gradient(circle,transparent 47%,var(--bp-accent,#00c2b2) 49%,transparent 52%);
+}
+body.layout-particles-on #build-overlay.phase-reveal .theme-wave{
+  animation:layoutParticleWave 1.05s var(--ease-smooth) forwards;
+}
+@keyframes layoutParticleWave{
+  from{transform:translate(-50%,-50%) scale(.3);opacity:.55}
+  to{transform:translate(-50%,-50%) scale(7);opacity:0}
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){
+  #layout-particles{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -4351,6 +4389,7 @@ article p{opacity:.92;font-size:1.02rem;line-height:1.42}
 </div>
 
 <script src="/nolvya-themes.js"></script>
+<script src="/layout-particles.js"></script>
 <script>
 /* ==========================================================================
    UTILITÁRIOS E VALORES PADRÃO DA NOLVYA ONE
@@ -5798,7 +5837,7 @@ function renderReducedMotion() {
     archSec.classList.add('in-view');
     liveLabSec.classList.add('in-view');
   }
-  drawParticles(0, 0.016, activeSeg, 0, 0);
+  if (!window.NolvyaLayoutParticles?.active) drawParticles(0, 0.016, activeSeg, 0, 0);
 }
 
 /* ==========================================================================
@@ -7232,6 +7271,8 @@ function applySiteContent(siteName, niche) {
   $('dock-label').textContent = `${siteName} · ${niche.layoutLabel}`;
   $('site-dock').classList.add('show');
 
+  window.NolvyaLayoutParticles?.arrive(niche.id, niche.particleColors);
+
   // Sincronização para prefers-reduced-motion
   if (calm) {
     codeEl.innerHTML = highlightHTML(activeSrc);
@@ -7245,6 +7286,10 @@ function applySiteContent(siteName, niche) {
 }
 
 function revertToNolvya() {
+  window.NolvyaLayoutParticles?.reset();
+  const overlay = $('build-overlay');
+  overlay.classList.remove('active', 'phase-grid', 'phase-name', 'phase-shutter', 'phase-reveal');
+  delete overlay.dataset.wf;
   NolvyaThemes.reset();
   $('hdr-cta').setAttribute('href', '/login.html');
   clearLiveLab();
@@ -7370,7 +7415,7 @@ function startConstructionSequence(siteName, niche) {
 
   // Fase 1: Partículas formam a planta arquitetônica (blueprint) nas cores do ramo
   setParticlePalette(niche.particleColors);
-  enterBlueprintMode();
+  window.NolvyaLayoutParticles?.begin(niche.id, niche.particleColors);
   requestAnimationFrame(() => overlay.classList.add('phase-grid'));
 
   // Fase 2: Partículas esculpem o NOME do site em 3D
@@ -7378,7 +7423,7 @@ function startConstructionSequence(siteName, niche) {
     overlay.classList.remove('phase-grid');
     overlay.classList.add('phase-name');
     setHud(40, `Esculpindo "${siteName}" e guia do ramo...`, 2, false);
-    say(siteName.toUpperCase(), false, true);
+    // Os pontos convergem para a planta do layout escolhido.
   }, 940));
 
   // Fase 3: Cortinas fecham completamente sobre o layout antigo
@@ -7495,7 +7540,7 @@ function render(now) {
   if (starEl) starEl.style.transform = `rotate(${st.starRot.toFixed(1)}deg)`;
 
   /* Partículas WebGL (sem mouse) */
-  drawParticles(tSec, dt, activeSeg, st.heroExit, st.end);
+  if (!window.NolvyaLayoutParticles?.active) drawParticles(tSec, dt, activeSeg, st.heroExit, st.end);
 
   /* 1. HERO: saída suave em parallax diferenciado entre texto e vitrine */
   const he = st.heroExit;
