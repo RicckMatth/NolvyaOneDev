@@ -7422,7 +7422,7 @@ function startConstructionSequence(siteName, niche) {
   buildTimers.push(setTimeout(() => {
     overlay.classList.remove('phase-grid');
     overlay.classList.add('phase-name');
-    setHud(40, `Esculpindo "${siteName}" e guia do ramo...`, 2, false);
+    setHud(40, `Conectando os componentes de ${niche.layoutLabel}...`, 2, false);
     // Os pontos convergem para a planta do layout escolhido.
   }, 940));
 
