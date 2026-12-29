@@ -27,7 +27,29 @@ test('Studio: árvore real, CRUD, busca, importação ZIP, histórico, diagnóst
   await cmd('fsSearch');await p.locator('#fsDialog input[type=search]').fill('marcador');await p.locator('#fsDialog .fs-results button').filter({hasText:'src/test.js:1'}).click();
   await selectFiles();await p.getByRole('button',{name:'Arquivo src/test.js',exact:true}).click();await selectFiles();await p.locator('#fsMove').click();await p.locator('#fsValue').fill('src/main.js');await p.locator('#fsDialog button[type=submit]').click();await p.locator('#fsDialog').waitFor({state:'hidden'});
   await p.locator('#files').selectOption('index.html');const input=width===390?p.locator('#codeEditor'):p.locator('#cmEditor .cm-content');await input.fill('<main><h1>Olá</h1></main><script src="src/main.js"></script>');
-  await p.locator('#saveProject').click();await p.getByText('Projeto salvo.',{exact:true}).waitFor();await p.locator('.editor-tab[data-editor-tab=preview]').click();
+  // Observe only a fresh notification from the actual Save click, not a toast
+  // already displayed by a file operation. This edit must create a new snapshot.
+  const saveNotice='Projeto salvo neste dispositivo. Versão completa criada.';
+  await p.evaluate(expected=>{
+   window.__saveNoticeSeen=false;
+   document.querySelector('#saveProject').addEventListener('click',()=>{
+    const toast=document.querySelector('#toast');
+    const observer=new MutationObserver(()=>{
+     if(toast.textContent===expected&&toast.classList.contains('show')){
+      window.__saveNoticeSeen=true;observer.disconnect()
+     }
+    });
+    observer.observe(toast,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']})
+   },{once:true,capture:true})
+  },saveNotice);
+  await p.locator('#saveProject').click();
+  await p.waitForFunction(()=>window.__saveNoticeSeen===true);
+  await p.locator('#toast').filter({hasText:saveNotice}).waitFor({state:'visible'});
+  assert.equal(await p.locator('#toast').textContent(),saveNotice);
+  const persisted=await p.evaluate(()=>JSON.parse(localStorage.getItem('nolvya.projects.files-test.safe-v2')).projects.find(q=>q.id==='p1'));
+  assert.match(persisted.code,/src\/main\.js/);
+  assert.equal(persisted.fileHistory[0].data.code,persisted.code);
+  await p.locator('.editor-tab[data-editor-tab=preview]').click();
   await p.locator('#previewConsoleLog li[data-level=error]').filter({hasText:'Falha conhecida'}).waitFor();
   const error=await p.locator('#previewConsoleLog li[data-level=error]').filter({hasText:'Falha conhecida'}).innerText();console.log(width,'diagnóstico:',error);assert.match(error,/src\/main\.js:2/);
   assert.equal((await p.locator('#liveFrame').getAttribute('sandbox')).includes('allow-same-origin'),false);
