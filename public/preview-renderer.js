@@ -10,7 +10,17 @@
    if(entry&&n){if(fileName===entry.url)n=Math.max(1,n-1+(entry.originalStart||1)-1);else if(n>=entry.start&&n<=entry.end)n=n-entry.start+(entry.originalStart||1)}
     send('nolvya-preview-console',{level,message:String(message).slice(0,1500),file:entry?.path||fileName.slice(0,480)||config.html,line:n,column:Number(column)||null});
   }
-  addEventListener('error',e=>{errors++;if(e instanceof ErrorEvent){report('error',e.message,e.filename,e.lineno,e.colno)}else{const target=e.target;report('error','Falha ao carregar recurso: '+(target?.getAttribute?.('src')||target?.getAttribute?.('href')||target?.tagName||'recurso'),config.html,null,null)}},true);
+  const blocked=new Set();
+  function reportBlocked(raw,directive){
+   if(!config.imported||typeof raw!=='string'||!raw)return false;
+   let url;try{url=new URL(raw,document.baseURI)}catch{return false}
+   if(!/^(https?|wss?|ftp):$/.test(url.protocol))return false;
+   const label=(url.origin+url.pathname).slice(0,480);
+   if(blocked.size<200&&!blocked.has(label)){blocked.add(label);send('nolvya-preview-external-blocked',{url:label,directive:String(directive||'recurso de rede').slice(0,80),file:config.html})}
+   return true
+  }
+  addEventListener('securitypolicyviolation',e=>{reportBlocked(e.blockedURI,e.effectiveDirective||e.violatedDirective)});
+  addEventListener('error',e=>{if(e instanceof ErrorEvent){errors++;report('error',e.message,e.filename,e.lineno,e.colno)}else{const target=e.target,ref=target?.getAttribute?.('src')||target?.getAttribute?.('href')||target?.getAttribute?.('poster');if(!reportBlocked(ref,'recurso de rede')){errors++;report('error','Falha ao carregar recurso: '+(ref||target?.tagName||'recurso'),config.html,null,null)}}},true);
   addEventListener('unhandledrejection',e=>{errors++;const value=e.reason,stack=String(value?.stack||''),m=stack.match(/(nolvya-preview:\/\/[^\s():]+):(\d+):(\d+)/);
    report('error',value?.message||String(value),m?.[1],m?.[2],m?.[3])});
   for(const level of ['log','info','warn','error']){const original=console[level].bind(console);console[level]=(...args)=>{original(...args);const stack=String(new Error().stack||''),m=stack.match(/(nolvya-preview:\/\/[^\s():]+):(\d+):(\d+)/);report(level,args.map(v=>{try{return typeof v==='string'?v:JSON.stringify(v)??String(v)}catch{return String(v)}}).join(' '),m?.[1],m?.[2],m?.[3])}}
@@ -51,9 +61,12 @@
   const initial='<!doctype html>'+doc.documentElement.outerHTML;
   // The bootstrap is a single physical line so substituting it does not change offsets.
   for(const row of map){const idx=initial.indexOf(row.marker);row.start=idx<0?0:initial.slice(0,idx).split('\n').length+1;row.end=row.start+row.lines-1}
-  const config=JSON.stringify({token,html:path,map}).replace(/</g,'\\u003c');return initial.replace(placeholder,() => '('+boot.toString().replace(/\n/g,' ')+')('+config+');')
+  const config=JSON.stringify({token,html:path,map,imported}).replace(/</g,'\\u003c');return initial.replace(placeholder,() => '('+boot.toString().replace(/\n/g,' ')+')('+config+');')
  }
+ function warningNode(frame){return frame.id==='liveFrame'?document.getElementById('previewExternalWarning'):null}
+ function resetWarning(frame){const node=warningNode(frame);if(node){node.textContent='';node.hidden=true}}
  function stop(frame){
+  resetWarning(frame);
   const old=active.get(frame);if(old){clearTimeout(old.timer);old.controller?.abort();if(old.listener)removeEventListener('message',old.listener);active.delete(frame)}
   frame.removeAttribute('srcdoc');frame.removeAttribute('src');
  }
@@ -69,10 +82,17 @@
   const token=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
   const F=window.NolvyaFiles,path=explicitPath||(id==='main'?(root.fileTree?.slots?.code||'index.html'):(root.fileTree?.pages?.[id]||id+'.html'));
   let source;try{source=documentFor(project,token,hash,root,path)}catch{status('Não foi possível preparar a prévia. Confira o HTML em Código.','error');return}
-  const entry={timer:null,listener:null};active.set(frame,entry);
+  const entry={timer:null,listener:null,blocked:new Set()};active.set(frame,entry);
   entry.listener=e=>{
    if(e.source!==frame.contentWindow||e.origin!=='null'||e.data?.id!==token)return;
    if(e.data.type==='nolvya-preview-console')appendConsole(frame,e.data);
+   if(e.data.type==='nolvya-preview-external-blocked'&&root.fileTree?.imported&&typeof e.data.url==='string'&&typeof e.data.directive==='string'){
+    const url=e.data.url.slice(0,480);if(!/^(?:https?|wss?|ftp):\/\//i.test(url)||entry.blocked.has(url)||entry.blocked.size>=200)return;
+    entry.blocked.add(url);const label=entry.blocked.size===1?'1 recurso externo bloqueado':'Recursos externos bloqueados: '+entry.blocked.size;
+    const warning=warningNode(frame);if(warning){warning.textContent=label+' · a prévia ZIP não permite conexões externas. Veja o console.';warning.hidden=false}
+    appendConsole(frame,{level:'warn',message:'Recurso externo bloqueado pela política de segurança da prévia importada: '+url+' ('+e.data.directive.slice(0,80)+'). Inclua o recurso no ZIP para usar localmente.',file:path,line:null,column:null});
+    const details=consoleNode(frame)?.closest('details');if(details)details.open=true
+   }
    if(e.data.type==='nolvya-preview-ready'){
     clearTimeout(entry.timer);status(!e.data.visible?'O HTML não contém elementos visíveis.':e.data.errors?'Página carregada com avisos de JavaScript.':'Prévia carregada.',!e.data.visible?'error':'ok');
    }
