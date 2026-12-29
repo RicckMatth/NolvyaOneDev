@@ -168,7 +168,7 @@ async function start(){
   showConfirm('Recuperação de dados locais','Encontramos dados locais inválidos e preservamos uma cópia. Você também pode baixá-la no Guia do workspace.','Baixar cópia',()=>downloadText('nolvya-recuperacao.json',first.raw))
  }
 }
-function saveProjects({skipCloud=false}={}){
+function saveProjects({skipCloud=false,report=false}={}){
  if(!dataStore)return Promise.resolve(false);
  const snapshot=clone(projects);
  saveQueue=saveQueue.catch(()=>false).then(async()=>{
@@ -180,8 +180,15 @@ function saveProjects({skipCloud=false}={}){
     if(currentProject&&$('#editorView').classList.contains('active'))openProject(r.copies[0])
    }
    $('#saveLabel').textContent='Salvo neste dispositivo';
-   if(cloudReady&&!skipCloud)await syncCloud();
-   return true
+   let cloud='local';
+   if(!skipCloud&&storageMode==='cloud'){
+    const synced=cloudReady&&await syncCloud();
+    cloud=synced?'synced':cloudReady&&pendingConflicts.size?'conflict':'pending';
+    if(cloud==='pending')$('#saveLabel').textContent='Salvo localmente · nuvem pendente';
+   }
+   // Existing callers still receive a boolean; explicit Save gets the outcome
+   // of its own queued write rather than guessing from another save's label.
+   return report?{cloud}:true
   }catch(e){
    $('#saveLabel').textContent='Não salvo';
    showConfirm('Não foi possível salvar','Os dados continuam na memória. Baixe uma cópia antes de fechar esta aba.','Baixar cópia',()=>downloadText('nolvya-projetos-recuperacao.json',JSON.stringify(snapshot,null,2)));
@@ -266,7 +273,7 @@ function openWorkspaceProjectMenu(id){
 
 function shortTech(t=''){return t.includes('Next')?'Next.js':t.includes('Python')?'FastAPI':t.includes('Node')?'Node.js':t.includes('PHP')?'PHP / MySQL':'HTML/CSS'}
 function setView(id){if(id!=='editor'){window.NolvyaPro?.leave(false);window.NolvyaNative?.unmount()}$$('.dash-view').forEach(v=>v.classList.add('hidden'));$('#editorView').classList.remove('active');if(id==='editor'){$('#editorView').classList.add('active');$('#crumbCurrent').textContent=currentProject?.name||'Projeto'}else{$(`#${id}View`)?.classList.remove('hidden');$('#crumbCurrent').textContent=({home:'Projetos',presets:'Biblioteca de presets',integrations:'Integrações',guide:'Guia do workspace',roadmap:'Próximas etapas'})[id]||'Projetos'}$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===id||(id==='editor'&&b.dataset.view==='home')));$('#sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'})}
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
+function toast(msg,duration=2600){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),duration)}
 function openCreate(){wizard={step:1,kind:'site',origin:'blank',preset:null,tech:'HTML, CSS e JavaScript'};$$('[data-kind]').forEach(x=>x.classList.toggle('selected',x.dataset.kind==='site'));$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x.dataset.origin==='blank'));$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech));$('#projectNameInput').value='Meu primeiro site';$('#wizardPresetGrid').classList.add('hidden');$('#presetHelp').textContent='Nenhum preset selecionado. Você começará com uma página em branco.';showStep(1);$('#createOverlay').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>$('#projectNameInput').focus(),80)}
 function closeCreate(){$('#createOverlay').classList.remove('open');document.body.style.overflow=''}
 function updateWizardSource(){
@@ -396,12 +403,12 @@ function setEditorTab(tab,skipFormat=false){
  if(tab==='code'&&!skipFormat)formatCurrent(true)
 }
 function setFile(f){if(!filesApi.find(currentProject,f))return;currentFile=f;setEditorTab('code')}
-function syncProject(){
+function syncProject(options){
  if(!currentProject)return Promise.resolve(false);
  window.NolvyaStudioFiles?.refreshTree(currentProject,currentFile);
  currentProject.updated=Date.now()
  currentProject.title=new DOMParser().parseFromString(currentProject.code,'text/html').querySelector('h1')?.textContent||currentProject.name
- renderProjects();return saveProjects()
+ renderProjects();return saveProjects(options)
 }
 
 function renderIntegrationCards(){const cards=[['GH','GitHub','Repositórios, branches e revisão de alterações','Gerenciar GitHub'],['DB','Banco de dados','Dados e autenticação do seu projeto','Conectar serviço'],['DEP','Hospedagem','Publicação e prévia do seu site','Ver opções'],['KEY','Chaves e APIs','Segredos guardados no servidor do projeto','Configurar']];const html=cards.map((x,i)=>`<article class="integration-card"><span class="integration-logo">${x[0]}</span><div><h3>${x[1]}</h3><p>${x[2]}</p></div><button class="btn ${'btn-quiet'} btn-sm" data-integration="${i}">${x[3]}</button></article>`).join('');$('#projectIntegrations').innerHTML=html;$('#globalIntegrations').innerHTML=html;$$('[data-integration]').forEach(b=>b.onclick=()=>handleIntegration(Number(b.dataset.integration),!!b.closest('#globalIntegrations')))}
@@ -478,7 +485,21 @@ $('#applyTitle').onclick=async()=>{
  if(!$('#accent').disabled)p.css=p.css.replace(/--accent:\s*#[\da-f]{6};/i,'--accent: '+$('#accent').value+';')
  updateLivePreview();if(await syncProject())toast('Alterações salvas.')
 }
-$('#saveProject').onclick=async()=>{if(currentTab==='visual'){window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush()}editorUndoGroup=String(Date.now())+Math.random();if(filesApi.snapshotFits(currentProject)){try{filesApi.remember(currentProject)}catch(e){toast(e.message)}}if(await syncProject())toast('Projeto salvo.')}
+$('#saveProject').onclick=async()=>{
+ if(!currentProject)return;
+ if(currentTab==='visual'){window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush()}
+ clearTimeout(window.nolvyaSaveTimer);
+ editorUndoGroup=String(Date.now())+Math.random();
+ let version;
+ try{
+  version=!filesApi.snapshotFits(currentProject)?'limit':filesApi.remember(currentProject)?'created':'unchanged';
+ }catch{version='error'}
+ const result=await syncProject({report:true});
+ if(!result)return; // Keep the recovery dialog and unsaved status on write failure.
+ const storage={local:'Projeto salvo neste dispositivo.',synced:'Projeto salvo na nuvem.',pending:'Salvo neste dispositivo; sincronização pendente.',conflict:'Salvo neste dispositivo; conflito na nuvem pendente.'};
+ const history={created:'Versão completa criada.',unchanged:'Nenhuma nova versão: conteúdo inalterado.',limit:'Nenhuma versão completa: limite de 1 MiB. Desfazer/refazer segue disponível. Exporte os arquivos ZIP para backup.',error:'Não foi possível criar uma versão completa. Exporte os arquivos ZIP para backup.'};
+ toast(storage[result.cloud]+' '+history[version],version==='limit'||version==='error'||result.cloud==='pending'||result.cloud==='conflict'?8000:4500);
+}
 $('#formatCode').onclick=()=>formatCurrent();
 $('#formatProject').onclick=formatProject;
 $('#codeEditor').oninput=e=>{const p=currentProject;try{filesApi.editWithUndo(p,currentFile,e.target.value,editorUndoGroup)}catch(err){toast(err.message);e.target.value=currentEntry()?.content||'';return}selectedIndex=-1;undoStack=[];redoStack=[];clearTimeout(window.nolvyaSaveTimer);window.nolvyaSaveTimer=setTimeout(()=>{if(currentProject===p)syncProject();else saveProjects()},350)}
