@@ -97,18 +97,18 @@ test('Navegação isolada e seleção visual ligada ao código',async()=>{
   await page.locator('#proBlocksMenu input').fill('div');
   await page.locator('#proBlocksList').getByRole('button',{name:'Div',exact:true}).click();
   await page.keyboard.press('Control+s');
-  assert.match(await page.evaluate(()=>localStorage.getItem('nolvya.projects.test')),/<div style=/);
+  await page.waitForFunction(pattern=>new RegExp(pattern).test(JSON.parse(localStorage.getItem('nolvya.projects.test.safe-v2')).projects[0].code),(/<div style=/).source);
   await page.locator('#proBlocksMenu input').fill('parágrafo');
   const block=page.locator('#proBlocksList').getByRole('button',{name:'Parágrafo',exact:true});
   await block.dragTo(code);
   await page.keyboard.press('Control+s');
-  assert.match(await page.evaluate(()=>localStorage.getItem('nolvya.projects.test')),/<p>Escreva seu texto aqui.<\/p>/);
+  await page.waitForFunction(pattern=>new RegExp(pattern).test(JSON.parse(localStorage.getItem('nolvya.projects.test.safe-v2')).projects[0].code),(/<p>Escreva seu texto aqui.<\/p>/).source);
   await page.locator('[data-file="css"]').click();
   await page.locator('#proBlocksMenu input').fill('Título H1');
   await page.locator('#proBlocksList').getByRole('button',{name:'Título H1',exact:true}).click();
   assert.equal(await page.locator('#proFileName').textContent(),'index.html');
   await page.keyboard.press('Control+s');
-  assert.match(await page.evaluate(()=>localStorage.getItem('nolvya.projects.test')),/<h1>Seu título principal<\/h1>/);
+  await page.waitForFunction(pattern=>new RegExp(pattern).test(JSON.parse(localStorage.getItem('nolvya.projects.test.safe-v2')).projects[0].code),(/<h1>Seu título principal<\/h1>/).source);
   // Every item in the shared catalog can be inserted into the HTML editor.
   const count=await page.evaluate(()=>{
    const catalog=window.NolvyaElements,open=document.querySelector('#proBlocksOpen'),search=document.querySelector('#proBlocksMenu input');

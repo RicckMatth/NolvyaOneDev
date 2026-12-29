@@ -29,7 +29,7 @@ test('IDE profissional sincroniza prévia em janela independente',async()=>{
   assert.equal(await frame.locator('#counter').textContent(),'1','CSS ao vivo mantém o estado da página');
   await page.locator('[data-file="code"]').click();await code.click();await page.keyboard.press('Control+a');await page.keyboard.insertText('<!doctype html><html><body><h1>Atualizado</h1></body></html>');
   await frame.getByText('Atualizado').waitFor();await page.waitForTimeout(900);
-  assert.match(await page.evaluate(()=>localStorage.getItem('nolvya.projects.test')),/Atualizado/);
+  await page.waitForFunction(pattern=>new RegExp(pattern).test(JSON.parse(localStorage.getItem('nolvya.projects.test.safe-v2')).projects[0].code),(/Atualizado/).source);
   await page.locator('#proExit').click();await page.locator('#nvNativeCanvas').waitFor();assert.equal(popup.isClosed(),true);
   assert.deepEqual(errors,[]);await context.close()
  }finally{await browser.close();await new Promise(r=>server.close(r))}

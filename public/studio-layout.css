@@ -1,0 +1,134 @@
+/* Programmer workspace. Loaded by studio.html only; project previews keep their own CSS. */
+body.nv-workspace {--desk-mono:ui-monospace,SFMono-Regular,Consolas,monospace;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body.nv-workspace .main{background:var(--nv-base)}
+body.nv-workspace .topbar{height:50px;background:var(--nv-surface)}
+body.nv-workspace .page{padding:22px clamp(16px,2.2vw,32px)}
+body.nv-workspace .page-head h1{font-size:clamp(24px,2.6vw,35px);letter-spacing:-.045em}
+body.nv-workspace .sidebar{background:var(--nv-deep)}
+body.nv-workspace .btn-primary{box-shadow:none}
+body.nv-workspace :is(button,[tabindex],input,select,textarea,a,summary):focus-visible{outline:3px solid var(--nv-accent);outline-offset:2px;box-shadow:0 0 0 2px var(--nv-surface)}
+body:has(#homeView:not(.hidden)) #topCreate,#homeView #emptyStart{display:none!important}
+body.nv-workspace #homeView .workspace-hero{min-height:0!important;margin:18px 0 10px;padding:11px 15px!important;border-radius:10px!important;background:var(--nv-surface);color:var(--nv-ink);box-shadow:none;border:1px solid var(--nv-line);display:flex;align-items:center!important;gap:15px!important}
+#homeView .workspace-hero :is(canvas,.workspace-kicker,.workspace-hero-copy>p,.workspace-hero-status){display:none}
+body.nv-workspace #homeView .workspace-hero h2{color:var(--nv-ink);font:650 14px/1.2 system-ui;letter-spacing:0;margin:0}
+#homeView .workspace-metrics{display:flex;gap:12px;align-items:center}
+body.nv-workspace #homeView .workspace-metrics>div{display:flex;flex-flow:row;align-items:baseline;gap:5px;min-height:0;min-width:0;padding:0 0 0 10px;border:0;border-left:1px solid var(--nv-line);background:none}
+body.nv-workspace #homeView .workspace-metrics :is(strong,span){font-size:12px;color:var(--nv-muted);margin:0}
+body.nv-workspace #homeView .workspace-metrics strong{color:var(--nv-ink);font-weight:750}
+body.nv-workspace #homeView .project-card,body.nv-workspace .workspace-panel{box-shadow:none;border-color:var(--nv-line);border-radius:12px}
+body.nv-workspace #homeView .toolbar{margin-top:0}
+body.nv-workspace .workspace-content{align-items:start}
+body.nv-workspace .project-cover{border-radius:0}
+body.desk-editing .app{grid-template-columns:minmax(0,1fr)!important}
+body.desk-editing :is(#sidebar,.topbar){display:none!important}
+body.desk-editing .main{width:100%;min-width:0}
+body.desk-editing .page{margin:0;padding:0!important;max-width:none}
+#editorView{--bar:50px}
+#editorView .editor-top{display:flex;flex-flow:row nowrap;align-items:center;gap:10px;min-width:0;height:var(--bar);margin:0;padding:0 14px;border-bottom:1px solid var(--nv-line);background:var(--nv-surface);position:relative;z-index:35}
+#editorView .editor-title{min-width:0;flex:0 1 auto}
+#editorView .editor-title h1{font:700 clamp(15px,1.35vw,20px)/1.2 system-ui;letter-spacing:-.035em;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:27vw}
+#editorView .editor-title p{display:none}
+#editorView .editor-tabs{height:auto;align-self:stretch;align-items:center;flex-wrap:nowrap;gap:2px;overflow:visible;border:0;margin:0!important;padding:0 0 0 8px;min-width:0}
+#editorView .editor-tab,#editorView .desk-controls button{color:var(--nv-muted);border:1px solid transparent;border-radius:6px;background:transparent;min-width:0;font:600 13px/1.2 system-ui;padding:6px 10px;min-height:32px}
+#editorView .editor-tab.active,#editorView .desk-controls button[aria-pressed=true]{background:var(--nv-soft);color:var(--nv-accent);border-color:var(--nv-accent)}
+#editorView .editor-tab.active:after{display:none}
+#editorView .editor-tools{flex:0 0 auto;display:flex;align-items:center;flex-wrap:nowrap;width:auto!important;margin-left:auto;gap:6px}
+#editorView .editor-tools .btn{min-height:32px;padding:0 13px;font-size:13px}
+#editorView .desk-back,.desk-more summary{color:var(--nv-ink);background:var(--nv-surface);border:1px solid var(--nv-line);border-radius:7px;display:grid;place-items:center;font:700 16px/1 system-ui;min-width:32px;min-height:32px;cursor:pointer}
+.desk-more{position:relative}.desk-more summary{list-style:none;font-size:12px}.desk-more summary::-webkit-details-marker{display:none}
+.desk-menu{position:absolute;z-index:80;top:calc(100% + 6px);right:0;width:220px;background:var(--nv-surface);border:1px solid var(--nv-line);border-radius:10px;padding:7px;box-shadow:0 10px 30px #09142629;max-height:70dvh;overflow:auto}
+.desk-menu strong,.desk-controls>span{font:700 10px/1 var(--desk-mono);letter-spacing:.12em;color:var(--nv-muted)}
+.desk-menu strong{display:block;padding:8px;text-transform:uppercase}
+.desk-menu :is(button,label){display:flex;align-items:center;justify-content:space-between;padding:7px 9px;background:none;color:var(--nv-ink);border:0;font:500 13px/1.35 system-ui;width:100%;text-align:left;border-radius:5px;min-height:34px}
+.desk-menu button:hover,.desk-controls button:hover{background:var(--nv-soft)}
+.desk-menu select{color:var(--nv-ink);background:var(--nv-surface);border:1px solid var(--nv-line);padding:3px}
+#editorView:not(:has(.editor-layout[data-tab=code])) #deskCommands{display:none}
+.desk-controls{display:none}
+#editorView:has(.editor-layout[data-tab=code]) .desk-controls{display:flex;align-items:center;gap:5px;padding:4px 12px;height:36px;background:var(--nv-surface);border-bottom:1px solid var(--nv-line)}
+.desk-controls>span{margin-right:5px}
+#editorView .desk-controls button{font-size:12px;min-height:26px;padding:3px 9px}
+#editorView .editor-layout{display:flex!important;position:relative;min-height:calc(100dvh - var(--bar))!important;align-items:stretch;border:0;border-radius:0;box-shadow:none;background:var(--nv-base);overflow:visible!important}
+#editorView .editor-toolbar{display:none}
+#editorView .editor-main{min-width:0;flex:1 1 0;min-height:0}
+#editorView .editor-layout .file-panel,#deskPeek,.desk-grip{display:none!important}
+#editorView .editor-layout[data-tab=code]{height:calc(100dvh - var(--bar) - 36px);min-height:0!important}
+#editorView .editor-layout[data-tab=code][data-files=on] .file-panel{position:static;display:block!important;width:var(--files-width);flex:0 0 var(--files-width)!important;border:0;border-radius:0;overflow:auto;padding:10px}
+#editorView .file-panel .nv-files-rail-toggle{display:none}
+#editorView .editor-layout .file-panel .nv-rail-label{display:inline!important;position:static;clip-path:none;width:auto;height:auto}
+#editorView .file-panel .file-item{width:100%;height:34px;justify-content:flex-start;font:12px/1.3 var(--desk-mono)}
+#editorView .file-panel .panel-label{display:block!important;font:700 10px/1.3 var(--desk-mono);letter-spacing:.1em}
+#editorView .editor-layout[data-tab=code][data-code=off] .editor-main{display:none}
+#editorView .editor-layout[data-tab=code][data-peek=on] #deskPeek{display:flex!important;flex:0 0 var(--peek-width);flex-direction:column;min-width:0;background:var(--nv-surface)}
+#editorView .editor-layout[data-code=off] #deskPeek,#editorView .editor-layout[data-code=off][data-peek=off] .file-panel{flex:1 1 0!important}
+#deskPeek header,#editorView .code-head{box-sizing:border-box;padding:0 12px;font:600 12px/1.2 var(--desk-mono);display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--nv-ink);background:var(--nv-soft);border:0;border-bottom:1px solid var(--nv-line);height:29px;min-height:29px}
+#deskPeek header span{font-size:10px;color:var(--nv-muted);letter-spacing:.08em}
+#deskPeek iframe{flex:1;min-height:0;width:100%;border:0;background:white}
+#editorView .editor-layout[data-files=on]:is([data-code=on],[data-peek=on]) #deskFileGrip,#editorView .editor-layout[data-code=on][data-peek=on] #deskPreviewGrip{display:block!important}
+.desk-grip{width:8px;flex:0 0 8px;touch-action:none;background:linear-gradient(90deg,transparent 3px,var(--nv-line) 3px 5px,transparent 5px);cursor:col-resize;position:relative;z-index:3}
+.desk-grip:is(:hover,:focus-visible),.desk-dragging .desk-grip{background:var(--nv-accent)}
+.desk-dragging iframe{pointer-events:none}
+#editorView #codePane{height:100%;min-height:0;padding:0;background:var(--nv-surface)}
+#editorView .code-head .select{font-size:12px;height:25px;min-height:24px;min-width:0;width:auto;padding:1px 6px}
+#editorView .code-actions,#editorView .nv-code-tools,#editorView .mobile-hint{display:none}
+#editorView #cmEditor,#editorView #cmEditor .cm-editor{flex:1;height:100%;min-height:0}
+#editorView #cmEditor{overflow:hidden}
+#editorView #cmEditor .cm-editor,#editorView #codeEditor{background:var(--nv-surface);color:var(--nv-ink);font:14px/1.55 var(--desk-mono)}
+#editorView #cmEditor .cm-scroller{overflow:auto}
+#editorView #cmEditor .cm-gutters{color:var(--nv-muted);background:var(--nv-base);border-color:var(--nv-line)}
+#editorView #cmEditor .cm-activeLine,#editorView #cmEditor .cm-activeLineGutter{background:var(--nv-soft)}
+#editorView #cmEditor .cm-cursor{border-color:var(--nv-ink)}
+body:not([data-scheme=light]) #cmEditor .cm-content span{color:var(--nv-ink)}
+#editorView #visualPane,#editorView #previewPane{padding:0!important;background:var(--nv-base);min-height:0}
+#editorView .nv-native .nv-native-bar{margin:0;padding:3px 10px;min-height:34px}
+#editorView .nv-native-stage{padding:0;border:0;border-radius:0}
+#editorView .nv-native .nv-stage-chrome{height:30px;min-height:0;padding:1px 10px}
+#editorView .nv-native-stage iframe{border-radius:0;height:calc(100dvh - 119px)}
+#editorView .nv-preview-bar{padding:3px 10px;margin:0;min-height:36px}
+#editorView .nv-preview-stage{padding:0;border-radius:0}
+#editorView .nv-preview-stage iframe{height:calc(100dvh - 102px)!important}
+#editorView .nv-preview-bar :is(button,select){font-size:12px;min-height:28px;padding:3px 7px;background:var(--nv-surface);color:var(--nv-ink);border-color:var(--nv-line)}
+#editorView #previewStatus{color:var(--nv-muted)}
+body.nv-workspace[data-workspace-theme=contrast] :is(.sidebar,.workspace-select,.brand-mark,.nav-item.active,.project-cover,.btn-primary){background:#000;color:white;border:1px solid white}
+body.nv-workspace[data-workspace-theme=contrast] :is(.btn-primary,.editor-tab.active){border:2px solid #ffeb66}
+@media(max-width:900px){
+ #editorView{--bar:83px}
+ #editorView .editor-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:45px 38px;gap:0 8px;padding:0 9px;align-items:center}
+ #editorView .editor-title h1{max-width:none;font-size:16px}
+ #editorView .editor-tabs{grid-column:1/-1;grid-row:2;padding:0;border:0;display:flex;gap:4px!important}
+ #editorView .editor-tools{grid-column:3;grid-row:1}
+ #editorView .editor-tab{min-height:32px;flex:1;padding:4px}
+ #editorView .editor-tab:is([data-editor-tab=backend],[data-editor-tab=integrations]){display:none}
+ #editorView .desk-more summary,#editorView .desk-back,#editorView #saveProject{min-height:36px;min-width:36px}
+ #editorView .editor-layout[data-tab=code] .desk-grip{display:none!important}
+ #editorView .editor-layout[data-tab=code][data-files=on] .file-panel,#editorView .editor-layout[data-tab=code][data-peek=on] #deskPeek{width:100%;flex:1!important}
+ #editorView .editor-main{display:flex}
+ #editorView #codePane .code-head{height:32px!important;min-height:32px;flex-wrap:nowrap}
+ #editorView #codePane #codeEditor{display:block!important;flex:1;min-height:0!important;height:auto;padding:10px!important;margin:0;border:0;border-radius:0;resize:none;background:var(--nv-surface);color:var(--nv-ink)}
+ #editorView .nv-native .nv-native-bar{display:flex;align-items:center}
+ #editorView .nv-native .nv-heading{display:none}
+ #editorView .nv-native .nv-toolbar-actions{width:100%}
+ #editorView .nv-native .nv-native-grid:has(#nvInspector:not([hidden])) .nv-stage-chrome{display:none}
+ #editorView .nv-native .nv-native-grid:has(#nvInspector:not([hidden])) .nv-native-stage{visibility:hidden;max-height:0}
+ #editorView .nv-native #nvInspector:not([hidden]){position:static;display:block;width:100%;max-height:calc(100dvh - 138px);overflow:auto;border:0;box-shadow:none}
+ #homeView .workspace-hero{flex-direction:row;flex-wrap:wrap}
+ body.nv-workspace #homeView .workspace-metrics{align-self:auto}
+}
+@media(forced-colors:active){.desk-grip{border-inline:1px solid ButtonText}#editorView button[aria-pressed=true]{border-color:Highlight}}
+
+
+.desk-menu .desk-nav summary{display:flex;justify-content:space-between;padding:7px 9px;border:0;font:550 13px/1.4 system-ui}
+.desk-menu .desk-nav summary::after{content:"⌄"}
+
+#userDataNote b{color:var(--nv-ink)}
+
+.desk-project-meta{margin:0 8px 5px;color:var(--nv-muted);font:12px/1.45 system-ui}
+body[data-scheme=light] #editorView #cmEditor .cm-activeLine{background:#fff;box-shadow:inset 2px 0 var(--nv-accent)}
+
+#deskMobileFiles{display:none}
+@media(max-width:900px){
+ #editorView #deskMobileFiles{display:inline-flex;justify-content:center;align-items:center;flex:1;border:1px solid transparent;border-radius:6px;color:var(--nv-muted);background:none;font:600 13px/1.2 system-ui;padding:4px;min-height:32px}
+ #editorView #deskMobileFiles[aria-pressed=true]{color:var(--nv-accent);background:var(--nv-soft);border-color:var(--nv-accent)}
+ #editorView #deskMobileFiles[aria-pressed=true]~.editor-tab.active{color:var(--nv-muted);background:none;border-color:transparent}
+ #editorView:has(.editor-layout[data-tab=code]) .desk-controls{display:none}
+ #editorView .editor-layout[data-tab=code]{height:calc(100dvh - var(--bar))}
+}
