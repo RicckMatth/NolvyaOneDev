@@ -2,6 +2,7 @@
 (()=>{
 'use strict';
 let presets=[],storageKey='',activeUser=null,storageMode='local';
+const filesApi=window.NolvyaFiles;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];let projects=[], filter='all', wizard={step:1,kind:'site',origin:'blank',preset:null,tech:'HTML, CSS e JavaScript'}, currentProject=null,currentTab='visual',currentFile='index.html',toastTimer;
 let dataStore=null,lastSubmitted=[],saveQueue=Promise.resolve(),cloudReady=false,bootBlocked=true,pendingConflicts=new Set(),dialogPending=false;
 const clone=v=>JSON.parse(JSON.stringify(v)),safe=window.NolvyaDataSafety;
@@ -247,11 +248,11 @@ function presetCover(p){return p.thumbnail?`<img class="preset-thumb" src="${esc
 function renderPresetOptions(){const g=$('#wizardPresetGrid');g.innerHTML=presets.map(p=>`<button class="preset-option ${wizard.preset===p.id?'selected':''}" data-preset="${esc(p.id)}"><div class="preset-art">${presetCover(p)}</div><strong>${esc(p.name)}</strong><small>${esc(p.type)}</small></button>`).join('');g.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{wizard.preset=b.dataset.preset;g.querySelectorAll('.preset-option').forEach(x=>x.classList.toggle('selected',x===b));$('#presetHelp').textContent=`Preset “${presets.find(p=>p.id===wizard.preset).name}” será copiado para seu projeto.`})}
 const presetCache=new Map()
 async function loadPreset(id){const preset=presets.find(p=>p.id===id);if(!preset)throw Error('Preset inválido.');if(!presetCache.has(id))presetCache.set(id,fetch('/preset-data/'+encodeURIComponent(id)+'.json').then(r=>{if(!r.ok)throw Error('Não foi possível carregar o preset.');return r.json()}).catch(e=>{presetCache.delete(id);throw e}));return presetCache.get(id)}
-function nextStep(){if(wizard.step===1){if(wizard.kind==='github'){if(!window.NolvyaRepo){toast('O seletor do GitHub não carregou. Atualize a página.');return}closeCreate();window.NolvyaRepo.openClone();return}if(!$('#projectNameInput').value.trim()){toast('Dê um nome ao projeto para continuar.');$('#projectNameInput').focus();return}showStep(2);return}if(wizard.step===2){if(wizard.origin==='preset'&&!wizard.preset){toast('Escolha um preset para continuar.');return}if(wizard.origin==='preset'){const p=presets.find(x=>x.id===wizard.preset);if(p)wizard.tech=p.tech;$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech))}$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech));showStep(3);return}createProject()}
+function nextStep(){if(wizard.step===1){if(wizard.kind==='github'){if(!window.NolvyaRepo){toast('O seletor do GitHub não carregou. Atualize a página.');return}closeCreate();window.NolvyaRepo.openClone();return}if(!$('#projectNameInput').value.trim()){toast('Dê um nome ao projeto para continuar.');$('#projectNameInput').focus();return}showStep(2);return}if(wizard.step===2){if(wizard.origin==='preset'&&!wizard.preset){toast('Escolha um preset para continuar.');return}if(wizard.origin==='preset'){const p=presets.find(x=>x.id===wizard.preset);if(p)wizard.tech='HTML, CSS e JavaScript';$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech))}$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech));showStep(3);return}createProject()}
 async function createProject(){const p=wizard.origin==='preset'?presets.find(x=>x.id===wizard.preset):null;const button=$('#wizardNext');button.disabled=true;try{
  const source=p?await loadPreset(p.id):null
  const title=p?.title||$('#projectNameInput').value.trim()
- let project={id:'p-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),name:$('#projectNameInput').value.trim(),type:wizard.kind,preset:p?.name||'Projeto em branco',presetId:p?.id||null,tech:wizard.tech,theme:p?.theme||'cool',title,updated:Date.now(),code:defaultCode(title),connected:false}
+ let project={id:'p-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),name:$('#projectNameInput').value.trim(),type:wizard.kind,preset:p?.name||'Projeto em branco',presetId:p?.id||null,tech:'HTML, CSS e JavaScript',theme:p?.theme||'cool',title,updated:Date.now(),code:defaultCode(title),connected:false}
  seed(project);if(source){project.code=source.code;project.css=source.css;project.js=source.js||''}
  projects.unshift(project);const saved=await saveProjects();renderProjects();closeCreate();openProject(project.id);if(saved)toast('Projeto criado.')
  }catch(e){toast(e.message||'Falha ao criar projeto.')}finally{button.disabled=false}}
@@ -268,7 +269,7 @@ function openProject(id){
  $('#editorProjectName').textContent=p.name
  $('#editorStack').textContent=$('#backendStackLabel').textContent=p.tech
  $('#editorPresetLabel').textContent=p.preset
- currentFile=keys[0];setView('editor');setEditorTab('visual')
+ currentFile=filesApi.entries(p).find(f=>f.slot==='code')?.path||filesApi.entries(p)[0]?.path||'';setView('editor');setEditorTab(p.fileTree?.imported||!filesApi.entries(p).some(f=>f.slot==='code')?'code':'visual')
 }
 function html(p=currentProject,visual=false){
  const doc=new DOMParser().parseFromString(p.code,'text/html')
@@ -293,7 +294,9 @@ function updateLivePreview(){
  $('#accent').disabled=!c;$('#accent').value=c?.[1]||'#315cf5'
  $('#mapping').textContent=$('.visual-properties input:disabled')?'Campos complexos ou ausentes podem ser editados em Código.':'Teste os botões na aba Prévia.'
 }
-function prop(){return ['code','css','js'][keys.indexOf(currentFile)]}
+function currentEntry(){return filesApi.find(currentProject,currentFile)}
+function formatLang(path){return /\.html?$/i.test(path)?'html':/\.css$/i.test(path)?'css':/\.[cm]?js$/i.test(path)?'js':null}
+function prop(){return currentEntry()?.slot}
 let previewRequest=0;
 function showProjectPreview(project){
  const request=++previewRequest;
@@ -305,7 +308,7 @@ function showProjectPreview(project){
  original.onclick=()=>{++previewRequest;window.NolvyaPreview?.showStatic(frame,project.presetId,(m,k)=>status('Modelo original · '+m,k))};
  if(!window.NolvyaPreview){status('O módulo de prévia não carregou. Atualize a página.','error');return}
  window.NolvyaPreview.show(frame,project,status);
- if(project.presetId&&presets.some(p=>p.id===project.presetId)){
+ if(!project.fileTree&&project.presetId&&presets.some(p=>p.id===project.presetId)){
   loadPreset(project.presetId).then(data=>{
    if(request!==previewRequest||currentProject!==project||currentTab!=='preview')return;
    if(['code','css','js'].every(k=>(project[k]||'')===(data[k]||'')))window.NolvyaPreview.showStatic(frame,project.presetId,status);
@@ -313,34 +316,29 @@ function showProjectPreview(project){
  }
 }
 async function formatCurrent(automatic=false){
- const p=currentProject,file=currentFile,key=prop(),field=$('#codeEditor');
- if(!p||currentTab!=='code'||!window.NolvyaFormat)return;
- const source=p[key]||'';
- const lang=['html','css','js'][keys.indexOf(file)];
+ const p=currentProject,file=currentFile,field=$('#codeEditor'),entry=currentEntry(),lang=formatLang(file);
+ if(!p||currentTab!=='code'||!window.NolvyaFormat||!lang||entry?.kind!=='text')return;
+ const source=entry.content;
  const compact=/[^\n]{240}/.test(source)||(lang==='css'&&/\{[^\n{}]*:[^\n{}]*\}/.test(source))||(lang==='html'&&/<\/[a-z][^>]*><[a-z]/i.test(source))||(lang==='js'&&/;[^\n]*;/.test(source));
- if(automatic&&!compact)return;
- try{
-  const result=await window.NolvyaFormat.format(source, ['html','css','js'][keys.indexOf(file)]);
-  if(currentProject!==p||currentTab!=='code'||currentFile!==file||p[key]!==source||field.value!==source)return;
-  if(result!==source){
-   p[key]=result;field.value=result;window.NolvyaEngine?.tab('code');await syncProject();
-  }
-  if(!automatic)toast('Código formatado.');
- }catch(e){if(!automatic)toast('Não foi possível formatar. Confira a sintaxe do arquivo.')}
+ if(automatic&&(!entry.slot||p.fileTree?.imported||!compact))return;
+ try{const result=await window.NolvyaFormat.format(source,lang);
+ if(currentProject!==p||currentTab!=='code'||currentFile!==file||filesApi.find(p,file)?.content!==source||field.value!==source)return;
+ if(result!==source){filesApi.edit(p,file,result);field.value=result;window.NolvyaEngine?.tab('code');await syncProject()}
+ if(!automatic)toast('Código formatado.')}catch(e){if(!automatic)toast(e.message||'Não foi possível formatar. Confira a sintaxe do arquivo.')}
 }
 async function formatProject(){
- const p=currentProject,button=$('#formatProject');if(!p||!window.NolvyaFormat)return;
- const before={code:p.code,css:p.css||'',js:p.js||''};button.disabled=true;
- try{
-  const values=await Promise.all([['code','html'],['css','css'],['js','js']].map(async ([key,lang])=>[key,await window.NolvyaFormat.format(before[key]||'',lang)]));
-  if(currentProject!==p||Object.keys(before).some(k=>(p[k]||'')!==before[k])){toast('O projeto mudou durante a formatação. Tente novamente.');return}
-  values.forEach(([key,value])=>p[key]=value);
-  if(currentTab==='code'){$('#codeEditor').value=p[prop()]||'';window.NolvyaEngine?.tab('code')}
-  await syncProject();toast('HTML, CSS e JavaScript formatados.');
- }catch{toast('Não foi possível formatar o projeto. Confira a sintaxe dos arquivos.')}
- finally{button.disabled=false}
+ const p=currentProject,button=$('#formatProject');if(!p||!window.NolvyaFormat)return;button.disabled=true;
+ const before=filesApi.entries(p).filter(f=>f.kind==='text'&&formatLang(f.path));
+ try{const values=await Promise.all(before.map(async f=>[f.path,await window.NolvyaFormat.format(f.content,formatLang(f.path))]));
+ if(currentProject!==p||before.some(f=>filesApi.find(p,f.path)?.content!==f.content)){toast('O projeto mudou durante a formatação. Tente novamente.');return}
+ const next=clone(p);values.forEach(([file,value])=>filesApi.edit(next,file,value));Object.assign(p,next);
+ if(currentTab==='code'){setEditorTab('code',true)}await syncProject();toast('Arquivos HTML, CSS e JavaScript formatados.')
+ }catch(e){toast(e.message||'Não foi possível formatar o projeto.')}finally{button.disabled=false}
 }
-function setEditorTab(tab){
+function setEditorTab(tab,skipFormat=false){
+ if(!currentProject)return;
+ if(tab==='visual'&&!filesApi.entries(currentProject).some(f=>f.slot==='code')){toast('Nenhuma página HTML principal. Use Código para criar index.html.');tab='code'}
+ window.NolvyaStudioFiles?.render(currentProject,currentFile);
  if(tab!=='preview')++previewRequest;
  if(tab!=='visual'){window.NolvyaPro?.leave(false);window.NolvyaNative?.unmount();window.NolvyaEngine?.flush()}
  currentTab=tab
@@ -352,15 +350,22 @@ function setEditorTab(tab){
  if(tab==='preview')showProjectPreview(currentProject);else window.NolvyaPreview?.stop($('#liveFrame'))
  
  if(tab==='code'){
- $('#files').value=currentFile;$('#codeEditor').value=currentProject[prop()]||''
- $$('.file-item').forEach(b=>b.classList.toggle('active',b.dataset.file===currentFile))
+ const all=filesApi.entries(currentProject);if(!all.some(f=>f.path===currentFile))currentFile=all[0]?.path||'';
+ window.NolvyaStudioFiles?.render(currentProject,currentFile);
+ const entry=currentEntry(),field=$('#codeEditor');
+ $('#files').value=currentFile;field.value=entry?.kind==='text'?entry.content:entry?'Arquivo binário — preservado no ZIP.':'Nenhum arquivo. Crie um arquivo no explorador.';
+ field.readOnly=!entry||entry.kind!=='text';
+ $('#codePane').dataset.plain=String(!entry?.slot||!keys.includes(currentFile)||entry?.kind!=='text');
+ $$('.file-item').forEach(b=>b.classList.toggle('active',b.dataset.file===currentFile));
  }
  if(tab==='visual'&&window.NolvyaNative?.mount(currentProject,()=>syncProject()))return;
  window.NolvyaEngine?.tab(tab)
- if(tab==='code')formatCurrent(true)
+ if(tab==='code'&&!skipFormat)formatCurrent(true)
 }
-function setFile(f){if(f==='server')return setEditorTab('backend');currentFile=f;setEditorTab('code')}
+function setFile(f){if(!filesApi.find(currentProject,f))return;currentFile=f;setEditorTab('code')}
 function syncProject(){
+ if(!currentProject)return Promise.resolve(false);
+ window.NolvyaStudioFiles?.refreshTree(currentProject,currentFile);
  currentProject.updated=Date.now()
  currentProject.title=new DOMParser().parseFromString(currentProject.code,'text/html').querySelector('h1')?.textContent||currentProject.name
  renderProjects();return saveProjects()
@@ -418,7 +423,7 @@ function init(){document.addEventListener('nv-open-project',e=>openProject(e.det
  $$('[data-collection]').forEach(b=>b.onclick=()=>{$('#presetCategory').value=$('#presetCategory').value===b.dataset.collection?'all':b.dataset.collection;renderLibrary()})
  $('#presetGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.previewPreset)openPresetPreview(b.dataset.previewPreset);else if(b.dataset.usePreset)choosePreset(b.dataset.usePreset);else if(b.dataset.favorite){const f=favorites();f.has(b.dataset.favorite)?f.delete(b.dataset.favorite):f.add(b.dataset.favorite);try{localStorage.setItem(favoriteKey(),JSON.stringify([...f]))}catch{toast('Não foi possível salvar favoritos.')}renderLibrary()}}
  renderLibrary();renderIntegrationCards()}
-$('#newProject').onclick=$('#topCreate').onclick=()=>openCreate();$('#emptyStart').onclick=()=>openCreate();$('#emptyPreset').onclick=()=>{setView('presets')};$('#browsePresets').onclick=()=>setView('presets');$('#presetCreateBlank').onclick=()=>openCreate();$('#closeCreate').onclick=closeCreate;$('#createOverlay').addEventListener('click',e=>{if(e.target===$('#createOverlay'))closeCreate()});$('#wizardBack').onclick=()=>{if(wizard.step>1)showStep(wizard.step-1)};$('#wizardNext').onclick=nextStep;$$('[data-kind]').forEach(b=>b.onclick=()=>{wizard.kind=b.dataset.kind;$$('[data-kind]').forEach(x=>x.classList.toggle('selected',x===b));if(wizard.kind==='app'&&wizard.tech==='HTML, CSS e JavaScript')wizard.tech='Next.js + TypeScript';showStep(1)});$$('[data-origin]').forEach(b=>b.onclick=()=>{wizard.origin=b.dataset.origin;$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x===b));let grid=$('#wizardPresetGrid');grid.classList.toggle('hidden',wizard.origin!=='preset');if(wizard.origin==='preset'){renderPresetOptions();$('#presetHelp').textContent=wizard.preset?`Preset “${presets.find(p=>p.id===wizard.preset)?.name}” selecionado.`:'Escolha um dos presets abaixo.'}else{wizard.preset=null;$('#presetHelp').textContent='Nenhum preset selecionado. Você começará com uma página em branco.'}});$$('[data-tech]').forEach(b=>b.onclick=()=>{wizard.tech=b.dataset.tech;$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x===b))});
+$('#newProject').onclick=$('#topCreate').onclick=()=>openCreate();$('#emptyStart').onclick=()=>openCreate();$('#emptyPreset').onclick=()=>{setView('presets')};$('#browsePresets').onclick=()=>setView('presets');$('#presetCreateBlank').onclick=()=>openCreate();$('#closeCreate').onclick=closeCreate;$('#createOverlay').addEventListener('click',e=>{if(e.target===$('#createOverlay'))closeCreate()});$('#wizardBack').onclick=()=>{if(wizard.step>1)showStep(wizard.step-1)};$('#wizardNext').onclick=nextStep;$$('[data-kind]').forEach(b=>b.onclick=()=>{wizard.kind=b.dataset.kind;$$('[data-kind]').forEach(x=>x.classList.toggle('selected',x===b));if(wizard.kind==='app'&&wizard.tech==='HTML, CSS e JavaScript')wizard.tech='Next.js + TypeScript';showStep(1)});$$('[data-origin]').forEach(b=>b.onclick=()=>{wizard.origin=b.dataset.origin;$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x===b));let grid=$('#wizardPresetGrid');grid.classList.toggle('hidden',wizard.origin!=='preset');if(wizard.origin==='preset'){renderPresetOptions();$('#presetHelp').textContent=wizard.preset?`Preset “${presets.find(p=>p.id===wizard.preset)?.name}” selecionado.`:'Escolha um dos presets abaixo.'}else{wizard.preset=null;$('#presetHelp').textContent='Nenhum preset selecionado. Você começará com uma página em branco.'}});$$('[data-tech]').forEach(b=>b.onclick=()=>{wizard.tech=b.disabled?'HTML, CSS e JavaScript':b.dataset.tech;$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x===b))});
 $('#cloneProject').onclick=()=>window.NolvyaRepo?.openClone();
 $$('.nav-item').forEach(b=>b.onclick=()=>setView(b.dataset.view==='home'?'home':b.dataset.view));$('#menuToggle').onclick=()=>$('#sidebar').classList.toggle('open');$('#backProjects').onclick=()=>{setView('home');renderProjects()};$('#projectSearch').addEventListener('input',renderProjects);$('#sortSelect').onchange=renderProjects;$$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderProjects()});$$('.editor-tab').forEach(b=>b.onclick=()=>setEditorTab(b.dataset.editorTab));$$('[data-file]').forEach(b=>b.onclick=()=>setFile(b.dataset.file));$('#files').onchange=e=>setFile(e.target.value)
 $('.brand').onclick=()=>setView('home');$('#logoutButton').onclick=async()=>{
@@ -440,10 +445,10 @@ $('#applyTitle').onclick=async()=>{
  if(!$('#accent').disabled)p.css=p.css.replace(/--accent:\s*#[\da-f]{6};/i,'--accent: '+$('#accent').value+';')
  updateLivePreview();if(await syncProject())toast('Alterações salvas.')
 }
-$('#saveProject').onclick=async()=>{if(currentTab==='visual'){window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush()}if(await syncProject())toast('Projeto salvo.')}
+$('#saveProject').onclick=async()=>{if(currentTab==='visual'){window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush()}try{filesApi.remember(currentProject)}catch(e){toast(e.message);await syncProject();return}if(await syncProject())toast('Projeto salvo.')}
 $('#formatCode').onclick=()=>formatCurrent();
 $('#formatProject').onclick=formatProject;
-$('#codeEditor').oninput=e=>{currentProject[prop()]=e.target.value;delete currentProject.gjs;selectedIndex=-1;undoStack=[];redoStack=[];clearTimeout(window.nolvyaSaveTimer);window.nolvyaSaveTimer=setTimeout(()=>syncProject(),350)}
+$('#codeEditor').oninput=e=>{const p=currentProject;try{filesApi.edit(p,currentFile,e.target.value)}catch(err){toast(err.message);e.target.value=currentEntry()?.content||'';return}selectedIndex=-1;undoStack=[];redoStack=[];clearTimeout(window.nolvyaSaveTimer);window.nolvyaSaveTimer=setTimeout(()=>{if(currentProject===p)syncProject();else saveProjects()},350)}
 $('#updatePreview').onclick=()=>setEditorTab('preview')
 $('#download').onclick=async()=>{
  window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush()
@@ -457,9 +462,8 @@ $('#download').onclick=async()=>{
   const a=document.createElement('a');a.download='index.html';a.href=URL.createObjectURL(new Blob([source],{type:'text/html'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }catch(e){toast(e.message||'Não foi possível exportar o projeto.')}
 }
-$('#resetCode').onclick=()=>showConfirm('Restaurar '+currentFile+'?','As alterações neste arquivo serão substituídas pelo exemplo inicial.','Restaurar',()=>{const copy={...currentProject,title:presets.find(p=>p.id===currentProject.presetId)?.title||currentProject.name};seed(copy);currentProject[prop()]=copy[prop()];setFile(currentFile);syncProject()})
-$('#explainBtn').onclick=()=>showConfirm(currentFile,['O h1 define o título principal. O parágrafo p contém a apresentação. Edite o texto entre as tags e veja a prévia.','A variável --accent guarda uma cor. O botão usa var(--accent) para aplicar essa mesma cor ao fundo.','addEventListener registra uma função para o clique. O operador ! inverte hidden para mostrar ou ocultar a seção.'][keys.indexOf(currentFile)],'Entendi',()=>{})
-
+$('#resetCode').onclick=()=>{const f=currentEntry();if(!f?.slot){toast('Disponível nos arquivos-base de projeto.');return}showConfirm('Restaurar '+currentFile+'?','O conteúdo atual será preservado no histórico.','Restaurar',()=>{try{filesApi.remember(currentProject,'Antes de restaurar exemplo');const copy={...currentProject,title:presets.find(p=>p.id===currentProject.presetId)?.title||currentProject.name};seed(copy);filesApi.edit(currentProject,currentFile,copy[f.slot]);setFile(currentFile);syncProject()}catch(e){toast(e.message)}})};
+$('#explainBtn').onclick=()=>showConfirm(currentFile,['O h1 define o título principal. O parágrafo p contém a apresentação.','A variável --accent guarda uma cor.','addEventListener registra uma função para o clique.'][['code','css','js'].indexOf(prop())]||'Este arquivo integra a estrutura do projeto. Use a busca para localizar referências.','Entendi',()=>{});
 $('#openBackendWorkspace').onclick=()=>{if(window.NolvyaRepo?.openClone)window.NolvyaRepo.openClone();else toast('Não foi possível abrir a conexão com o GitHub. Atualize a página e tente novamente.')};$('#backendExplain').onclick=()=>showConfirm('O que acontece ao executar o projeto?','O Nolvya identifica a estrutura do repositório e sugere uma configuração inicial. Você revisa e publica essa configuração na branch escolhida. Depois, o GitHub cria um ambiente Codespaces para iniciar o servidor e disponibilizar a prévia. Isso usa recursos da sua conta GitHub e pode gerar cobrança. O Nolvya não recebe nem executa o código do servidor.','Entendi',()=>{});$('#helpBtn').onclick=()=>setView('guide');$('#workspaceButton').onclick=()=>{if(cloudReady&&pendingConflicts.size){showNextConflict();return}retryWorkspace()};$('#confirmCancel').onclick=()=>{dialogPending=false;$('#confirmOverlay').classList.remove('open')};$('#confirmOkay').onclick=()=>{const fn=confirmAction;$('#confirmOverlay').classList.remove('open');confirmAction=null;dialogPending=false;fn?.()};$('#confirmOverlay').addEventListener('click',e=>{if(!bootBlocked&&e.target===$('#confirmOverlay')){dialogPending=false;$('#confirmOverlay').classList.remove('open')}});$('#liveFrame').addEventListener('load',()=>{});document.addEventListener('keydown',e=>{if(e.key==='Escape'){dialogPending=false;closeCreate();$('#confirmOverlay').classList.remove('open');$('#sidebar').classList.remove('open')}if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&currentProject){if(currentTab==='code')$('#updatePreview').click();else $('#saveProject').click()}});
 let selectedIndex=-1, undoStack=[],redoStack=[]
 const blocks=[
@@ -584,6 +588,14 @@ document.addEventListener('keydown',e=>{if(bootBlocked&&e.key==='Escape'){e.prev
 
 window.NolvyaBridge={
  get:()=>currentProject,
+ currentFile:()=>currentFile,
+ selectFile:setFile,
+ toast,
+ saveFiles:async()=>{const ok=await syncProject();if(ok)toast('Projeto salvo.');return ok},
+ refreshFiles:()=>{if(currentProject){$('#editorProjectName').textContent=currentProject.name;setEditorTab('code',true)}},
+ flush:()=>{window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush()},
+ importFiles:async(name,data)=>{const p=filesApi.importProject(name,data.files,data.dirs);Object.assign(p,{id:'p-'+crypto.randomUUID(),title:name,type:'site',preset:'Importado de ZIP',tech:'HTML, CSS e JavaScript',updated:Date.now(),connected:false,theme:'cool'});projects.unshift(p);const ok=await saveProjects();renderProjects();openProject(p.id);return ok},
+
  importRepository:async data=>{
   if(!data||!Array.isArray(data.tree)||!data.repo||!data.branch)return false;
   const p={id:'p-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name:data.repo.split('/').pop()+' · '+data.branch,title:data.repo,type:'app',preset:'GitHub · '+data.repo,tech:'GitHub',theme:'cool',updated:Date.now(),code:'',css:'',js:'',repoWorkspace:data,connected:true};

@@ -1,0 +1,26 @@
+/* File explorer and project actions, scoped to authenticated Studio. */
+.file-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:4px 0 12px}
+.file-actions button,#fsTree button{color:var(--nv-ink);background:var(--nv-surface);border:1px solid var(--nv-line);border-radius:5px;font-size:11px;min-height:30px;padding:4px;overflow-wrap:anywhere}
+.file-actions :is(button:hover,button:focus-visible),#fsTree button:hover,#fsTree button.active{background:var(--nv-soft);border-color:var(--nv-accent)}
+.file-actions button:disabled{opacity:.55}
+#fsTree .file-item{display:block;text-align:left;font:12px/1.35 ui-monospace,monospace;height:auto;min-height:30px;margin-bottom:2px;border:1px solid transparent;white-space:normal}
+#fsTree .file-item.active{border-color:var(--nv-accent)}
+.fs-branch{margin-left:10px;border-left:1px solid var(--nv-line);padding-left:4px}
+#codePane[data-plain=true] #cmEditor{display:none!important}
+#codePane[data-plain=true] #codeEditor{display:block!important;flex:1;min-height:0!important;height:auto;width:100%;resize:none}
+.fs-dialog{color:var(--nv-ink);background:var(--nv-surface);border:1px solid var(--nv-line);border-radius:12px;padding:16px;width:min(760px,calc(100vw - 22px));max-height:88dvh;overflow:auto}
+.fs-dialog::backdrop{background:#0d172780}.fs-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px}.fs-dialog h2{font-size:19px;margin:0 0 10px}
+.fs-dialog button,.fs-dialog input{font:inherit;color:var(--nv-ink);background:var(--nv-raised);border:1px solid var(--nv-line);border-radius:6px;padding:9px;min-height:36px;margin:3px}
+.fs-dialog button:hover{background:var(--nv-soft)}.fs-dialog input{width:100%;margin:6px 0 12px}.fs-dialog form label{display:block;font-weight:600}.fs-dialog .btn-primary{color:#fff}.fs-dialog .fs-results{display:grid;gap:3px;max-height:48dvh;overflow:auto}.fs-results button{text-align:left;overflow-wrap:anywhere}
+.fs-compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:10px 0}.fs-compare pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--nv-base);padding:8px;font:12px/1.5 monospace;max-height:35dvh;overflow:auto}
+#fsDialogError{color:var(--nv-ink);font-weight:650;font-size:13px}.fs-row{display:flex;gap:8px}.fs-dialog details{padding:8px;border:1px solid var(--nv-line);margin:5px 0;border-radius:6px}
+.tech-option:disabled{opacity:.65;cursor:not-allowed}.tech-option:disabled strong{color:var(--nv-muted)}
+@media(max-width:900px){.fs-compare{grid-template-columns:1fr}.file-actions button,#fsTree .file-item{min-height:44px;font-size:14px}.fs-dialog input{font-size:16px}}
+
+
+#previewConsole{color:var(--nv-ink);background:var(--nv-surface);border-bottom:1px solid var(--nv-line);padding:6px 12px;font:13px/1.4 system-ui}
+#previewConsole summary{cursor:pointer;font-weight:650}#previewConsoleCount{color:var(--nv-muted);margin-left:6px}
+#previewConsoleLog{max-height:26dvh;overflow:auto;padding:0;margin:5px 0;list-style:none}
+#previewConsoleLog li{display:grid;padding:5px;border-top:1px solid var(--nv-line);overflow-wrap:anywhere;font:12px/1.35 monospace}
+#previewConsoleLog small{color:var(--nv-muted)}#previewConsoleLog li[data-level=error]{border-left:4px solid #d85050}
+#previewConsoleLog li[data-level=warn]{border-left:4px solid #dbaf22}
