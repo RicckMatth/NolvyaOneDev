@@ -19,7 +19,7 @@ test('workspace móvel e desktop preserva a edição entre abas',async()=>{
    await page.goto('http://127.0.0.1:'+server.address().port+'/studio.html');
    await page.getByRole('article',{name:'Abrir projeto Site teste'}).click();
    const frame=page.frameLocator('#nvNativeCanvas iframe');await frame.locator('h1').click();
-   await page.locator('#nvText').fill('Título editado');await page.locator('#nvApply').click();
+   await page.locator('#nvPanelToggle').click();await page.locator('#nvPanelSection').selectOption('styles');await page.locator('#nvText').fill('Título editado');await page.locator('#nvApply').click();
    await page.locator('[data-editor-tab="code"]').first().click();
    assert.match(await page.locator('#codeEditor').inputValue(),/Título editado/);
    await page.locator('[data-editor-tab="visual"]').click();await frame.getByText('Título editado').waitFor();

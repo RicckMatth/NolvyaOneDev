@@ -1,51 +1,24 @@
 /* Aparência e visualizações do workspace. Os dados dos projetos permanecem no app.js. */
 (() => {
   'use strict';
-  const ids = ['default','food','tech','fashion','fitness','studio','pet','games','edu'];
-  const root = document.body;
-  const picker = document.querySelector('#workspaceTheme');
-  const field = document.querySelector('#workspaceField');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let previewObserver, sizeObserver, fieldObserver, fieldVisible = true, frame = 0, lastPaint = 0;
-  let colors = ['#5b2bff','#00c2b2','#ff2e7e'];
-  const rgb = hex => {
-    const h = /^#[0-9a-f]{6}$/i.test(hex) ? hex.slice(1) : '101828';
-    return [0,2,4].map(i => parseInt(h.slice(i,i+2),16));
+  const themes = {
+    light:{name:'Claro',base:'#f3f5f8',surface:'#ffffff',raised:'#ffffff',ink:'#182339',muted:'#4b5a70',accent:'#334dc0',action:'#3349a9',line:'#b8c2d1',soft:'#e8edf9',deep:'#14213b',accent2:'#3e589d',accent3:'#703b88'},
+    dark:{name:'Escuro',base:'#111720',surface:'#19222d',raised:'#202c38',ink:'#eef3fc',muted:'#bac7da',accent:'#a5c6ff',action:'#3e58ae',line:'#68788c',soft:'#26354a',deep:'#101924',accent2:'#a1ccff',accent3:'#dcabf0'},
+    contrast:{name:'Alto contraste',base:'#000000',surface:'#000000',raised:'#050505',ink:'#ffffff',muted:'#f0f0f0',accent:'#fff58a',action:'#293888',line:'#ffffff',soft:'#252525',deep:'#000000',accent2:'#ffe450',accent3:'#aaf5ff'}
   };
-  const mix = (a,b,t) => '#' + rgb(a).map((v,i) => Math.round(v*(1-t)+rgb(b)[i]*t).toString(16).padStart(2,'0')).join('');
-  const luminance = h => {
-    const [r,g,b] = rgb(h).map(v => {v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
-    return .2126*r+.7152*g+.0722*b;
-  };
-  const contrast = (a,b) => (Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
-  function readable(color,background,toward) {
-    for(let i=0;i<24&&contrast(color,background)<4.6;i++) color=mix(color,toward,.1);
-    return color;
-  }
-  function applyTheme(id) {
-    if(!window.NolvyaThemes?.has(id)) id='default';
-    const v=NolvyaThemes.get(id).variables, dark=luminance(v['--bg'])<.24;
-    const base=dark?mix(v['--bg'],'#0b1020',.35):mix(v['--bg'],'#ffffff',.58);
-    const surface=dark?mix(v['--surface'],'#151c30',.35):mix(v['--surface'],base,.12);
-    const ink=readable(v['--tx'],surface,dark?'#ffffff':'#101526');
-    const action=readable(v['--v'],'#ffffff','#12172b');
-    const accent=readable(v['--v'],surface,dark?'#ffffff':'#101526');
-    const values={
-      base, surface, ink, action, accent,
-      raised:dark?mix(surface,'#ffffff',.055):'#ffffff',
-      muted:readable(mix(ink,surface,.28),surface,dark?'#ffffff':'#101526'),
-      line:mix(surface,ink,dark ? .19 : .15),
-      soft:mix(surface,v['--v'],dark ? .15 : .065),
-      deep:mix('#101525',v['--v'],.12),
-      'accent2':v['--c'], 'accent3':v['--r'],
-      font:v['--font-body'], display:v['--font-display']
-    };
-    for(const [key,value] of Object.entries(values)) root.style.setProperty('--nv-'+key,value);
-    root.dataset.workspaceTheme=id;root.dataset.scheme=dark?'dark':'light';
-    root.style.colorScheme=dark?'dark':'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',base);
-    colors=[v['--v'],v['--c'],v['--r']];
-    if(picker) picker.value=id;
+  const key='nolvya.workspace.appearance',root=document.body,picker=document.querySelector('#workspaceTheme'),field=document.querySelector('#workspaceField');
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let previewObserver,sizeObserver,fieldObserver,fieldVisible=true,frame=0,lastPaint=0,colors=[];
+  function readTheme(){try{return localStorage.getItem(key)||'light'}catch{return 'light'}}
+  function applyTheme(id){
+    if(!Object.hasOwn(themes,id))id='light';
+    const {name,...values}=themes[id];
+    for(const [k,v] of Object.entries(values))root.style.setProperty('--nv-'+k,v);
+    root.dataset.workspaceTheme=id;root.dataset.scheme=id==='light'?'light':'dark';root.style.colorScheme=root.dataset.scheme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',values.base);
+    colors=[values.accent,values.accent2,values.accent3];
+    if(picker)picker.value=id;
+    const editor=document.querySelector('#deskTheme');if(editor)editor.value=id;
     paintField(0);
   }
   function paintField(now) {
@@ -55,15 +28,7 @@
     const c=field.getContext('2d');if(!c)return;
     c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
     const start=w*(w<700 ? .18 : .51), span=w-start, t=motion.matches?0:now*.00022;
-    const theme=root.dataset.workspaceTheme;
-    const nodes=Array.from({length:12},(_,i)=>{
-      const col=i%4,row=Math.floor(i/4),angle=i*Math.PI/6;
-      if(theme==='food'||theme==='pet')return [start+span*(.52+.39*Math.cos(angle)),h*(.5+.36*Math.sin(angle))];
-      if(theme==='tech'||theme==='games')return [start+span*(.12+col*.24),h*(.15+row*.34)];
-      if(theme==='fitness')return [start+span*(.1+col*.22),h*(.12+row*.28+col*.045)];
-      if(theme==='edu')return [start+span*(.1+col*.24),h*(.14+row*.25+col*.08)];
-      return [start+span*(.08+((i*37)%101)/115),h*(.12+((i*53)%89)/110)];
-    });
+    const nodes=Array.from({length:12},(_,i)=>[start+span*(.08+((i*37)%101)/115),h*(.12+((i*53)%89)/110)]);
     c.lineWidth=1;
     for(let i=0;i<nodes.length;i++){
       const [x,y]=nodes[i];
@@ -89,7 +54,7 @@
     frame=requestAnimationFrame(animate);
   }
   function resume(){if(!frame&&fieldVisible&&!document.hidden&&!motion.matches)frame=requestAnimationFrame(animate);else if(motion.matches)paintField(0)}
-  function previewDocument(project) {
+  function previewDocument(project,thumb=true) {
     // Sem scripts, navegação ou requisições externas nas miniaturas.
     const template=document.createElement('template');
     template.innerHTML=String(project.code||'');
@@ -102,7 +67,7 @@
     });
     const css=String(project.css||'').replace(/</g,'\\3c ');
     const policy="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'";
-    return '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><style>html,body{margin:0;overflow:hidden}*{pointer-events:none!important;animation:none!important;transition:none!important}</style><style>'+css+'</style></head><body>'+template.innerHTML+'</body></html>';
+    return '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><style>'+(thumb?'html,body{margin:0;overflow:hidden}*{pointer-events:none!important}':'html{overflow:auto}')+'*{animation:none!important;transition:none!important}</style><style>'+css+'</style></head><body>'+template.innerHTML+'</body></html>';
   }
   function scalePreview(el) {
     const iframe=el.querySelector('iframe');
@@ -145,12 +110,12 @@
     });
   }
   function init(){
-    if(!window.NolvyaThemes)return;
+
     if(picker){
-      ids.forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=NolvyaThemes.get(id).name;picker.append(o)});
-      picker.addEventListener('change',()=>{NolvyaThemes.save(picker.value);applyTheme(picker.value)});
+      Object.entries(themes).forEach(([id,t])=>{const o=document.createElement('option');o.value=id;o.textContent=t.name;picker.append(o)});
+      picker.addEventListener('change',()=>{try{localStorage.setItem(key,picker.value)}catch{};applyTheme(picker.value)});
     }
-    applyTheme(NolvyaThemes.read());
+    applyTheme(readTheme());
     document.querySelectorAll('[data-nv-action],[data-nv-view]').forEach(b=>b.addEventListener('click',()=>{
       const target=b.dataset.nvAction?document.getElementById(b.dataset.nvAction):document.querySelector('.nav-item[data-view="'+b.dataset.nvView+'"]');
       target?.click();
@@ -160,11 +125,11 @@
       fieldObserver=new IntersectionObserver(entries=>{fieldVisible=entries[0].isIntersecting;if(!fieldVisible&&frame){cancelAnimationFrame(frame);frame=0}else resume()});
       fieldObserver.observe(field);
     }
-    addEventListener('storage',e=>{if(e.key==='nolvya.visual.theme'||e.key===null)applyTheme(NolvyaThemes.read())});
+    addEventListener('storage',e=>{if(e.key===key||e.key===null)applyTheme(readTheme())});
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame){cancelAnimationFrame(frame);frame=0}else resume()});
     motion.addEventListener?.('change',()=>{if(motion.matches&&frame){cancelAnimationFrame(frame);frame=0}paintField(0);resume()});
     resume();
   }
-  window.NolvyaWorkspaceUI=Object.freeze({update});
+  window.NolvyaWorkspaceUI=Object.freeze({update,readingPreview:p=>previewDocument(p,false)});
   init();
 })();
