@@ -33,18 +33,32 @@ function promptForm(title,label,value,submitText,fn){
  open(title);const form=el('form'),id='fsValue',lab=el('label',label),input=el('input');input.id=id;lab.htmlFor=id;input.value=value||'';input.required=true;input.maxLength=480;const b=el('button',submitText,'btn btn-primary');b.type='submit';form.append(lab,input,b);body.append(form);
  form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{await fn(input.value);close()}catch(err){inform(err)}finally{b.disabled=false}};input.focus();input.select()
 }
-function transaction(label,fn){const p=get();bridge().flush();const next=JSON.parse(JSON.stringify(p));try{F.remember(next,'Antes: '+label)}catch(e){throw Error(e.message+' Nenhuma alteração foi feita.')}fn(next);F.remember(next,label);Object.assign(p,next);if(!Object.hasOwn(next,'gjs'))delete p.gjs;treeSig='';bridge().refreshFiles();return bridge().saveFiles()}
+async function transaction(label,op){const p=get();bridge().flush();F.recordOperation(p,op,label);treeSig='';bridge().refreshFiles();const ok=await bridge().saveFiles();if(!ok)throw Error('A operação e seu desfazer estão na memória, mas a gravação falhou. Baixe uma cópia antes de fechar.');return ok}
 function pathPrefix(){const p=get();if(F.folders(p).includes(chosen))return chosen+'/';return chosen.includes('/')?chosen.slice(0,chosen.lastIndexOf('/')+1):''}
-$('#fsNewFile').onclick=()=>promptForm('Criar arquivo','Caminho relativo (ex.: src/script.js)',pathPrefix(),'Criar',async path=>{await transaction('Arquivo criado',p=>F.create(p,path));showFile(path)});
-$('#fsNewFolder').onclick=()=>promptForm('Criar pasta','Caminho relativo',pathPrefix(),'Criar',path=>transaction('Pasta criada',p=>F.create(p,path,true)));
-$('#fsMove').onclick=()=>{if(!selected(get(),chosen))return;const from=chosen;promptForm('Mover ou renomear','Novo caminho relativo. Referências a arquivos no código precisam ser revisadas.',from,'Mover',async to=>{await transaction('Caminho alterado',p=>F.relocate(p,from,to));chosen=to;if(F.find(get(),to))showFile(to);else render(get(),bridge().currentFile())})};
-$('#fsDelete').onclick=()=>{if(!selected(get(),chosen))return;const path=chosen;open('Confirmar exclusão');body.append(el('p','Excluir '+path+' e seu conteúdo? A versão anterior ficará no histórico.'));const actions=el('div',undefined,'fs-row');actions.append(button('Cancelar',close),button('Excluir',async()=>{try{await transaction('Exclusão de '+path,p=>F.remove(p,path));chosen='';render(get(),bridge().currentFile());close()}catch(e){inform(e)}}));body.append(actions)};
-$('#fsRenameProject').onclick=()=>promptForm('Renomear projeto','Novo nome',get().name,'Salvar',name=>transaction('Projeto renomeado',p=>{if(!name.trim()||name.trim().length>80)throw Error('Informe de 1 a 80 caracteres.');p.name=name.trim()}));
+$('#fsNewFile').onclick=()=>promptForm('Criar arquivo','Caminho relativo (ex.: src/script.js)',pathPrefix(),'Criar',async path=>{await transaction('Arquivo criado',{type:'create',path});showFile(path)});
+$('#fsNewFolder').onclick=()=>promptForm('Criar pasta','Caminho relativo',pathPrefix(),'Criar',path=>transaction('Pasta criada',{type:'create',path,folder:true}));
+$('#fsMove').onclick=()=>{if(!selected(get(),chosen))return;const from=chosen;promptForm('Mover ou renomear','Novo caminho relativo. Referências a arquivos no código precisam ser revisadas.',from,'Mover',async to=>{await transaction('Caminho alterado',{type:'move',from,to});chosen=to;if(F.find(get(),to))showFile(to);else render(get(),bridge().currentFile())})};
+$('#fsDelete').onclick=()=>{if(!selected(get(),chosen))return;const path=chosen;open('Confirmar exclusão');body.append(el('p','Excluir '+path+' e seu conteúdo? A operação poderá ser desfeita no histórico.'));const actions=el('div',undefined,'fs-row');actions.append(button('Cancelar',close),button('Excluir',async()=>{try{await transaction('Exclusão de '+path,{type:'remove',path});chosen='';render(get(),bridge().currentFile());close()}catch(e){inform(e)}}));body.append(actions)};
+$('#fsRenameProject').onclick=()=>promptForm('Renomear projeto','Novo nome',get().name,'Salvar',name=>transaction('Projeto renomeado',{type:'renameProject',name}));
 $('#fsSearch').onclick=()=>{open('Buscar em todos os arquivos');const input=el('input');input.type='search';input.placeholder='Nome de arquivo ou conteúdo';input.setAttribute('aria-label','Buscar em todos os arquivos');const results=el('div',undefined,'fs-results');body.append(input,results);input.oninput=()=>{results.replaceChildren();const matches=F.search(get(),input.value);results.append(el('p',matches.length+' resultados (até 400)'));for(const hit of matches){const n=button(hit.path+(hit.line?':'+hit.line:'')+' · '+hit.text,()=>{close();showFile(hit.path);const field=$('#codeEditor');if(hit.line&&field.offsetWidth){const pos=field.value.split('\n').slice(0,hit.line-1).reduce((n,l)=>n+l.length+1,0);field.focus();field.setSelectionRange(pos,pos)}});results.append(n)}};input.focus()};
 function history(){
- open('Histórico de versões');const p=get(),rows=el('div',undefined,'fs-results');body.append(el('p','Até 12 versões, com 1 MiB total. Salve uma versão antes de grandes alterações. As versões antigas são removidas quando o limite é atingido.'));body.append(button('Criar versão agora',async()=>{try{bridge().flush();F.remember(p,'Versão manual');await bridge().saveFiles();history()}catch(e){inform(e)}}),rows);
+ open('Histórico de versões');const p=get(),rows=el('div',undefined,'fs-results');
+ body.append(el('p','Desfazer e refazer armazenam apenas o conteúdo afetado e os caminhos. Até 12 operações por pilha; o limite total é 3 MiB, preservando a operação mais recente. Funciona sem exigir uma cópia completa do projeto. As operações mais antigas podem ser removidas ao atingir o limite.'));
+ const ops=el('div',undefined,'fs-row');
+ for(const [redo,label] of [[false,'Desfazer última operação'],[true,'Refazer última operação']]){
+  const entry=p[redo?'fileRedo':'fileUndo']?.[0],b=button(label,()=>confirmOperation(redo,entry));b.disabled=!entry;ops.append(b)
+ }
+ body.append(ops);
+ if(p.fileUndo?.length)body.append(el('p','Última operação: '+p.fileUndo[0].label+' · '+p.fileUndo.length+' disponível(is)'));
+ body.append(el('p','Versões completas: até 12, com 1 MiB total. Em projetos maiores, use o histórico de operações acima e exporte o ZIP para backups integrais.'));
+ const checkpoint=button('Criar versão agora',async()=>{try{bridge().flush();F.remember(p,'Versão manual');await bridge().saveFiles();history()}catch(e){inform(e)}});checkpoint.disabled=!F.snapshotFits(p);body.append(checkpoint);if(checkpoint.disabled)body.append(el('p','Snapshot integral indisponível neste tamanho. As operações continuam reversíveis pelo diário acima; exporte ZIP para um backup integral.'));body.append(rows);
  for(const v of p.fileHistory||[]){rows.append(button(new Date(v.when).toLocaleString('pt-BR')+' · '+v.label,()=>compare(v)))}
  if(!p.fileHistory?.length)rows.append(el('p','Nenhuma versão salva.'))
+}
+function confirmOperation(redo,entry){
+ if(!entry)return;open(redo?'Refazer operação':'Desfazer operação');
+ body.append(el('p',(redo?'Refazer: ':'Desfazer: ')+entry.label+'. O conteúdo afetado será preservado na operação inversa. Se houver conflito no caminho, nada será alterado.'));
+ body.append(button('Cancelar',history),button('Confirmar',async()=>{try{const p=get();bridge().flush();F.undoOperation(p,redo);treeSig='';bridge().refreshFiles();const ok=await bridge().saveFiles();if(!ok)throw Error('Não foi possível gravar a alteração; baixe uma cópia antes de fechar.');history()}catch(e){inform(e)}}))
 }
 function compare(v){
  open('Comparar versão');const p=get(),changes=F.compare(p,v);body.append(el('p','Nome anterior: '+v.data.name+' · Atual: '+p.name),el('p',changes.length+' arquivo(s) diferente(s).'));
