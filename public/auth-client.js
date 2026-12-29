@@ -37,7 +37,7 @@ function invalidate(e){
 }
 function authFailure(status,data,path){
  if(status!==400&&status!==401&&status!==403)return false;
- const code=String(data?.code||data?.error_code||data?.error||'').toLowerCase();
+ const code=String(data?.error_code||data?.code||data?.error||'').toLowerCase();
  const msg=String(data?.msg||data?.message||data?.error_description||'');
  const known=/^(invalid_grant|refresh_token_not_found|refresh_token_already_used|session_not_found|session_expired|bad_jwt|jwt_expired|user_not_found|user_banned)$/;
  return known.test(code)||(/\/auth\/v1\/(user|token)/.test(path)&&
@@ -61,7 +61,7 @@ async function call(path,{method='GET',body,token}={}){
  const {r,data}=await request(c.supabaseUrl.replace(/\/$/,'')+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
  if(!r.ok){
   const msg=data.msg||data.message||data.error_description||'Não foi possível concluir a solicitação.';
-  if(authFailure(r.status,data,path))throw new AuthError(msg,data.code||data.error_code||'invalid_session');
+  if(authFailure(r.status,data,path))throw new AuthError(msg,data.error_code||data.code||'invalid_session');
   const e=Error(msg);e.status=r.status;e.code=data.code||data.error_code||'';throw e;
  }
  return data;

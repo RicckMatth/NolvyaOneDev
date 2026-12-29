@@ -36,6 +36,11 @@ test('falha de refresh temporária preserva token e erro de sessão real é dist
  await assert.rejects(a.auth.accessToken(),e=>!a.auth.isAuthError(e));assert.ok(a.auth.read());
  invalid=true;await assert.rejects(a.auth.accessToken(),e=>a.auth.isAuthError(e));assert.ok(a.auth.read());
 });
+test('reconhece error_code do GoTrue mesmo com code numérico',async()=>{
+ const a=tab(new Storage(),locks(),async url=>url==='/api/config'?config():response(400,{code:400,error_code:'session_not_found',msg:'Session unavailable'}));
+ a.auth.save({...session,expires_at:1});
+ await assert.rejects(a.auth.session(),e=>a.auth.isAuthError(e)&&e.code==='session_not_found');
+});
 test('401 de configuração não é tratado como expiração de sessão',async()=>{
  const a=tab(new Storage(),locks(),async url=>url==='/api/config'?config():response(401,{message:'Invalid API key'}));
  a.auth.save(session);await assert.rejects(a.auth.session(),e=>!a.auth.isAuthError(e));assert.ok(a.auth.read());
