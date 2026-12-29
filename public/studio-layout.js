@@ -17,7 +17,7 @@
   clearTimeout(timer);
   if(layout.dataset.peek!=='on'||layout.dataset.tab!=='code'||!editor.classList.contains('active')){if(prev!==null){frame.removeAttribute('srcdoc');prev=null}return}
   const p=window.NolvyaBridge?.get();if(!p)return;
-  const snap=JSON.stringify([p.id,p.code,p.css]);if(snap===prev)return;
+  const snap=JSON.stringify([p.id,p.code,p.css,p.fileTree]);if(snap===prev)return;
   prev=snap;frame.srcdoc=window.NolvyaWorkspaceUI.readingPreview(p);
  }
  function sync(){

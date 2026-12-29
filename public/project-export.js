@@ -6,7 +6,7 @@
   const enc=new TextEncoder(),parts=[],central=[];let offset=0,centralSize=0,count=0;
   const header=n=>{const bytes=new Uint8Array(n);return [bytes,new DataView(bytes.buffer)]};
   for(const [name,content] of Object.entries(files)){
-   const filename=enc.encode(name),data=enc.encode(content),sum=crc(data);
+   const filename=enc.encode(name),data=content instanceof Uint8Array?content:enc.encode(content),sum=crc(data);
    const [local,l]=header(30);l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x800,true);l.setUint16(12,33,true);l.setUint32(14,sum,true);l.setUint32(18,data.length,true);l.setUint32(22,data.length,true);l.setUint16(26,filename.length,true);
    const [entry,e]=header(46);e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x800,true);e.setUint16(14,33,true);e.setUint32(16,sum,true);e.setUint32(20,data.length,true);e.setUint32(24,data.length,true);e.setUint16(28,filename.length,true);e.setUint32(42,offset,true);
    parts.push(local,filename,data);central.push(entry,filename);offset+=local.length+filename.length+data.length;centralSize+=entry.length+filename.length;count++;

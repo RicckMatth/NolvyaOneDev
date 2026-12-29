@@ -1,17 +1,17 @@
 # Nolvya One
 
-Workspace web do Nolvya One: landing page animada, login por e-mail, editor visual GrapesJS, edição de código e presets.
+Workspace web do Nolvya One: landing page animada, login por e-mail, editor visual nativo, IDE de código e presets.
 
 ## Supabase já configurado
 
-O schema foi aplicado ao projeto Supabase existente. Ele adiciona as tabelas `nolvya_entitlements` e `nolvya_projects`, sem modificar as 26 tabelas anteriores.
+O setup inicial usa as tabelas `nolvya_entitlements` e `nolvya_projects`, sem exigir alterações de outras tabelas.
 
 - RLS está habilitado nas duas tabelas.
 - O plano gratuito salva no navegador e neste dispositivo.
 - O banco aceita projetos só para usuários com `cloud_storage_enabled = true`.
 - A permissão fica na tabela privada `nolvya_entitlements`; usuários não podem conceder acesso a si mesmos.
 
-O arquivo [supabase/schema.sql](supabase/schema.sql) registra o schema usado. Para ativar armazenamento depois de confirmar um pagamento, um administrador pode executar no SQL Editor do Supabase:
+O arquivo [supabase/schema.sql](supabase/schema.sql) registra o schema inicial. A migração versionada de segurança na pasta `supabase/` deve ser verificada no ambiente de destino; sem ela a sincronização em nuvem é pausada e os dados locais são preservados. Para ativar armazenamento depois de confirmar um pagamento, um administrador pode executar no SQL Editor do Supabase:
 
 ```sql
 insert into public.nolvya_entitlements (user_id, cloud_storage_enabled, plan)
@@ -40,9 +40,31 @@ O arquivo `.env.example` mostra os nomes das variáveis. Não publique nem confi
 
 - Landing page com efeitos de entrada e rolagem; respeita movimento reduzido.
 - Cadastro, confirmação por e-mail, login, recuperação de senha e renovação de sessão.
-- Workspace com busca, presets e editor visual baseado em GrapesJS, editor HTML/CSS/JS, páginas, camadas, mídia e exportação.
+- Workspace com presets, editor visual nativo, código HTML/CSS/JS, páginas, camadas, mídia, exportação e árvore de arquivos do projeto. A IDE profissional oferece CodeMirror e prévia em janela independente.
 - Projetos gratuitos locais; armazenamento em nuvem por conta quando habilitado na tabela de permissões.
-- As abas de back-end e GitHub ainda são demonstrações de interface. Não executam servidores nem autorizam repositórios.
+- Em projetos normais, somente HTML/CSS/JS gera arquivos neste momento. Next.js, Node.js, Python e PHP são opções em breve; eles não são gerados automaticamente.
+- Projetos locais e cópias GitHub são dois fluxos distintos. O Nolvya não executa servidores dentro do navegador.
+
+## Integração GitHub (implementação atual)
+
+1. Entre no Studio e use **Clonar GitHub** ou **Integrações → GitHub**; autorize a integração configurada.
+2. Escolha repositório e branch autorizados. A cópia de trabalho registra a árvore no commit-base; arquivos de texto elegíveis são baixados quando abertos.
+3. Edite e salve localmente. Revise o diff e confirme a publicação de um commit na branch escolhida; o servidor exige permissão e commit-base atual. Atualize a branch se outra pessoa alterar os mesmos arquivos.
+4. Em **Executar projeto**, a ferramenta identifica configurações e pode preparar uma proposta para GitHub Codespaces. A execução só ocorre em um ambiente externo autorizado; não é um deploy de produção e recursos do GitHub podem ter custos.
+
+Configure no servidor Vercel `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL`, `GITHUB_TOKEN_ENCRYPTION_KEY` e, quando utilizado, `GITHUB_APP_SLUG`. A autorização utiliza a API do GitHub e tokens criptografados no servidor. Não exponha segredos no frontend. Consulte [a configuração GitHub](docs/github-integration.md) e [as cópias de trabalho e Codespaces](docs/github-workspaces.md). A clonagem não inclui arquivos protegidos, segredos ou edição de binários; eles permanecem no repositório remoto.
+
+## Arquivos e versões no Studio
+
+Os projetos antigos continuam lendo `code`, `css`, `js` e `visualPages`. A árvore `fileTree` registra os caminhos, pastas e arquivos adicionais dentro do mesmo JSON, sem migração SQL. Os três arquivos-base vinculados ao editor visual mantêm seu conteúdo original mesmo quando são movidos. Pastas são virtuais e podem estar vazias. Referências relativas devem ser revisadas após mover/renomear arquivos. A árvore não mostra rotas de servidor fictícias.
+
+O explorador permite criação, exclusão confirmada, alteração de caminhos, busca no conteúdo de arquivos de texto e renomeação de projetos. **Mais opções → Importar ZIP** cria um projeto separado, preservando originais; arquivos texto UTF-8 e binários são mantidos. ZIP comum armazenado/DEFLATE, máximo de 300 entradas e 2 MiB descompactados; são recusados travessia de caminho, colisões, links simbólicos, ZIP criptografado e dados corrompidos. Os binários ficam disponíveis no ZIP, sem edição. O ZIP de arquivos é uma cópia bruta; Exportar HTML mantém a exportação visual tradicional. Não importe segredos que não deseja armazenar na conta.
+
+A prévia renderiza HTML, CSS, JavaScript clássico e recursos locais de imagem/mídia vinculados. Não há servidor, bundler, importação ES modules nem resolução completa de pacotes. Para ZIP, nenhum acesso externo é permitido por política de conteúdo. O console mostra logs e erros com localização quando disponibilizada pelo navegador; em scripts externos/HTML normalizado a linha pode estar indisponível ou aproximada. O iframe continua sem `allow-same-origin`.
+
+O histórico guarda até 12 snapshots por projeto e 1 MiB total, sem duplicação recursiva. Captura versões ao salvar manualmente e antes/depois de mudanças estruturais, permite comparação por arquivo e restauração com versão anterior preservada. Projetos acima desse limite devem ser exportados para manter backups completos. Autosaves comuns não geram versões a cada tecla. O armazenamento continua sujeito à quota do navegador e da nuvem.
+
+Essas operações de árvore, ZIP e histórico são para o editor Código dos projetos do Studio. A IDE profissional continua especializada nos três arquivos-base de cada página visual. Cópias GitHub continuam com o fluxo específico de revisão de arquivos e histórico de commits, não são modificadas pelo importador ZIP.
 - O armazenamento em nuvem e as telas de pagamento não estão conectados a um processador de cobrança.
 
 ## Licenças
