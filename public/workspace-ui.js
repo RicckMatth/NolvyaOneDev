@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const themes = {
+    aurora:{name:'Aurora',base:'#111027',surface:'#191632',raised:'#252044',ink:'#f5f2ff',muted:'#c4bddc',accent:'#c1a9ff',action:'#6744cc',line:'#665a8b',soft:'#2c2552',deep:'#100e21',accent2:'#b2a0ff',accent3:'#e9acd3'},
     light:{name:'Claro',base:'#f3f5f8',surface:'#ffffff',raised:'#ffffff',ink:'#182339',muted:'#4b5a70',accent:'#334dc0',action:'#3349a9',line:'#b8c2d1',soft:'#e8edf9',deep:'#14213b',accent2:'#3e589d',accent3:'#703b88'},
     dark:{name:'Escuro',base:'#111720',surface:'#19222d',raised:'#202c38',ink:'#eef3fc',muted:'#bac7da',accent:'#a5c6ff',action:'#3e58ae',line:'#68788c',soft:'#26354a',deep:'#101924',accent2:'#a1ccff',accent3:'#dcabf0'},
     contrast:{name:'Alto contraste',base:'#000000',surface:'#000000',raised:'#050505',ink:'#ffffff',muted:'#f0f0f0',accent:'#fff58a',action:'#293888',line:'#ffffff',soft:'#252525',deep:'#000000',accent2:'#ffe450',accent3:'#aaf5ff'}
@@ -9,7 +10,7 @@
   const key='nolvya.workspace.appearance',root=document.body,picker=document.querySelector('#workspaceTheme'),field=document.querySelector('#workspaceField');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let previewObserver,sizeObserver,fieldObserver,fieldVisible=true,frame=0,lastPaint=0,colors=[];
-  function readTheme(){try{return localStorage.getItem(key)||'light'}catch{return 'light'}}
+  function readTheme(){try{return localStorage.getItem(key)||'aurora'}catch{return 'aurora'}}
   function applyTheme(id){
     if(!Object.hasOwn(themes,id))id='light';
     const {name,...values}=themes[id];

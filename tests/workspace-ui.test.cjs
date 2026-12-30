@@ -22,7 +22,7 @@ function setup(initial='default'){
 test('três temas do studio são independentes da apresentação e acompanham outras abas',()=>{
   const {body,picker,events,values}=setup('dark');
   assert.equal(body.dataset.workspaceTheme,'dark');assert.equal(body.dataset.scheme,'dark');
-  assert.deepEqual(picker.options.map(o=>o.textContent),['Claro','Escuro','Alto contraste']);
+  assert.deepEqual(picker.options.map(o=>o.textContent),['Aurora','Claro','Escuro','Alto contraste']);
   picker.value='contrast';events['picker:change']();
   assert.equal(values.get('nolvya.workspace.appearance'),'contrast');assert.equal(values.get('nolvya.visual.theme'),'food');
   values.set('nolvya.workspace.appearance','light');events.storage({key:'nolvya.workspace.appearance'});
@@ -41,3 +41,5 @@ test('controles e recursos do workspace estão ligados à página',()=>{
   assert.match(app,/nv-open-project/);assert.match(app,/data-project-menu/);
   assert.match(read('workspace-ui.css'),/prefers-reduced-motion/);
 });
+
+test('sem preferência, Aurora é o padrão sem alterar a chave salva',()=>{const {body,values}=setup('');assert.equal(body.dataset.workspaceTheme,'aurora');assert.equal(values.get('nolvya.workspace.appearance'),'')});

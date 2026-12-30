@@ -20,13 +20,14 @@ function downloadText(name,raw){
 }
 function recoveryNotice(){
  if(!dataStore?.recoveries.length)return;
+ if($('#osStorage'))$('#osStorage').open=true;
  const entries=[...dataStore.recoveries];
  entries.forEach((r,i)=>{
   const button=document.createElement('button');button.type='button';button.className='btn btn-quiet btn-sm';button.textContent='Baixar recuperação '+(i+1);
   button.onclick=()=>downloadText('nolvya-recuperacao-'+(i+1)+'.json',r.raw);
   $('#userDataNote').append(document.createElement('br'),button)
  });
- toast('Dados locais inválidos foram preservados. Baixe a recuperação no Guia do workspace.')
+ toast('Dados locais inválidos foram preservados. Baixe a recuperação nos detalhes de armazenamento em Seus projetos.')
 }
 function cloudRecoveryNotice(state){
  const section=$('#cloudRecoverySection'),list=$('#cloudRecoveryList');if(!section||!list)return;
@@ -140,17 +141,17 @@ async function loadCatalog(){
  const list=await r.json();if(!Array.isArray(list))throw Error('Catálogo inválido.');presets=list
 }
 async function start(){
- document.body.inert=true;
+ document.body.classList.add('os-booting');document.body.inert=true;
  let account;
  try{account=await NolvyaAuth.session()}catch(e){
-  document.body.inert=false;
+  document.body.inert=false;document.body.classList.remove('os-booting');
   if(NolvyaAuth.isAuthError(e)){if(NolvyaAuth.invalidate(e)){location.replace('/login.html');return}return start()}
   retryDialog('Não foi possível verificar sua sessão. Ela foi mantida. Confira a conexão e tente novamente.',start,{required:true});return
  }
  activeUser=account.user;storageKey='nolvya.projects.'+activeUser.id;
  let state;
  try{dataStore=safe.createStore({storage:localStorage,key:storageKey,locks:navigator.locks});state=await dataStore.open()}catch(e){
-  document.body.inert=false;retryDialog('Não foi possível ler os projetos locais. Seus dados não foram apagados.',start,{required:true});return
+  document.body.inert=false;document.body.classList.remove('os-booting');retryDialog('Não foi possível ler os projetos locais. Seus dados não foram apagados.',start,{required:true});return
  }
  projects=state.projects;lastSubmitted=clone(projects);cloudRecoveryNotice(state);
  let cloudError=null,catalogError=false;
@@ -159,7 +160,7 @@ async function start(){
  const name=activeUser.user_metadata?.full_name||activeUser.email?.split('@')[0]||'Minha conta';
  $('#accountName').textContent=name;$('#accountMeta').textContent=activeUser.email||'Conta Nolvya';
  $('#userInitial').textContent=(name.trim()[0]||'N').toUpperCase();$('#workspaceInitial').textContent=(name.trim()[0]||'N').toUpperCase();$('#welcomeInitial').textContent=(name.trim()[0]||'N').toUpperCase();
- updateStorageUi();init();bootBlocked=false;document.body.inert=false;recoveryNotice();
+ updateStorageUi();init();bootBlocked=false;document.body.inert=false;document.body.classList.remove('os-booting');recoveryNotice();
  if(state.storageError)toast('Gravação local indisponível. Exporte seus dados antes de editar.');
  if(cloudError||catalogError){retryDialog(cloudError?cloudMessage(cloudError):'Não foi possível carregar os modelos. Sua sessão e seus projetos locais foram mantidos.',retryWorkspace)}
  else if(cloudReady)await syncCloud();
@@ -198,7 +199,7 @@ function saveProjects({skipCloud=false,report=false}={}){
  return saveQueue
 }
 
-function updateStorageUi(){const cloud=storageMode==='cloud';$('#storageLabel').textContent=cloud?'Armazenamento em nuvem':'Armazenamento neste dispositivo';$('#storageState').textContent=cloud?'Sincronizado':'Ativo';$('#storageInfo').textContent=cloud?'Seus projetos sincronizam com sua conta.':'Seus projetos gratuitos ficam neste navegador.';$('#saveLabel').textContent=cloud?'Sincronizado na nuvem':'Salvo neste dispositivo';$('#editorStorageStatus').textContent=cloud?'sincronizado na nuvem':'salvo neste dispositivo';$('#welcomeStorage').textContent=cloud?'sincronizado na nuvem':'privado neste dispositivo';$('#userDataNote').innerHTML=cloud?'<b>Como seus dados funcionam:</b> este workspace tem armazenamento em nuvem habilitado. Seus projetos são privados e isolados por conta.':'<b>Como seus dados funcionam:</b> sua conta protege o acesso ao workspace. Na modalidade gratuita, os projetos ficam neste navegador e neste dispositivo.'}
+function updateStorageUi(){const cloud=storageMode==='cloud';$('#storageLabel').textContent=cloud?'Armazenamento em nuvem':'Armazenamento neste dispositivo';$('#storageState').textContent=cloud?'Sincronizado':'Ativo';$('#storageInfo').textContent=cloud?'Seus projetos sincronizam com sua conta.':'Seus projetos gratuitos ficam neste navegador.';$('#saveLabel').textContent=cloud?'Sincronizado na nuvem':'Salvo neste dispositivo';$('#editorStorageStatus').textContent=cloud?'sincronizado na nuvem':'salvo neste dispositivo';$('#welcomeStorage').textContent=cloud?'Nuvem habilitada':'Neste dispositivo';$('#userDataNote').innerHTML=cloud?'<b>Como seus dados funcionam:</b> este workspace tem armazenamento em nuvem habilitado. Seus projetos são privados e isolados por conta.':'<b>Como seus dados funcionam:</b> sua conta protege o acesso ao workspace. Na modalidade gratuita, os projetos ficam neste navegador e neste dispositivo.'}
 const keys=['index.html','styles.css','app.js']
 function seed(p){
  const [color,bg,action,items]=({
@@ -257,7 +258,7 @@ article {
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function defaultCode(title='Meu primeiro site'){const safe=esc(title);return `<!doctype html>\n<html lang="pt-BR">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>${safe}</title>\n  <link rel="stylesheet" href="styles.css">\n</head>\n<body>\n  <main class="hero">\n    <p class="eyebrow">UM PROJETO NOLVYA</p>\n    <h1>${safe}</h1>\n    <p>Uma ideia clara, um primeiro passo e código que você pode entender.</p>\n    <a class="button" href="#sobre">Começar agora</a>\n  </main>\n</body>\n</html>`}
 function dateLabel(ts){let d=Date.now()-ts;if(d<60000)return'agora mesmo';if(d<3600000)return`há ${Math.floor(d/60000)} min`;if(d<86400000)return`há ${Math.floor(d/3600000)} h`;return`há ${Math.floor(d/86400000)} d`}
-function renderProjects(){const q=$('#projectSearch').value.trim().toLowerCase(),sort=$('#sortSelect').value;let list=projects.filter(p=>(filter==='all'||(filter==='site'?p.type==='site':p.type==='app'))&&(!q||`${p.name} ${p.tech} ${p.preset}`.toLowerCase().includes(q)));list.sort(sort==='name'?(a,b)=>a.name.localeCompare(b.name,'pt-BR'):(a,b)=>b.updated-a.updated);$('#projectCount').textContent=projects.length;$('#visibleCount').textContent=`${list.length} ${list.length===1?'projeto':'projetos'}`;$('#firstEmpty').classList.toggle('show',projects.length===0);$('#projectGrid').classList.toggle('hidden',projects.length===0);$('#listHeading').textContent=q?'Resultados da busca':filter==='all'?'Continuar trabalhando':filter==='site'?'Seus sites':'Suas aplicações';$('#projectGrid').innerHTML=list.map(p=>`<article class="project-card" data-open="${esc(p.id)}" tabindex="0" aria-label="Abrir projeto ${esc(p.name)}"><div class="project-cover theme-${esc(p.theme||'cool')}"><span class="project-badge">${p.type==='app'?'Aplicação':'Site'}</span><button class="more-btn" data-project-menu="${esc(p.id)}" aria-label="Ações de ${esc(p.name)}" aria-haspopup="dialog">···</button><div class="cover-window"><div class="cover-bar"><i></i><i></i><i></i></div><div class="cover-content"><div class="cover-label">${esc(p.preset||'Projeto Nolvya')}</div><div class="cover-title">${esc(p.title||p.name)}</div><div class="cover-cta"></div><div class="cover-art"></div></div></div></div><div class="project-info"><div class="project-name-row"><h4>${esc(p.name)}</h4><span class="project-type">${p.type==='app'?'Aplicação':'Site'}</span></div><p>Editado ${dateLabel(p.updated)}</p><div class="project-foot"><span class="stack-tag">${esc(shortTech(p.tech))}</span><span>${p.connected?'GitHub conectado':storageMode==='cloud'?'Na nuvem':'Neste dispositivo'}</span></div></div></article>`).join('');$('#projectGrid').querySelectorAll('[data-open]').forEach(el=>{el.addEventListener('click',e=>{if(e.target.closest('[data-project-menu]'))return;openProject(el.dataset.open)});el.addEventListener('keydown',e=>{if(e.target===el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openProject(el.dataset.open)}})});$('#projectGrid').querySelectorAll('[data-project-menu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openWorkspaceProjectMenu(b.dataset.projectMenu)}));window.NolvyaWorkspaceUI?.update(projects,storageMode)}
+function renderProjects(){const q=$('#projectSearch').value.trim().toLowerCase(),sort=$('#sortSelect').value;let list=projects.filter(p=>(filter==='all'||(filter==='site'?p.type==='site':p.type==='app'))&&(!q||`${p.name} ${p.tech} ${p.preset}`.toLowerCase().includes(q)));list.sort(sort==='name'?(a,b)=>a.name.localeCompare(b.name,'pt-BR'):(a,b)=>b.updated-a.updated);$('#projectCount').textContent=projects.length;$('#visibleCount').textContent=`${list.length} ${list.length===1?'projeto':'projetos'}`;$('#firstEmpty').classList.toggle('show',projects.length===0);$('#projectGrid').classList.toggle('hidden',projects.length===0);$('#listHeading').textContent=q?'Resultados da busca':filter==='all'?'Continuar trabalhando':filter==='site'?'Seus sites':'Suas aplicações';$('#osNoResults').hidden=!(projects.length&&!list.length);$('#osListHead').hidden=!list.length;$('#projectGrid').innerHTML=list.map(p=>`<article class="project-card os-project-row" data-open="${esc(p.id)}" tabindex="0" aria-label="Abrir projeto ${esc(p.name)}"><div class="os-project-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M9 12l-2 2 2 2m5-4 2 2-2 2"/></svg><div><h4>${esc(p.name)}</h4><small><span class="os-mobile-type">${p.type==='app'?'Aplicação':'Site'} · </span>${esc(shortTech(p.tech))}</small></div></div><span class="os-project-type">${p.type==='app'?'Aplicação':'Site'}</span><span class="os-project-origin">${p.repoWorkspace?'GitHub':storageMode==='cloud'?'Na nuvem':'Neste dispositivo'}${p.connected&&!p.repoWorkspace?' · GitHub conectado':''}</span><span class="os-project-date">${esc(dateLabel(p.updated))}</span><button type="button" class="os-project-menu" data-project-menu="${esc(p.id)}" aria-label="Ações de ${esc(p.name)}" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></article>`).join('');$('#projectGrid').querySelectorAll('[data-open]').forEach(el=>{el.addEventListener('click',e=>{if(e.target.closest('[data-project-menu]'))return;openProject(el.dataset.open)});el.addEventListener('keydown',e=>{if(e.target===el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openProject(el.dataset.open)}})});$('#projectGrid').querySelectorAll('[data-project-menu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openWorkspaceProjectMenu(b.dataset.projectMenu)}));window.NolvyaWorkspaceUI?.update(projects,storageMode)}
 function openWorkspaceProjectMenu(id){
  const p=projects.find(x=>x.id===id),dialog=$('#workspaceProjectMenu');if(!p||!dialog)return;
  $('#workspaceProjectRename').value=p.name;$('#workspaceProjectMenuTitle').textContent='Ações do projeto';
@@ -642,6 +643,8 @@ document.addEventListener('keydown',e=>{if(bootBlocked&&e.key==='Escape'){e.prev
 
 window.NolvyaBridge={
  get:()=>currentProject,
+ searchProjects:()=>projects.map(({id,name,tech})=>({id,name,tech})),
+ searchProjectFiles:()=>!bootBlocked&&currentProject&&!currentProject.repoWorkspace&&$('#editorView').classList.contains('active')?filesApi.entries(currentProject).map(f=>f.path):[],
  currentFile:()=>currentFile,
  selectFile:setFile,
  toast,
