@@ -22,7 +22,8 @@ function render(p,current){
  const items=[...dirs.map(path=>({path,folder:true})),...fs].sort((a,b)=>a.path.localeCompare(b.path));
  const groups=new Map();items.forEach(f=>{const parent=f.path.includes('/')?f.path.slice(0,f.path.lastIndexOf('/')):'';if(!groups.has(parent))groups.set(parent,[]);groups.get(parent).push(f)});
  function group(parent,host){for(const f of (groups.get(parent)||[]).sort((a,b)=>Number(!!b.folder)-Number(!!a.folder)||a.path.localeCompare(b.path))){
-  const n=button((f.folder?'▸ ':f.kind==='binary'?'◈ ':'◇ ')+f.path.split('/').at(-1),()=>{chosen=f.path;treeSig='';if(!f.folder){bridge().selectFile(f.path);return}render(p,bridge().currentFile());tree.querySelectorAll('button').forEach(x=>{if(x.dataset.path===chosen)x.focus()})});
+  const n=button(f.path.split('/').at(-1),()=>{chosen=f.path;treeSig='';if(!f.folder){bridge().selectFile(f.path);return}render(p,bridge().currentFile());tree.querySelectorAll('button').forEach(x=>{if(x.dataset.path===chosen)x.focus()})});
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');const line=document.createElementNS('http://www.w3.org/2000/svg','path');line.setAttribute('d',f.folder?'M3 6h7l2 3h9v11H3z':f.kind==='binary'?'M4 4h16v16H4zM5 16l5-5 4 4 5-5':/\.html?$/i.test(f.path)?'m9 6-6 6 6 6m6-12 6 6-6 6':'M5 3h10l4 4v14H5zM15 3v5h4');icon.append(line);n.prepend(icon);
   n.className='file-item '+(chosen===f.path?'active':'');n.title=f.path;n.dataset.path=f.path;n.setAttribute('aria-label',(f.folder?'Pasta ':'Arquivo ')+f.path);n.setAttribute('aria-current',String(chosen===f.path));if(!f.folder)n.dataset.file=f.path;
   host.append(n);if(f.folder){const branch=el('div',undefined,'fs-branch');host.append(branch);group(f.path,branch)}
  }}

@@ -169,9 +169,12 @@ async function start(){
   showConfirm('Recuperação de dados locais','Encontramos dados locais inválidos e preservamos uma cópia. Você também pode baixá-la no Guia do workspace.','Baixar cópia',()=>downloadText('nolvya-recuperacao.json',first.raw))
  }
 }
+let editorWrites=0,editorDirty=false;
+function editorSaveState(){return {text:editorWrites?'Salvando…':editorDirty?'Alterações pendentes':$('#saveLabel').textContent}}
+function paintEditorSave(){const state=editorSaveState().text;$('#osEditorSaveStatus').textContent=state;$('#osEditorMobileStatus').textContent=state;$('#editorView').dataset.saveState=/não salvo|pendente|conflito/i.test(state)?'warning':/salvando|sincronizando/i.test(state)?'busy':'normal'}
 function saveProjects({skipCloud=false,report=false}={}){
  if(!dataStore)return Promise.resolve(false);
- const snapshot=clone(projects);
+ const snapshot=clone(projects);editorWrites++;editorDirty=false;paintEditorSave();
  saveQueue=saveQueue.catch(()=>false).then(async()=>{
   try{
    const r=await dataStore.save(snapshot,lastSubmitted);
@@ -191,11 +194,11 @@ function saveProjects({skipCloud=false,report=false}={}){
    // of its own queued write rather than guessing from another save's label.
    return report?{cloud}:true
   }catch(e){
-   $('#saveLabel').textContent='Não salvo';
+   $('#saveLabel').textContent='Não salvo';clearTimeout(toastTimer);$('#toast').classList.remove('show');$('#toast').textContent='';
    showConfirm('Não foi possível salvar','Os dados continuam na memória. Baixe uma cópia antes de fechar esta aba.','Baixar cópia',()=>downloadText('nolvya-projetos-recuperacao.json',JSON.stringify(snapshot,null,2)));
    return false
   }
- });
+ }).finally(()=>{editorWrites=Math.max(0,editorWrites-1);paintEditorSave()});
  return saveQueue
 }
 
@@ -298,7 +301,7 @@ function openWorkspaceProjectMenu(id){
 }
 
 function shortTech(t=''){return t.includes('Next')?'Next.js':t.includes('Python')?'FastAPI':t.includes('Node')?'Node.js':t.includes('PHP')?'PHP / MySQL':'HTML/CSS'}
-function setView(id){if(id!=='editor'){window.NolvyaPro?.leave(false);window.NolvyaNative?.unmount()}$$('.dash-view').forEach(v=>v.classList.add('hidden'));$('#editorView').classList.remove('active');if(id==='editor'){$('#editorView').classList.add('active')}else{$(`#${id}View`)?.classList.remove('hidden')}$$('.nav-item').forEach(b=>{const active=b.dataset.view===id;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('.os-account').open=false;$('.page').scrollTop=0;window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
+function setView(id){if(id!=='editor'){window.NolvyaPro?.leave(false);window.NolvyaNative?.unmount();window.NolvyaPreview?.stop($('#liveFrame'));++previewRequest;}$$('.dash-view').forEach(v=>v.classList.add('hidden'));$('#editorView').classList.remove('active');if(id==='editor'){$('#editorView').classList.add('active')}else{$(`#${id}View`)?.classList.remove('hidden')}$$('.nav-item').forEach(b=>{const active=b.dataset.view===id;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('.os-account').open=false;$('.page').scrollTop=0;window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
 function toast(msg,duration=2600){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),duration)}
 function openCreate(){wizard={step:1,kind:'site',origin:'blank',preset:null,tech:'HTML, CSS e JavaScript'};$$('[data-kind]').forEach(x=>x.classList.toggle('selected',x.dataset.kind==='site'));$$('[data-origin]').forEach(x=>x.classList.toggle('selected',x.dataset.origin==='blank'));$$('[data-tech]').forEach(x=>x.classList.toggle('selected',x.dataset.tech===wizard.tech));$('#projectNameInput').value='Meu primeiro site';$('#wizardPresetGrid').classList.add('hidden');$('#presetHelp').textContent='Nenhum preset selecionado. Você começará com uma página em branco.';showStep(1);$('#createOverlay').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>$('#projectNameInput').focus(),80)}
 function closeCreate(){$('#createOverlay').classList.remove('open');document.body.style.overflow=''}
@@ -324,8 +327,10 @@ async function createProject(){const p=wizard.origin==='preset'?presets.find(x=>
 function openProject(id){
  window.NolvyaEngine?.flush()
  selectedIndex=-1;undoStack=[];redoStack=[]
- currentProject=projects.find(p=>p.id===id)
+ const previousId=currentProject?.id;currentProject=projects.find(p=>p.id===id)
  const p=currentProject
+ if(!p)return;
+ if(previousId!==p.id){$('#previewConsoleLog').replaceChildren();$('#previewConsoleCount').textContent='0'}
  if(p.repoWorkspace){
   setView('home');
   window.NolvyaRepo.open(p,()=>{p.updated=Math.max(Date.now(),(p.updated||0)+1);return saveProjects()},()=>{currentProject=null;renderProjects();setView('home')});
@@ -369,13 +374,13 @@ function showProjectPreview(project){
  const frame=$('#liveFrame'),original=$('#previewOriginal'),reload=$('#previewReload'),device=$('#previewDevice');
  original.hidden=!presets.some(p=>p.id===project.presetId);
  reload.onclick=()=>showProjectPreview(project);
- device.onchange=()=>{frame.dataset.device=device.value};
+ device.onchange=()=>{frame.dataset.device=device.value;$('#deskReadFrame').dataset.device=device.value};
  original.onclick=()=>{++previewRequest;window.NolvyaPreview?.showStatic(frame,project.presetId,(m,k)=>status('Modelo original · '+m,k))};
  if(!window.NolvyaPreview){status('O módulo de prévia não carregou. Atualize a página.','error');return}
  window.NolvyaPreview.show(frame,project,status);
  if(!project.fileTree&&project.presetId&&presets.some(p=>p.id===project.presetId)){
   loadPreset(project.presetId).then(data=>{
-   if(request!==previewRequest||currentProject!==project||currentTab!=='preview')return;
+   if(request!==previewRequest||currentProject!==project||!(currentTab==='preview'||currentTab==='code'&&$('.editor-layout').dataset.live==='on'))return;
    if(['code','css','js'].every(k=>(project[k]||'')===(data[k]||'')))window.NolvyaPreview.showStatic(frame,project.presetId,status);
   }).catch(()=>{});
  }
@@ -413,7 +418,11 @@ function setEditorTab(tab,skipFormat=false){
  $('.file-panel').style.display=['code','visual'].includes(tab)?'block':'none'
  $('#resetCode').style.display=tab==='code'?'inline-flex':'none'
  $('#currentFileLabel').textContent=tab==='code'?currentFile:$('.editor-tab.active').textContent
- if(tab==='preview')showProjectPreview(currentProject);else window.NolvyaPreview?.stop($('#liveFrame'))
+ const layout=$('.editor-layout');
+ layout.dataset.live=tab==='preview'?'on':'off';
+ if(tab==='preview'){ $('#osPreviewMode').textContent='Prévia local · isolada no navegador';showProjectPreview(currentProject) }else {window.NolvyaPreview?.stop($('#liveFrame'));$('#previewReload').onclick=null;$('#previewOriginal').hidden=true;$('#previewStatus').textContent='';$('#osPreviewMode').textContent='Leitura HTML/CSS · use Executar para testar JavaScript.'}
+ if(tab==='code')$('#previewPane').style.display='block';
+ paintEditorSave();
  
  if(tab==='code'){
  const all=filesApi.entries(currentProject);if(!all.some(f=>f.path===currentFile))currentFile=all[0]?.path||'';
@@ -513,6 +522,7 @@ $('#applyTitle').onclick=async()=>{
 }
 $('#saveProject').onclick=async()=>{
  if(!currentProject)return;
+ clearTimeout(toastTimer);$('#toast').classList.remove('show');$('#toast').textContent='';
  if(currentTab==='visual'){window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush()}
  clearTimeout(window.nolvyaSaveTimer);
  editorUndoGroup=String(Date.now())+Math.random();
@@ -528,8 +538,15 @@ $('#saveProject').onclick=async()=>{
 }
 $('#formatCode').onclick=()=>formatCurrent();
 $('#formatProject').onclick=formatProject;
-$('#codeEditor').oninput=e=>{const p=currentProject;try{filesApi.editWithUndo(p,currentFile,e.target.value,editorUndoGroup)}catch(err){toast(err.message);e.target.value=currentEntry()?.content||'';return}selectedIndex=-1;undoStack=[];redoStack=[];clearTimeout(window.nolvyaSaveTimer);window.nolvyaSaveTimer=setTimeout(()=>{if(currentProject===p)syncProject();else saveProjects()},350)}
-$('#updatePreview').onclick=()=>setEditorTab('preview')
+$('#codeEditor').oninput=e=>{const p=currentProject;try{filesApi.editWithUndo(p,currentFile,e.target.value,editorUndoGroup)}catch(err){toast(err.message);e.target.value=currentEntry()?.content||'';return}selectedIndex=-1;undoStack=[];redoStack=[];editorDirty=true;paintEditorSave();if($('.editor-layout').dataset.live==='on')$('#osPreviewMode').textContent='Última execução · use Executar para atualizar.';clearTimeout(window.nolvyaSaveTimer);window.nolvyaSaveTimer=setTimeout(()=>{if(currentProject===p)syncProject();else saveProjects()},350)}
+$('#updatePreview').onclick=()=>setEditorTab('preview');
+$('#osExecute').onclick=()=>{
+ if(!currentProject||!$('#editorView').classList.contains('active'))return;
+ window.NolvyaBridge.flush();
+ if(currentTab==='code'&&!matchMedia('(max-width:900px)').matches){
+  window.NolvyaStudioLayout?.showPeek();$('.editor-layout').dataset.live='on';$('#osPreviewMode').textContent='Prévia local · isolada no navegador';showProjectPreview(currentProject)
+ }else setEditorTab('preview')
+}
 $('#download').onclick=async()=>{
  window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush()
  try{
@@ -668,6 +685,7 @@ document.addEventListener('keydown',e=>{if(bootBlocked&&e.key==='Escape'){e.prev
 
 window.NolvyaBridge={
  get:()=>currentProject,
+ paintEditorSave,
  searchProjects:()=>projects.map(({id,name,tech})=>({id,name,tech})),
  searchProjectFiles:()=>!bootBlocked&&currentProject&&!currentProject.repoWorkspace&&$('#editorView').classList.contains('active')?filesApi.entries(currentProject).map(f=>f.path):[],
  currentFile:()=>currentFile,
