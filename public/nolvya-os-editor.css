@@ -2,7 +2,7 @@
 body.nv-workspace.desk-editing{background:var(--nv-base)}
 body.nv-workspace.desk-editing .app{display:block!important;min-height:100dvh}
 body.nv-workspace.desk-editing .main,body.nv-workspace.desk-editing .page{width:100%;min-width:0;margin:0;padding:0!important;max-width:none}
-body.nv-workspace.desk-editing #editorView.active{display:flex;flex-direction:column;min-height:0;height:100dvh;max-height:100dvh;background:var(--nv-base);overflow:hidden;--bar:53px;--dock:37px;--os-editor-height:100dvh;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+body.nv-workspace.desk-editing #editorView.active{display:flex;flex-direction:column;min-height:0;height:100dvh;max-height:100dvh;background:var(--nv-base);overflow:hidden;--bar:53px;--dock:106px;--os-editor-height:100dvh;font-family:"Bricolage Grotesque",system-ui,sans-serif}
 body.nv-workspace.desk-editing.os-editor-window{background:radial-gradient(ellipse at 90% 0%,var(--nv-soft),var(--nv-base) 75%)}
 body.nv-workspace.desk-editing.os-editor-window #editorView.active{width:calc(100% - 68px);height:calc(100dvh - 48px);max-height:calc(100dvh - 48px);--os-editor-height:calc(100dvh - 48px);margin:24px auto;border:1px solid var(--nv-line);border-radius:16px;box-shadow:0 18px 65px #0006}
 #editorView :is(.editor-top,.editor-tabs,.editor-tools,.desk-menu,.os-editor-bottom,.file-actions,.panel-label,#fsTree,.nv-preview-bar,#previewConsole){font-family:"Bricolage Grotesque",system-ui,sans-serif}
@@ -74,7 +74,16 @@ body[data-scheme=dark] #editorView #previewStatus[data-kind=error]{color:#ffb4cc
 body[data-workspace-theme=aurora] #editorView #cmEditor .cm-activeLine,body[data-workspace-theme=aurora] #editorView #cmEditor .cm-activeLineGutter{background:#30244f}
 
 #editorView #visualPane,#editorView #backendPane,#editorView #integrationsPane{overflow:auto;min-height:0;flex:1 1 0}
-#editorView .nv-native-stage iframe{height:calc(var(--os-editor-height) - var(--bar) - var(--dock) - 68px)}
+/* The native canvas fills the area left by the real toolbar(s), not an
+   independently calculated viewport height. The project iframe scrolls itself. */
+#editorView #nvNativeCanvas:not(.nv-expanded){display:flex!important;flex-direction:column;height:100%;min-height:0;min-width:0}
+#editorView #nvNativeCanvas:not(.nv-expanded) .nv-native-bar{flex:none}
+#editorView #nvNativeCanvas:not(.nv-expanded) .nv-native-grid{display:flex;flex-direction:column;align-items:stretch;flex:1 1 0;min-height:0;min-width:0}
+#editorView #nvNativeCanvas:not(.nv-expanded) .nv-native-stage{display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;overflow:hidden}
+#editorView #nvNativeCanvas:not(.nv-expanded) .nv-stage-chrome{flex:none}
+#editorView #nvNativeCanvas:not(.nv-expanded) .nv-native-stage iframe{flex:1 1 0;height:auto;min-height:0;min-width:0}
+#editorView .nv-native.nv-expanded .nv-native-stage iframe{height:var(--nv-canvas-height)}
+
 #editorView #previewConsole{display:none;flex:0 0 166px;height:166px;min-height:0;overflow:hidden;padding:0;border:0;border-top:1px solid var(--nv-line);background:var(--nv-base)}
 #editorView .editor-layout:is([data-tab=code],[data-tab=preview]) #previewConsole{display:flex;flex-direction:column}
 #editorView #previewConsole:not([open]){flex-basis:38px;height:38px}
@@ -93,15 +102,16 @@ body[data-workspace-theme=aurora] #editorView #cmEditor .cm-activeLine,body[data
 #editorView #previewConsoleLog li span{min-width:0;overflow-wrap:anywhere}
 #editorView #previewConsoleLog small{flex:none;max-width:40%;font-size:12px;color:var(--nv-accent);overflow-wrap:anywhere}
 body[data-scheme=dark] #editorView #previewConsoleLog li[data-level=error]{color:#ffb4cc}
-#editorView .os-editor-bottom{display:flex;justify-content:center;align-items:end;flex:0 0 var(--dock);height:var(--dock);padding:0 10px;gap:8px;background:var(--nv-surface);border-top:1px solid var(--nv-line);color:var(--nv-muted)}
-#editorView #osEditorDock{display:flex;align-items:center;gap:2px;background:var(--nv-base);border:1px solid var(--nv-line);border-bottom:0;border-radius:12px 12px 0 0;padding:2px 5px 0;height:35px}
-#editorView #osEditorDock button{display:flex;align-items:center;gap:5px;min-height:29px;padding:4px 8px;background:none;color:var(--nv-muted);border:1px solid transparent;border-radius:7px;font:650 13px/1.2 "Bricolage Grotesque",sans-serif}
-#editorView #osEditorDock button.active{background:var(--nv-soft);border-color:var(--nv-line);color:var(--nv-accent)}
-#editorView #osEditorDock svg{width:16px;height:16px}
-#editorView .os-editor-shortcut{position:absolute;right:12px;align-self:center;font:13px "Bricolage Grotesque",sans-serif}
+/* Same dock sizing/labels as Início, with its own reserved row in the editor. */
+#editorView .os-editor-bottom{position:relative;display:flex;justify-content:center;align-items:flex-end;flex:0 0 var(--dock);height:var(--dock);min-height:var(--dock);padding:4px 12px 20px;gap:8px;background:var(--nv-base);border-top:1px solid var(--nv-line);color:var(--nv-muted)}
+#editorView #osEditorDock{display:flex;align-items:center;gap:8px;background:var(--nv-surface);border:1px solid var(--nv-line);border-radius:22px;padding:8px 12px;flex:none;box-shadow:0 10px 24px #0004}
+#editorView #osEditorDock button{display:grid;place-items:center;gap:4px;width:90px;min-height:62px;padding:8px 5px;background:none;color:var(--nv-ink);border:1px solid transparent;border-radius:12px;font:620 13px/1.2 "Bricolage Grotesque",sans-serif;text-align:center}
+#editorView #osEditorDock button.active{background:var(--nv-soft);border-color:var(--nv-accent);color:var(--nv-ink)}
+#editorView #osEditorDock svg{width:23px;height:23px}
+#editorView .os-editor-shortcut{position:absolute;right:12px;top:18px;font:13px "Bricolage Grotesque",sans-serif}
 @media(max-width:1120px) and (min-width:901px){#editorView .os-editor-save{max-width:118px}#editorView .editor-tabs{margin-left:3px!important}#editorView .editor-tab,#editorView #deskMobileFiles,#editorView #deskConsoleTab{padding:6px}#editorView .editor-title h1{max-width:16vw}}
 @media(max-width:900px){
- body.nv-workspace.desk-editing #editorView.active{--bar:84px;--dock:38px}
+ body.nv-workspace.desk-editing #editorView.active{--bar:84px;--dock:calc(90px + env(safe-area-inset-bottom))}
  body.nv-workspace.desk-editing.os-editor-window #editorView.active{width:calc(100% - 12px);height:calc(100dvh - 18px);max-height:calc(100dvh - 18px);--os-editor-height:calc(100dvh - 18px);margin:9px auto;border-radius:12px}
  #editorView .editor-top{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:45px 39px;gap:0 5px;padding:0 7px}
  #editorView .os-editor-mark,#editorView #osWindowToggle,#editorView .os-editor-save{display:none}
@@ -129,12 +139,15 @@ body[data-scheme=dark] #editorView #previewConsoleLog li[data-level=error]{color
  #editorView .nv-preview-stage{padding:7px}
  #editorView #previewConsoleLog li{flex-wrap:wrap;gap:5px}
  #editorView #previewConsoleLog small{flex:1 1 100%;max-width:none}
- #editorView .os-editor-bottom{justify-content:space-between;padding:0 6px}
- #editorView .os-editor-bottom .os-editor-mobile-save{display:flex;font-size:12px;max-width:43%;align-self:center}
- #editorView #osEditorDock button{padding:4px 7px}
- #editorView #osEditorDock button span{display:none}
- #editorView #osEditorDock svg{width:17px;height:17px}
+ #editorView .os-editor-bottom{flex-direction:column;justify-content:flex-end;align-items:stretch;padding:0;gap:2px;border-top:0}
+ #editorView .os-editor-bottom .os-editor-mobile-save{display:flex;font-size:12px;max-width:100%;min-height:20px;align-self:center}
+ #editorView #osEditorDock{width:100%;justify-content:space-around;gap:2px;padding:5px 6px calc(5px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-shadow:0 -6px 20px #0004}
+ #editorView #osEditorDock button{width:calc(20% - 3px);min-height:56px;gap:3px;padding:5px 0;font-size:12px;border-radius:10px}
+ #editorView #osEditorDock svg{width:21px;height:21px}
  #editorView .os-editor-shortcut{display:none}
+ #editorView #nvNativeCanvas:not(.nv-expanded) .nv-native-grid:has(#nvInspector:not([hidden])) .nv-native-stage{flex:0 0 0}
+ #editorView #nvNativeCanvas:not(.nv-expanded) #nvInspector:not([hidden]){flex:1 1 0;min-height:0;max-height:none}
+
 }
 @media(prefers-reduced-motion:reduce){body.desk-editing #editorView *{transition:none!important}}
 
