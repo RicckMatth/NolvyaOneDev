@@ -50,6 +50,7 @@ test('Studio: árvore real, CRUD, busca, importação ZIP, histórico, diagnóst
   assert.match(persisted.code,/src\/main\.js/);
   assert.equal(persisted.fileHistory[0].data.code,persisted.code);
   await p.locator('.editor-tab[data-editor-tab=preview]').click();
+  if(width===390)await p.locator('#deskConsoleTab').click();
   await p.locator('#previewConsoleLog li[data-level=error]').filter({hasText:'Falha conhecida'}).waitFor();
   const error=await p.locator('#previewConsoleLog li[data-level=error]').filter({hasText:'Falha conhecida'}).innerText();console.log(width,'diagnóstico:',error);assert.match(error,/src\/main\.js:2/);
   assert.equal((await p.locator('#liveFrame').getAttribute('sandbox')).includes('allow-same-origin'),false);

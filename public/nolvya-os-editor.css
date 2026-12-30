@@ -1,0 +1,163 @@
+/* Nolvya OS — editor shell. Scoped to the authenticated workspace. */
+body.nv-workspace.desk-editing{background:var(--nv-base)}
+body.nv-workspace.desk-editing .app{display:block!important;min-height:100dvh}
+body.nv-workspace.desk-editing .main,body.nv-workspace.desk-editing .page{width:100%;min-width:0;margin:0;padding:0!important;max-width:none}
+body.nv-workspace.desk-editing #editorView.active{display:flex;flex-direction:column;min-height:0;height:100dvh;max-height:100dvh;background:var(--nv-base);overflow:hidden;--bar:53px;--dock:37px;--os-editor-height:100dvh;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+body.nv-workspace.desk-editing.os-editor-window{background:radial-gradient(ellipse at 90% 0%,var(--nv-soft),var(--nv-base) 75%)}
+body.nv-workspace.desk-editing.os-editor-window #editorView.active{width:calc(100% - 68px);height:calc(100dvh - 48px);max-height:calc(100dvh - 48px);--os-editor-height:calc(100dvh - 48px);margin:24px auto;border:1px solid var(--nv-line);border-radius:16px;box-shadow:0 18px 65px #0006}
+#editorView :is(.editor-top,.editor-tabs,.editor-tools,.desk-menu,.os-editor-bottom,.file-actions,.panel-label,#fsTree,.nv-preview-bar,#previewConsole){font-family:"Bricolage Grotesque",system-ui,sans-serif}
+#editorView :is(.editor-top,.editor-tabs,.editor-tools,.os-editor-bottom,.file-panel,#previewConsole) svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#editorView .os-editor-mark{display:grid;place-items:center;color:var(--nv-accent);flex:none}
+#editorView .os-editor-mark svg{width:24px;height:24px;stroke-width:2}
+#editorView .editor-top{flex:0 0 var(--bar);height:var(--bar);padding:0 14px;gap:10px;box-sizing:border-box;background:var(--nv-surface)}
+#editorView .editor-title h1{font:750 17px/1.2 "Bricolage Grotesque",sans-serif;letter-spacing:-.025em;max-width:22vw}
+#editorView .editor-tabs{margin-left:12px!important;padding:0;align-items:center;flex:1 1 auto;justify-content:center;overflow:visible;gap:3px}
+#editorView .editor-tab,#editorView #deskMobileFiles,#editorView #deskConsoleTab{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;background:none;color:var(--nv-muted);border-radius:7px;min-height:34px;padding:6px 10px;font:620 13px/1.2 "Bricolage Grotesque",sans-serif;white-space:nowrap}
+#editorView .editor-tab:is([data-editor-tab=backend],[data-editor-tab=integrations]){display:none}
+#editorView .editor-tab[aria-pressed=true],#editorView #deskMobileFiles[aria-pressed=true],#editorView #deskConsoleTab[aria-pressed=true]{background:var(--nv-soft);color:var(--nv-accent);border-color:var(--nv-line)}
+#editorView .editor-tab[aria-pressed=false]{background:none;color:var(--nv-muted);border-color:transparent}
+#osConsoleBadge{font-size:12px;background:#713658;color:#ffe2ec;padding:0 4px;border-radius:4px}
+#osConsoleBadge[hidden]{display:none!important}
+#editorView .editor-tools{gap:7px}
+#editorView .editor-tools .btn{min-height:34px;font:650 13px/1.3 "Bricolage Grotesque",sans-serif;padding:0 10px;border-radius:7px;gap:6px;white-space:nowrap}
+#editorView .editor-tools .btn svg{width:16px;height:16px}
+#editorView #osWindowToggle{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--nv-line);background:none;color:var(--nv-ink);border-radius:7px}
+#editorView .os-editor-save,.os-editor-mobile-save{display:flex;align-items:center;gap:6px;font:13px/1.3 "Bricolage Grotesque",sans-serif;color:var(--nv-muted);white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+#osEditorSaveStatus,#osEditorMobileStatus{overflow:hidden;text-overflow:ellipsis}
+#editorView .os-editor-save i,.os-editor-mobile-save i{width:7px;height:7px;background:#60e2bb;border-radius:50%;flex:none}
+#editorView[data-save-state=warning] :is(.os-editor-save,.os-editor-mobile-save) i{background:#ffc38b}
+#editorView[data-save-state=busy] :is(.os-editor-save,.os-editor-mobile-save) i{background:#bba6ff}
+#editorView .os-editor-mobile-save{display:none}
+#editorView .desk-menu{width:min(270px,calc(100vw - 20px));max-height:calc(var(--os-editor-height) - 92px);overflow:auto}
+#editorView .desk-menu .desk-controls{display:flex!important;flex-wrap:wrap;height:auto;border:0;padding:7px 6px;margin:4px 0;background:none}
+#editorView:not(:has(.editor-layout[data-tab=code])) .desk-menu .desk-controls{display:none!important}
+#editorView .desk-controls span{font:650 12px "Bricolage Grotesque",sans-serif}
+#editorView .desk-controls button{min-width:0;width:auto;font:600 13px "Bricolage Grotesque",sans-serif;padding:4px 7px}
+#editorView .editor-layout{flex:1 1 0;height:auto!important;min-height:0!important;overflow:hidden!important;align-items:stretch;background:var(--nv-base)}
+#editorView .os-editor-work{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}
+#editorView .os-editor-row{display:flex;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}
+#editorView .editor-main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+#editorView .editor-layout[data-tab=code][data-files=on] .file-panel{padding:0 8px 12px;background:var(--nv-surface);border:0;flex-shrink:0}
+#editorView .file-panel .panel-label{font:650 13px/1.3 "Bricolage Grotesque",sans-serif;letter-spacing:0;padding:12px 5px 7px;color:var(--nv-ink)}
+#editorView .file-actions{margin:0 0 10px;gap:4px}
+#editorView .file-actions button{min-height:32px;font:600 13px/1.2 "Bricolage Grotesque",sans-serif;padding:4px;color:var(--nv-ink);border-radius:6px}
+#editorView #fsTree .file-item{display:flex;align-items:center;gap:7px;font:13px/1.4 "Bricolage Grotesque",sans-serif;min-height:33px;height:auto;padding:6px 7px;background:none}
+#editorView #fsTree .file-item.active{background:var(--nv-soft);color:var(--nv-ink);border-color:var(--nv-line)}
+#editorView #fsTree .file-item svg{width:15px;height:15px;color:var(--nv-accent)}
+#editorView .editor-layout[data-tab=code][data-code=off] .editor-main{display:none}
+#editorView .editor-layout[data-tab=preview] .editor-main{display:none}
+#editorView .editor-layout[data-tab=preview] #deskPeek{display:flex!important;flex:1 1 0!important;min-width:0}
+#editorView #deskPeek{min-height:0;overflow:hidden;background:var(--nv-base);flex-direction:column}
+#editorView #previewPane{display:flex!important;flex-direction:column;height:100%;min-height:0;min-width:0;width:100%;padding:0!important;overflow:hidden;background:var(--nv-base)}
+#editorView .nv-preview-bar{display:flex;align-items:center;gap:6px;min-height:39px;padding:5px 9px;margin:0;background:var(--nv-surface);border-bottom:1px solid var(--nv-line);flex-wrap:wrap;flex:none}
+#editorView .nv-preview-bar strong{font-size:13px;margin-right:auto}
+#editorView .nv-preview-bar button,#editorView .nv-preview-bar select{font:600 13px/1.3 "Bricolage Grotesque",sans-serif;min-height:28px;padding:3px 7px;border-radius:6px;color:var(--nv-ink);background:var(--nv-soft);border-color:var(--nv-line)}
+#editorView #previewStatus,#editorView #previewExternalWarning{font-size:13px}
+#editorView #previewStatus[data-kind=loading]{color:var(--nv-accent)}
+#editorView #previewStatus[data-kind=error]{color:#b62952}
+body[data-scheme=dark] #editorView #previewStatus[data-kind=error]{color:#ffb4cc}
+#editorView .nv-preview-stage{flex:1 1 0;min-height:0;padding:12px;border:0;border-radius:0;overflow:auto;background:var(--nv-base)}
+#editorView .nv-preview-stage iframe{height:100%!important;min-height:0!important;max-width:100%;border:1px solid var(--nv-line)!important;border-radius:10px!important;background:white}
+#editorView .nv-preview-stage iframe[data-device=mobile]{width:min(390px,100%)!important}
+#editorView .nv-preview-stage iframe[data-device=tablet]{width:min(768px,100%)!important}
+#editorView .editor-layout:not([data-live=on]) #liveFrame,#editorView .editor-layout[data-live=on] #deskReadFrame{display:none!important}
+#editorView .os-preview-note{flex:none;padding:6px 11px;color:var(--nv-muted);border-top:1px solid var(--nv-line);font:13px/1.3 "Bricolage Grotesque",sans-serif}
+#editorView .os-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#editorView #codePane{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#editorView .code-head{display:flex;flex:none;height:39px!important;min-height:39px!important;padding:0 8px 0 0;background:var(--nv-surface);gap:5px;overflow:hidden}
+#editorView #osCodeTabs{display:flex;min-width:0;flex:1;overflow:auto;align-self:stretch;align-items:stretch;scrollbar-width:thin}
+#editorView .os-code-tab{border:0;border-right:1px solid var(--nv-line);border-top:2px solid transparent;background:none;color:var(--nv-muted);padding:0 11px;white-space:nowrap;font:600 13px/1.2 "Bricolage Grotesque",sans-serif;flex:none}
+#editorView .os-code-tab[aria-current=true]{color:var(--nv-ink);border-top-color:var(--nv-accent);background:var(--nv-base)}
+#editorView #files{max-width:130px;font-size:13px;background:var(--nv-soft);color:var(--nv-ink);border-color:var(--nv-line)}
+#editorView #cmEditor,#editorView #cmEditor .cm-editor,#editorView #codeEditor{min-height:0!important;flex:1 1 0;height:auto}
+#editorView #cmEditor .cm-editor,#editorView #codeEditor{font:14px/1.55 var(--desk-mono);background:var(--nv-base);color:var(--nv-ink)}
+body[data-workspace-theme=aurora] #editorView #cmEditor .cm-activeLine,body[data-workspace-theme=aurora] #editorView #cmEditor .cm-activeLineGutter{background:#30244f}
+
+#editorView #visualPane,#editorView #backendPane,#editorView #integrationsPane{overflow:auto;min-height:0;flex:1 1 0}
+#editorView .nv-native-stage iframe{height:calc(var(--os-editor-height) - var(--bar) - var(--dock) - 68px)}
+#editorView #previewConsole{display:none;flex:0 0 166px;height:166px;min-height:0;overflow:hidden;padding:0;border:0;border-top:1px solid var(--nv-line);background:var(--nv-base)}
+#editorView .editor-layout:is([data-tab=code],[data-tab=preview]) #previewConsole{display:flex;flex-direction:column}
+#editorView #previewConsole:not([open]){flex-basis:38px;height:38px}
+#editorView #previewConsole summary{height:38px;min-height:38px;display:flex;gap:7px;align-items:center;padding:7px 12px;list-style:none;background:var(--nv-surface);border-bottom:1px solid var(--nv-line);font:650 13px/1.3 "Bricolage Grotesque",sans-serif}
+#editorView #previewConsole summary::-webkit-details-marker{display:none}
+#editorView #previewConsoleCount{background:var(--nv-soft);color:var(--nv-muted);padding:1px 6px;border-radius:5px;margin:0}
+#editorView .os-console-caret{margin-left:auto}
+#editorView #previewConsole:not([open]) .os-console-caret{transform:rotate(180deg)}
+#editorView .os-console-body{display:flex;flex-direction:column;min-height:0;flex:1;overflow:auto;padding:6px 12px}
+#editorView #previewConsole:not([open]) .os-console-body{display:none}
+#editorView #osConsoleEmpty{font-size:13px;color:var(--nv-muted);margin:6px 0}
+#editorView #osConsoleEmpty[hidden]{display:none}
+#editorView #osClearConsole{align-self:flex-end;color:var(--nv-ink);background:var(--nv-soft);border:1px solid var(--nv-line);border-radius:6px;font:600 13px/1.2 "Bricolage Grotesque",sans-serif;padding:4px 9px;min-height:27px}
+#editorView #previewConsoleLog{flex:1;min-height:0;max-height:none;margin:4px 0;overflow:auto}
+#editorView #previewConsoleLog li{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;font:13px/1.4 var(--desk-mono);padding:6px;border-bottom:1px solid var(--nv-line);border-top:0}
+#editorView #previewConsoleLog li span{min-width:0;overflow-wrap:anywhere}
+#editorView #previewConsoleLog small{flex:none;max-width:40%;font-size:12px;color:var(--nv-accent);overflow-wrap:anywhere}
+body[data-scheme=dark] #editorView #previewConsoleLog li[data-level=error]{color:#ffb4cc}
+#editorView .os-editor-bottom{display:flex;justify-content:center;align-items:end;flex:0 0 var(--dock);height:var(--dock);padding:0 10px;gap:8px;background:var(--nv-surface);border-top:1px solid var(--nv-line);color:var(--nv-muted)}
+#editorView #osEditorDock{display:flex;align-items:center;gap:2px;background:var(--nv-base);border:1px solid var(--nv-line);border-bottom:0;border-radius:12px 12px 0 0;padding:2px 5px 0;height:35px}
+#editorView #osEditorDock button{display:flex;align-items:center;gap:5px;min-height:29px;padding:4px 8px;background:none;color:var(--nv-muted);border:1px solid transparent;border-radius:7px;font:650 13px/1.2 "Bricolage Grotesque",sans-serif}
+#editorView #osEditorDock button.active{background:var(--nv-soft);border-color:var(--nv-line);color:var(--nv-accent)}
+#editorView #osEditorDock svg{width:16px;height:16px}
+#editorView .os-editor-shortcut{position:absolute;right:12px;align-self:center;font:13px "Bricolage Grotesque",sans-serif}
+@media(max-width:1120px) and (min-width:901px){#editorView .os-editor-save{max-width:118px}#editorView .editor-tabs{margin-left:3px!important}#editorView .editor-tab,#editorView #deskMobileFiles,#editorView #deskConsoleTab{padding:6px}#editorView .editor-title h1{max-width:16vw}}
+@media(max-width:900px){
+ body.nv-workspace.desk-editing #editorView.active{--bar:84px;--dock:38px}
+ body.nv-workspace.desk-editing.os-editor-window #editorView.active{width:calc(100% - 12px);height:calc(100dvh - 18px);max-height:calc(100dvh - 18px);--os-editor-height:calc(100dvh - 18px);margin:9px auto;border-radius:12px}
+ #editorView .editor-top{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:45px 39px;gap:0 5px;padding:0 7px}
+ #editorView .os-editor-mark,#editorView #osWindowToggle,#editorView .os-editor-save{display:none}
+ #editorView .editor-title h1{font-size:15px;max-width:none}
+ #editorView .editor-tabs{grid-column:1/-1;grid-row:2;margin:0!important;gap:2px;display:flex;padding:0;overflow:hidden}
+ #editorView .editor-tab,#editorView #deskMobileFiles,#editorView #deskConsoleTab{padding:5px 4px;min-height:32px;font-size:13px;flex:1;white-space:nowrap}
+ #editorView .editor-tools{gap:4px}
+ #editorView .editor-tools .btn{font-size:13px;min-height:36px!important;padding:0 7px!important;gap:3px;margin:0!important}
+ #editorView .editor-tools .btn svg{width:14px;height:14px}
+ #editorView .desk-back,#editorView .desk-more summary{min-width:32px;min-height:34px}
+ #editorView .editor-layout .desk-grip{display:none!important}
+ #editorView .editor-layout[data-mobile-panel=files] .os-editor-work{display:none}
+ #editorView .editor-layout[data-mobile-panel=files] #nvProjectFiles{display:block!important;width:100%;flex:1 1 0!important}
+ #editorView .editor-layout[data-mobile-panel=console] :is(.file-panel,.os-editor-row){display:none!important}
+ #editorView .editor-layout[data-mobile-panel=console] #previewConsole{display:flex!important;flex:1 1 0;height:auto}
+ #editorView .editor-layout:not([data-mobile-panel=console]) #previewConsole{display:none!important}
+ #editorView .editor-layout[data-mobile-panel=peek] :is(.file-panel,.editor-main){display:none!important}
+ #editorView .editor-layout[data-mobile-panel=peek] #deskPeek{display:flex!important;flex:1 1 0!important;width:100%}
+ #editorView .editor-layout[data-mobile-panel=code] #deskPeek{display:none!important}
+ #editorView .editor-layout[data-mobile-panel=code] #nvProjectFiles{display:none!important}
+ #editorView .editor-layout[data-mobile-panel=code] .editor-main{display:flex!important;flex:1}
+ #editorView #codePane #codeEditor{font:13px/1.55 var(--desk-mono)!important;min-height:0!important;height:auto!important;flex:1 1 0;resize:none;padding:9px!important}
+ #editorView #files{max-width:105px;font-size:12px}
+ #editorView #osCodeTabs .os-code-tab{padding:0 7px;font-size:13px}
+ #editorView .nv-preview-stage{padding:7px}
+ #editorView #previewConsoleLog li{flex-wrap:wrap;gap:5px}
+ #editorView #previewConsoleLog small{flex:1 1 100%;max-width:none}
+ #editorView .os-editor-bottom{justify-content:space-between;padding:0 6px}
+ #editorView .os-editor-bottom .os-editor-mobile-save{display:flex;font-size:12px;max-width:43%;align-self:center}
+ #editorView #osEditorDock button{padding:4px 7px}
+ #editorView #osEditorDock button span{display:none}
+ #editorView #osEditorDock svg{width:17px;height:17px}
+ #editorView .os-editor-shortcut{display:none}
+}
+@media(prefers-reduced-motion:reduce){body.desk-editing #editorView *{transition:none!important}}
+
+#editorView #codePane{position:relative}
+#editorView #osPlainGutter{display:none;position:absolute;inset:39px auto 27px 0;width:38px;padding:9px 7px;overflow:hidden;pointer-events:none;white-space:pre;text-align:right;background:var(--nv-surface);color:var(--nv-muted);border-right:1px solid var(--nv-line);font:14px/1.55 var(--desk-mono)}
+#editorView #codePane[data-plain=true] #osPlainGutter{display:block}
+#editorView #codePane[data-plain=true] #codeEditor{padding-left:46px!important;white-space:pre;overflow-wrap:normal}
+#editorView .nv-preview-stage{position:relative}
+#editorView .nv-preview-stage:is([data-device=desktop],[data-device=tablet],[data-device=mobile]) iframe{position:absolute;top:var(--device-top,0);left:var(--device-left,0);width:var(--device-width)!important;height:var(--device-height)!important;max-width:none;transform:scale(var(--device-scale,1));transform-origin:top left;border-radius:5px!important;margin:0}
+@media(max-width:900px){#editorView #codePane #osPlainGutter{display:block;font-size:13px}#editorView #codePane #codeEditor{padding-left:45px!important;white-space:pre;overflow-wrap:normal}}
+
+#editorView #osCodeStatus{flex:none;min-height:27px;padding:5px 10px;color:var(--nv-muted);border-top:1px solid var(--nv-line);background:var(--nv-surface);font:12px/1.3 var(--desk-mono);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#editorView #cmEditor{order:2}
+#editorView #osCodeStatus{order:3}
+body[data-workspace-theme=aurora] #editorView #cmEditor .cm-content span[class]{color:#d4adff}
+/* These are the existing bundled CodeMirror highlight tokens, not a second parser.
+   Unknown/generated tokens fall back to the Aurora accent above. */
+body[data-workspace-theme=aurora] #editorView #cmEditor .cm-content span.ͼe{color:#8ee6bb}
+body[data-workspace-theme=aurora] #editorView #cmEditor .cm-content span.ͼ5{color:#eab5dd}
+#editorView .nv-preview-stage:is([data-device=desktop],[data-device=tablet],[data-device=mobile]) iframe{border:0!important;outline:1px solid var(--nv-line);box-sizing:content-box}
+@media(max-width:900px){#editorView #codePane .code-head{height:39px!important;min-height:39px!important}}
+
+body.nv-workspace.desk-editing.os-editor-window .page{display:flow-root}
+#editorView #osPreviewLoading{display:none;position:absolute;inset:12px;z-index:2;place-content:center;justify-items:center;gap:12px;border-radius:10px;border:1px solid var(--nv-line);background:var(--nv-surface);color:var(--nv-ink);font:650 15px "Bricolage Grotesque",sans-serif}
+#editorView #osPreviewLoading svg{width:32px;height:32px;stroke:var(--nv-accent);fill:none;stroke-width:1.7;stroke-linecap:round}
+#editorView .editor-layout[data-live=on] #previewPane:has(#previewStatus[data-kind=loading]) #osPreviewLoading{display:grid}
