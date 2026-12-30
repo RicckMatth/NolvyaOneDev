@@ -13,12 +13,17 @@ body.nv-workspace .os-top,body.nv-workspace .os-top button,body.nv-workspace .os
 .os-top svg,.os-dock svg,#homeView svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 body.nv-workspace:not(.desk-editing) #homeView [hidden],body.nv-workspace:not(.desk-editing) #settingsView [hidden],body.nv-workspace #osRecoveryFlag[hidden]{display:none!important}
 #osLoading{display:none}
-body.os-booting #osLoading{position:fixed;inset:0;z-index:200;display:grid;align-content:center;justify-items:center;gap:12px;background:var(--nv-base,#111027);color:var(--nv-ink,#f5f2ff);font:15px/1.5 system-ui,sans-serif;text-align:center;padding:24px}
+body.os-booting #osLoading{position:fixed;inset:0;z-index:200;display:grid;align-content:center;justify-items:center;gap:12px;background:radial-gradient(ellipse 45% 44% at 50% 45%,color-mix(in srgb,var(--nv-accent,#bba6ff) 10%,transparent),transparent),var(--nv-base,#111027);color:var(--nv-ink,#f5f2ff);font:15px/1.5 "Bricolage Grotesque",system-ui,sans-serif;text-align:center;padding:24px}
 body.os-booting .app{visibility:hidden}
-#osLoading strong{font-size:28px;letter-spacing:-.035em}
-#osLoading>i{width:104px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--nv-line),var(--nv-accent),var(--nv-line));background-size:200% 100%;animation:os-load 1.3s linear infinite}
-@keyframes os-load{to{background-position:200% 0}}
-.os-load-symbol svg,
+/* This symbol is not a top bar: it has its own square SVG and theme colors. */
+#osLoading .os-load-symbol{position:relative;display:grid;place-items:center;width:92px;height:92px;margin-bottom:4px;color:var(--nv-accent,#bba6ff)}
+#osLoading .os-load-symbol::before{content:"";position:absolute;inset:0;border:1px solid var(--nv-line,#665a8b);border-top:2px solid currentColor;border-radius:50%;animation:os-load-ring 1.2s linear infinite}
+#osLoading .os-load-symbol svg{display:block;width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#osLoading strong{font-size:clamp(29px,5vw,34px);line-height:1.15;font-weight:750;letter-spacing:-.045em}
+#osLoading>span{max-width:30ch;font-size:14px;color:var(--nv-muted,#c4bddc)}
+#osLoading>i{display:block;width:112px;height:3px;margin-top:7px;border-radius:3px;background:linear-gradient(90deg,var(--nv-line,#665a8b) 0%,var(--nv-accent,#bba6ff) 50%,var(--nv-line,#665a8b) 100%);background-size:200% 100%;animation:os-load 1.2s ease-in-out infinite alternate}
+@keyframes os-load-ring{to{transform:rotate(360deg)}}
+@keyframes os-load{to{background-position:100% 0}}
 body.nv-workspace .os-top{height:58px;flex:0 0 58px;display:grid;grid-template-columns:1fr minmax(240px,420px) 1fr;align-items:center;padding:0 32px;gap:20px;background:var(--nv-surface);border-bottom:1px solid var(--os-line);position:sticky;top:0;z-index:40;backdrop-filter:blur(14px)}
 body.nv-workspace[data-workspace-theme=aurora] .os-top{background:#100d24e8;border-color:#ffffff1a}
 body.nv-workspace .os-brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:750;letter-spacing:-.035em;white-space:nowrap;padding:0;min-width:0;color:var(--os-ink)}
@@ -108,7 +113,7 @@ body.nv-workspace .os-dock button.active{background:var(--nv-soft);border-color:
  .os-settings-grid{grid-template-columns:minmax(0,1fr)}#osEmptyPresets{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 }
 @media(max-width:360px){.os-top-tools{gap:4px}body.nv-workspace .os-brand{font-size:15px}.os-save .save-dot{display:none}}
-@media(prefers-reduced-motion:reduce){#osLoading>i{animation:none}#homeView .os-project-card{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#osLoading .os-load-symbol::before,#osLoading>i{animation:none!important}#homeView .os-project-card{transition:none!important}}
 
 body.nv-workspace:not(.desk-editing) #toast{bottom:112px}
 @media(max-width:900px){body.nv-workspace:not(.desk-editing) #toast{bottom:calc(78px + env(safe-area-inset-bottom))}}

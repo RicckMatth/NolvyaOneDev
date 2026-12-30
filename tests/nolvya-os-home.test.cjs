@@ -103,3 +103,31 @@ for(const [w,h] of [[1919,902],[1366,768],[390,844]])test('OS Home scroll no lim
  assert.equal(metrics.scrollbar,'thin','trilho fino coerente com a interface');
  await p.close()
 }));
+
+for(const [w,h,motion] of [[1366,768,'no-preference'],[390,844,'no-preference'],[390,844,'reduce']])test('OS loading marca legível e tempo real '+w+' '+motion,async()=>fixture(async(b,url,hold,go)=>{
+ hold();const p=await page(b,url,w,h,3);await p.emulateMedia({reducedMotion:motion});
+ let releaseCatalog;
+ const catalogGate=new Promise(r=>releaseCatalog=r);
+ await p.route('**/presets.json',async route=>{await catalogGate;await route.continue()});
+ try{
+  await p.goto(url,{waitUntil:'domcontentloaded'});await p.locator('#osLoading').waitFor();await p.evaluate(()=>document.fonts.ready);
+  assert(await p.evaluate(()=>document.body.inert));assert(!(await p.locator('#homeView').isVisible()));
+  await screenshot(p,'loading-'+w+'x'+h+'-'+motion);
+  const metric=await p.evaluate(()=>{
+   const overlay=document.querySelector('#osLoading'),svg=overlay.querySelector('svg'),path=svg.querySelector('path'),symbol=overlay.querySelector('.os-load-symbol'),c=getComputedStyle(svg),line=getComputedStyle(path),ring=getComputedStyle(symbol,'::before'),bar=getComputedStyle(overlay.querySelector('i')),r=svg.getBoundingClientRect(),o=overlay.getBoundingClientRect();
+   return {svg:{w:r.width,h:r.height,padding:c.padding,border:c.borderBottomWidth,position:c.position,stroke:line.stroke,fill:line.fill,strokeWidth:line.strokeWidth},overlay:{w:o.width,h:o.height},brand:overlay.querySelector('strong').textContent,ringAnimation:ring.animationName,ringDuration:ring.animationDuration,barAnimation:bar.animationName,font:getComputedStyle(overlay).fontFamily,overflow:document.documentElement.scrollWidth-innerWidth}
+  });
+  console.log('Loading',w,motion,JSON.stringify(metric));
+  assert.notEqual(metric.svg.stroke,'none','asterisco SVG precisa de traço visível');
+  assert.equal(metric.svg.fill,'none','asterisco é um símbolo de linhas, não um preenchimento');
+  assert(metric.svg.w>=40&&metric.svg.w<=80&&metric.svg.h===metric.svg.w,'símbolo quadrado, sem o tamanho de cabeçalho');
+  assert.equal(metric.svg.padding,'0px');assert.equal(metric.svg.border,'0px');assert.notEqual(metric.svg.position,'sticky');
+  assert.equal(metric.brand,'Nolvya OS');assert.equal(metric.overlay.w,w);assert.equal(metric.overlay.h,h);assert(metric.overflow<=1);assert.match(metric.font,/Bricolage/);
+  if(motion==='reduce'){assert.equal(metric.ringAnimation,'none');assert.equal(metric.barAnimation,'none')}else{assert.notEqual(metric.ringAnimation,'none');assert.notEqual(metric.barAnimation,'none');assert(parseFloat(metric.ringDuration)<=1.5)}
+  if(process.env.OS_LOADING_FRAMES&&w===1366&&motion==='no-preference'){for(let i=0;i<12;i++){await screenshot(p,'loading-frame-'+String(i).padStart(2,'0'));await p.waitForTimeout(90)}}
+  const catalogRequest=p.waitForRequest('**/presets.json');go();await catalogRequest;
+  await p.waitForFunction(()=>document.body.inert);
+  assert(await p.locator('#osLoading').isVisible(),'loader permanece durante catálogo pendente');
+  releaseCatalog();await ready(p);assert.equal(await p.locator('#projectGrid article').count(),3);
+ }finally{go();releaseCatalog();await p.close()}
+}));
