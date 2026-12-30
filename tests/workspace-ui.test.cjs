@@ -34,7 +34,7 @@ test('tema inválido usa Claro e atualização sem projetos é segura',()=>{
 });
 test('controles e recursos do workspace estão ligados à página',()=>{
   const html=read('studio.html'),app=read('app.js');
-  for(const id of ['workspaceTheme','workspaceField','workspaceActivity','workspaceProjectMenu','workspaceRenameForm']){
+  for(const id of ['workspaceTheme','osDockEditor','osEmptyPresets','workspaceProjectMenu','workspaceRenameForm']){
     assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
   }
   assert.match(html,/workspace-ui\.css/);assert.match(html,/workspace-ui\.js/);

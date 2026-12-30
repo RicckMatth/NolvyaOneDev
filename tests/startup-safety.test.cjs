@@ -2,8 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const app=fs.readFileSync(require.resolve('../public/app.js'),'utf8'),authJs=fs.readFileSync(require.resolve('../public/auth.js'),'utf8');
 const tick=()=>new Promise(r=>setImmediate(r));
 class Node{
- constructor(){this.value='';this.textContent='';this.dataset={};this.style={};this.classList={add(){},remove(){},toggle(){},contains(){return false}}}
- addEventListener(){} querySelectorAll(){return []} querySelector(){return new Node()} append(){} setAttribute(){} focus(){}
+ constructor(){this.children=[];this.value='';this.textContent='';this.dataset={};this.style={};this.classList={add(){},remove(){},toggle(){},contains(){return false}}}
+ remove(){} insertBefore(){} replaceChildren(){} addEventListener(){} querySelectorAll(){return []} querySelector(){return new Node()} append(){} setAttribute(){} focus(){}
 }
 function page(auth,fetch){
  const nodes=new Map(),redirects=[],storage=new Map(),document={body:new Node(),querySelector(s){if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s)},querySelectorAll(){return []},addEventListener(){},createElement(){return new Node()}};

@@ -51,8 +51,8 @@ test('5 · ZIP mostra aviso explícito de recurso externo bloqueado sem requisi�
 });
 test('2 UI · projeto excluído limpo aparece em recuperação, restaurar cria novo projeto',async()=>{
  const p0=project({code:'<h1>Original</h1>',css:'',js:''},'Projeto limpo'),state={format:2,projects:[p0],base:{p1:{version:'v1',hash:await D.hash(p0)}},deletions:{},legacyHash:null,seen:[]};
- await fixture([],async p=>{await p.locator('#cloudRecoverySection').waitFor();assert.equal(await p.locator('[data-open=p1]').count(),0);assert.equal(await p.evaluate(()=>mockWrites.length),0);await shot(p,'02-recuperacao-remota');
-  await p.getByRole('button',{name:'Restaurar como novo projeto'}).click();await p.locator('#confirmOkay').click();await p.getByRole('article',{name:/Abrir projeto Projeto limpo · cópia/}).waitFor();assert.equal(await p.locator('[data-open=p1]').count(),0);
+ await fixture([],async p=>{await p.locator('#osRecoveryFlag').waitFor();await p.locator('#osStorageShortcut').click();await p.locator('#cloudRecoverySection').waitFor();assert.equal(await p.locator('[data-open=p1]').count(),0);assert.equal(await p.evaluate(()=>mockWrites.length),0);await shot(p,'02-recuperacao-remota');
+  await p.getByRole('button',{name:'Restaurar como novo projeto'}).click();await p.locator('#confirmOkay').click();await p.waitForFunction(()=>[...document.querySelectorAll('#projectGrid article')].some(el=>el.getAttribute('aria-label').includes('Projeto limpo · cópia')));await p.locator('#sidebar [data-view=home]').click();await p.getByRole('article',{name:/Abrir projeto Projeto limpo · cópia/}).waitFor();assert.equal(await p.locator('[data-open=p1]').count(),0);
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('nolvya.projects.test.safe-v2')).cloudRecoveries.length),1);await shot(p,'02-restaurado')
  },{state,cloud:true})
 });
