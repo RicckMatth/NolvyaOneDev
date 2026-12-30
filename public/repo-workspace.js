@@ -260,6 +260,9 @@
   const first=active.tree.find(e=>e.path==='README.md')||active.tree.find(e=>e.type==='blob'&&!protectedPath(e.path)&&['100644','100755'].includes(e.mode)&&e.size<=1048576);
   if(first)selectFile(first.path).catch(e=>error(editorDialog,e))
  }
- window.NolvyaRepo={openClone,open};
+ window.NolvyaRepo={openClone,open,
+  paletteFiles:()=>active?[...new Set([...treeMap().keys(),...editMap().keys()])].filter(path=>!(editMap().has(path)&&editMap().get(path)===null)).sort():[],
+  paletteOpen:path=>{if(active&&([...treeMap().keys(),...editMap().keys()].includes(path)))selectFile(path).catch(e=>error(editorDialog,e))}
+ };
 })();
 

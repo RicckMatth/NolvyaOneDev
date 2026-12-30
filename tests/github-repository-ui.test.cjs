@@ -20,6 +20,7 @@ test('clona, edita, revisa e publica uma cópia de trabalho',async()=>{
  try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
   const page=await browser.newPage();page.setDefaultTimeout(7000);page.on('dialog',d=>d.accept());
+  await page.addInitScript(()=>localStorage.setItem('nolvya.workspace.appearance','light'));
   await page.goto('http://127.0.0.1:'+server.address().port+'/studio.html');
   await page.locator('#newProject').click();
   const wizard=page.locator('#createOverlay');
@@ -37,6 +38,7 @@ test('clona, edita, revisa e publica uma cópia de trabalho',async()=>{
   const editor=page.locator('.nv-repo-editor');await editor.locator('.cm-content').waitFor();
   assert.equal(await editor.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
   assert.equal(await editor.locator('.cm-editor').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
+  await page.keyboard.press('Control+k');await page.locator('#osCommand[open]').waitFor();await page.locator('#osCommandQuery').fill('README.md');await page.getByRole('button',{name:'README.md Arquivo GitHub'}).click();await editor.locator('.cm-content').waitFor();
   await page.setViewportSize({width:1280,height:800});
   await editor.getByRole('button',{name:'▶ Executar projeto'}).click();
   const runner=page.locator('.nv-runner');await runner.getByRole('heading',{name:'Executar projeto'}).waitFor();

@@ -2,7 +2,7 @@
  'use strict';
  const mq=matchMedia('(max-width:900px)'), $=s=>document.querySelector(s);
  const sidebar=$('#sidebar'), toggle=$('#menuToggle');
- if(!sidebar||!toggle)return;
+ if(sidebar?.classList.contains('sidebar')&&toggle){
  const backdrop=document.createElement('button');
  backdrop.className='nv-drawer-backdrop';backdrop.hidden=true;backdrop.setAttribute('aria-label','Fechar navegação');
  document.body.append(backdrop);
@@ -34,6 +34,7 @@
   }
  });
  syncDrawer();
+ }
  const bar=$('#engineStudio .engine-bar');
  if(bar){
   const tools=document.createElement('div');tools.className='nv-touch-tools';
