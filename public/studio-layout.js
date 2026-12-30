@@ -104,5 +104,8 @@
  $('#previewReload').addEventListener('click',()=>{if(layout.dataset.live!=='on')updatePeek(true)});
  new MutationObserver(sync).observe(editor,{attributes:true,attributeFilter:['class']});new MutationObserver(sync).observe($('.editor-tabs'),{subtree:true,attributes:true,attributeFilter:['class']});
  mobile.addEventListener('change',()=>{one=activeTab()==='preview'?'peek':'code';sync()});new ResizeObserver(sizes).observe(layout);sync();
- window.NolvyaStudioLayout=Object.freeze({showPeek(){prefs.peek=true;persist();one='peek';sync()}});
+ window.NolvyaStudioLayout=Object.freeze({
+  showPeek(){prefs.peek=true;persist();one='peek';sync()},
+  showMobilePreview(){if(mobile.matches){one='peek';sync()}}
+ });
 })();

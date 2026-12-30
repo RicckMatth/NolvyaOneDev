@@ -49,6 +49,29 @@ test('OS editor mobile: um painel por vez, navegação, preview PC/celular e con
  await p.locator('#deskConsoleTab').click();await only('#previewConsole');await p.locator('#previewConsoleLog li[data-level=error]').waitFor();await shot(p,'editor-console-real-390x844');
  await p.locator('.editor-tab[data-editor-tab=code]').click();await only('#codePane');await p.locator('.desk-more>summary').click();await p.locator('#osWindowMenu').click();assert(await p.locator('body').evaluate(b=>b.classList.contains('os-editor-window')));await p.locator('.desk-more>summary').click();await p.locator('#osWindowMenu').click();assert.equal(await p.locator('body').evaluate(b=>b.classList.contains('os-editor-window')),false);await p.close()
 }));
+for(const rerun of [false,true])test('OS editor mobile: Executar a partir do Console '+(rerun?'novamente':'pela primeira vez'),async()=>fixture(async(browser,url)=>{
+ const p=await open(browser,url,390,844);
+ const preview=p.locator('.editor-tab[data-editor-tab=preview]'),consoleTab=p.locator('#deskConsoleTab'),execute=p.locator('#osExecute');
+ const errors=p.locator('#previewConsoleLog li[data-level=error]');
+ if(rerun){await execute.click();await errors.waitFor({state:'attached'});assert(await p.locator('#liveFrame').isVisible())}
+ await consoleTab.click();assert(await p.locator('#previewConsole').isVisible());assert.equal(await consoleTab.getAttribute('aria-pressed'),'true');
+ await p.locator('#osClearConsole').click();assert.equal(await errors.count(),0);
+ // Count real writes into the isolated iframe; one Execute must not navigate twice.
+ await p.evaluate(()=>{const prop=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'srcdoc');window.osTestRuns=0;Object.defineProperty(HTMLIFrameElement.prototype,'srcdoc',{...prop,set(value){if(this.id==='liveFrame')window.osTestRuns++;return prop.set.call(this,value)}})});
+ const prefs=await p.evaluate(()=>localStorage.getItem('nolvya.studio.layout.v1'));
+ await execute.click();await errors.waitFor({state:'attached'});
+ assert.equal(await p.locator('.editor-layout').getAttribute('data-mobile-panel'),'peek','Executar deve selecionar a Prévia mesmo com o Console aberto');
+ for(const s of ['#nvProjectFiles','#codePane','#deskPeek','#previewConsole'])assert.equal(await p.locator(s).isVisible(),s==='#deskPeek',s);
+ assert.equal(await preview.getAttribute('aria-pressed'),'true');assert.equal(await consoleTab.getAttribute('aria-pressed'),'false');
+ const frame=p.locator('#liveFrame');assert(await frame.isVisible());assert(!(await frame.getAttribute('sandbox')).includes('allow-same-origin'));
+ assert.match(await frame.contentFrame().locator('h1').textContent(),/Ideias que viram/);
+ assert.equal(await p.evaluate(()=>window.osTestRuns),1);
+ assert.equal(await p.evaluate(()=>localStorage.getItem('nolvya.studio.layout.v1')),prefs,'A navegação mobile não altera preferências do desktop');
+ await shot(p,rerun?'executar-console-repeticao-390x844':'executar-console-primeira-390x844');
+ await consoleTab.click();assert(await p.locator('#previewConsole').isVisible());assert(!(await frame.isVisible()));
+ assert.match(await errors.innerText(),/app\.js:4/);assert.match(await errors.innerText(),/addEventListener/);
+ await shot(p,rerun?'console-apos-repeticao-390x844':'console-apos-primeira-390x844');await p.close()
+}));
 test('OS editor: estados de gravação refletem bloqueio real, sucesso e falha local',async()=>fixture(async(browser,url)=>{
  const p=await open(browser,url,1366,768);await p.waitForFunction(()=>document.querySelector('#osEditorSaveStatus').textContent.includes('Salvo'));
  await p.evaluate(()=>{window.holdWrite=false;navigator.locks.request('nolvya.projects.os-editor.safe-v2',()=>new Promise(r=>{window.releaseWrite=r;window.holdWrite=true}))});await p.waitForFunction(()=>window.holdWrite);

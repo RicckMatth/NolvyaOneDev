@@ -545,7 +545,7 @@ $('#osExecute').onclick=()=>{
  window.NolvyaBridge.flush();
  if(currentTab==='code'&&!matchMedia('(max-width:900px)').matches){
   window.NolvyaStudioLayout?.showPeek();$('.editor-layout').dataset.live='on';$('#osPreviewMode').textContent='Prévia local · isolada no navegador';showProjectPreview(currentProject)
- }else setEditorTab('preview')
+ }else{setEditorTab('preview');window.NolvyaStudioLayout?.showMobilePreview()}
 }
 $('#download').onclick=async()=>{
  window.NolvyaPro?.flush();window.NolvyaNative?.flush();window.NolvyaEngine?.flush()
