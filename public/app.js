@@ -259,6 +259,8 @@ function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 function defaultCode(title='Meu primeiro site'){const safe=esc(title);return `<!doctype html>\n<html lang="pt-BR">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>${safe}</title>\n  <link rel="stylesheet" href="styles.css">\n</head>\n<body>\n  <main class="hero">\n    <p class="eyebrow">UM PROJETO NOLVYA</p>\n    <h1>${safe}</h1>\n    <p>Uma ideia clara, um primeiro passo e código que você pode entender.</p>\n    <a class="button" href="#sobre">Começar agora</a>\n  </main>\n</body>\n</html>`}
 function dateLabel(ts){let d=Date.now()-ts;if(d<60000)return'agora mesmo';if(d<3600000)return`há ${Math.floor(d/60000)} min`;if(d<86400000)return`há ${Math.floor(d/3600000)} h`;return`há ${Math.floor(d/86400000)} d`}
 function renderProjects(){
+ if(!projects.length){$('#projectSearch').value='';filter='all';$('#osFilters').open=false;$$('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter==='all'))}
+ $('#visibleCount').hidden=!projects.length;$('#osFilters').hidden=!projects.length;
  const q=$('#projectSearch').value.trim().toLowerCase(),sort=$('#sortSelect').value,grid=$('#projectGrid'),newCard=$('#osNewCard');
  let list=projects.filter(p=>(filter==='all'||(filter==='site'?p.type==='site':p.type==='app'))&&(!q||`${p.name} ${p.tech} ${p.preset}`.toLowerCase().includes(q)));
  list.sort(sort==='name'?(a,b)=>a.name.localeCompare(b.name,'pt-BR'):(a,b)=>b.updated-a.updated);
