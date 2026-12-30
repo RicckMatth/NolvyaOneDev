@@ -4,6 +4,10 @@ body.nv-workspace[data-workspace-theme=aurora]:not(.desk-editing){--os-panel:#18
 body.nv-workspace:not(.desk-editing) .app{display:block!important;min-height:100dvh;height:100dvh;overflow:hidden}
 body.nv-workspace:not(.desk-editing) .main{background:transparent;display:flex;flex-direction:column;height:100dvh;min-height:0;padding-bottom:106px}
 body.nv-workspace:not(.desk-editing) .page{max-width:1320px;margin:0 auto;padding:24px 40px 16px!important;background:transparent;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+/* Keep the project column centered; the viewport edge owns the scroll track.
+   The existing bottom reserve keeps the final row clear of the dock. */
+body.nv-workspace:not(.desk-editing) .page:has(>#homeView:not(.hidden)){width:100%;max-width:none;scrollbar-width:thin;scrollbar-color:var(--nv-muted) transparent;scrollbar-gutter:stable both-edges}
+body.nv-workspace:not(.desk-editing) #homeView{max-width:1240px;margin-inline:auto;min-width:0}
 body.nv-workspace.desk-editing .os-dock{display:none!important}
 body.nv-workspace .os-top,body.nv-workspace .os-top button,body.nv-workspace .os-dock,body.nv-workspace #homeView,body.nv-workspace #homeView button,body.nv-workspace #settingsView{font-family:"Bricolage Grotesque",system-ui,sans-serif}
 .os-top svg,.os-dock svg,#homeView svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}

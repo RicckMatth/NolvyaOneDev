@@ -84,3 +84,22 @@ test('recuperação de JSON inválido pelo indicador baixa bytes exatos e projet
   await q.goto(url);await ready(q);await q.getByText('Sem miniatura disponível').waitFor();assert.equal(await q.locator('#projectGrid iframe').count(),0);await q.close()
  })
 });
+
+for(const [w,h] of [[1919,902],[1366,768],[390,844]])test('OS Home scroll no limite da tela e fim livre acima do dock '+w,async()=>fixture(async(b,url)=>{
+ const p=await page(b,url,w,h,20);await p.goto(url);await ready(p);
+ await p.evaluate(()=>document.fonts.ready);
+ const last=p.locator('#projectGrid article').last();await last.scrollIntoViewIfNeeded();await last.locator('iframe').contentFrame().locator('h1').waitFor();
+ await p.evaluate(()=>{const area=document.querySelector('.page');area.scrollTop=area.scrollHeight});
+ await screenshot(p,'home-fim-'+w+'x'+h);
+ const metrics=await p.evaluate(()=>{
+  const box=e=>e.getBoundingClientRect().toJSON(),scroller=document.querySelector('.page'),dock=document.querySelector('#sidebar'),last=[...document.querySelectorAll('#projectGrid article')].at(-1),style=getComputedStyle(scroller);
+  return {width:innerWidth,height:innerHeight,page:box(scroller),dock:box(dock),last:box(last),scrollTop:scroller.scrollTop,scrollEnd:scroller.scrollHeight-scroller.clientHeight,scrollbar:style.scrollbarWidth,rootScroll:document.documentElement.scrollHeight-innerHeight,overflow:document.documentElement.scrollWidth-innerWidth}
+ });
+ console.log('Home scroll',w,JSON.stringify(metrics));
+ assert(metrics.scrollEnd>0&&Math.abs(metrics.scrollTop-metrics.scrollEnd)<=1,'último cartão alcançável');
+ assert(metrics.last.top>=metrics.page.top&&metrics.last.bottom<=metrics.dock.top-1,'último cartão inteiro acima do dock');
+ assert(metrics.rootScroll<=1&&metrics.overflow<=1,'sem scroll externo/horizontal');
+ assert(metrics.page.left<=1&&metrics.page.right>=w-1,'barra de rolagem deve ficar na borda da viewport, não na coluna de cartões');
+ assert.equal(metrics.scrollbar,'thin','trilho fino coerente com a interface');
+ await p.close()
+}));

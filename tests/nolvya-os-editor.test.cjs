@@ -90,3 +90,23 @@ test('OS editor: carregamento de modelo real mantido até a resposta da prévia'
  await p.waitForFunction(()=>document.querySelector('#previewStatus').dataset.kind==='ok');
  await p.locator('#liveFrame').contentFrame().locator('h1').waitFor();assert(!(await p.locator('#osPreviewLoading').isVisible()));await p.close()
 }));
+
+for(const [w,h] of [[1919,902],[1366,768],[390,844]])test('OS dock preserva tamanho e Visual não cria scroll externo '+w,async()=>fixture(async(browser,url)=>{
+ const p=await open(browser,url,w,h);await verifyLayout(p);
+ await p.locator('.editor-tab[data-editor-tab=visual]').click();await p.locator('#nvNativeCanvas iframe').waitFor();
+ await p.locator('#nvNativeCanvas iframe').contentFrame().locator('h1').waitFor();await p.evaluate(()=>document.fonts.ready);
+ await shot(p,'visual-dock-'+w+'x'+h);
+ const m=await p.evaluate(()=>{
+  const box=s=>document.querySelector(s).getBoundingClientRect().toJSON(),dock=document.querySelector('#osEditorDock'),pane=document.querySelector('#visualPane');
+  return {height:innerHeight,dock:box('#osEditorDock'),footer:box('.os-editor-bottom'),layout:box('.editor-layout'),canvas:box('#nvNativeCanvas iframe'),visualScroll:pane.scrollHeight-pane.clientHeight,rootScroll:document.documentElement.scrollHeight-innerHeight,overflow:document.documentElement.scrollWidth-innerWidth,labels:[...dock.querySelectorAll('button span')].map(e=>({text:e.textContent,bounds:e.getBoundingClientRect().toJSON(),display:getComputedStyle(e).display})),buttonHeights:[...dock.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)}
+ });
+ console.log('Visual dock',w,JSON.stringify(m));
+ assert(m.rootScroll<=1&&m.overflow<=1,'sem rolagem da janela no editor');
+ assert(m.layout.bottom<=m.footer.top+1&&m.canvas.bottom<=m.footer.top+1,'dock nunca cobre o canvas');
+ assert(m.dock.height>=(w>900?76:60),'dock não comprimido');
+ assert(m.buttonHeights.every(h=>h>=(w>900?61:55)),'alvos do dock mantêm tamanho legível');
+ assert.equal(m.labels.length,5);assert(m.labels.every(s=>s.display!=='none'&&s.bounds.height>0&&s.bounds.bottom<=m.dock.bottom),'todos os cinco rótulos visíveis');
+ assert(m.visualScroll<=1,'área Visual ajustada ao espaço disponível, sem rolagem duplicada');
+ await p.locator('.editor-tab[data-editor-tab=code]').click();await verifyLayout(p);await shot(p,'codigo-dock-'+w+'x'+h);
+ await p.locator('#osEditorDock button').first().click();await p.locator('#homeView:not(.hidden)').waitFor();assert(await p.locator('#sidebar').isVisible());await p.close()
+}));
