@@ -32,7 +32,7 @@
     b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-expanded',String(!closed));
   }
   const sidebar=document.querySelector('#sidebar');
-  if(sidebar){
+  if(sidebar?.classList.contains('sidebar')){
     sidebar.querySelectorAll('.nav-item[data-view]').forEach(el=>{
       const item=labels[el.dataset.view];if(!item)return;
       const count=el.querySelector('.nav-count');
